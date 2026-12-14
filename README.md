@@ -129,6 +129,12 @@ SUPABASE_SERVICE_ROLE_KEY=<service role key>  # server-only (API routes, seed sc
 MUNCHR_ORG_ID=<org id>                        # optional until tenant cutover; scopes the public catalog + analytics
 NEXT_PUBLIC_FALLBACK_CATALOG=duke             # 'duke' (default) or 'none': whether the bundled Duke survey may be shown
 NEXT_PUBLIC_FILTERS=                          # '1' shows the hours / entry / payment filters; leave unset until field checks cover them
+# Rollout switches (docs/rollout.md): unset = on, '0' = off
+MUNCHR_CROWD_WRITES=                          # '0' pauses reports, undos and requests
+MUNCHR_EVIDENCE_LABELS=                       # '0' serves no public stock evidence
+NEXT_PUBLIC_ANALYTICS_V2=                     # '0' sends events in the original shape
+NEXT_PUBLIC_IMPORTS=                          # '0' pauses CSV and Nayax imports
+NEXT_PUBLIC_RECOMMENDATIONS=                  # '0' hides the rule-based suggestions
 ```
 
 **Hours in the field check** are typed as campus (America/New_York) time, segments separated by `;`:

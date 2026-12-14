@@ -120,7 +120,7 @@ export default function DemoDashboard() {
           <h2>Recommended Actions</h2>
           <p className="card-subtitle">Rule-based stocking suggestions from the data</p>
           {report.recommendations.length === 0 ? (
-            <p className="empty-state">Not enough signal yet for confident recommendations.</p>
+            <p className="empty-state">{report.recommendationsOff ? 'Recommendations are switched off for now.' : 'Not enough signal yet for confident recommendations.'}</p>
           ) : (
             <ul className="reco-list">
               {report.recommendations.map((r, i) => <li key={i}>{r.text}</li>)}

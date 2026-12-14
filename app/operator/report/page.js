@@ -288,7 +288,7 @@ function ReportBody({ report, periodLabel, machineCount, accountName }) {
             <section className="report-section reco">
               <h2>Recommended actions</h2>
               {recommendations.length === 0 ? (
-                <p className="report-empty">Not enough signal yet for confident recommendations.</p>
+                <p className="report-empty">{report.recommendationsOff ? 'Recommendations are switched off for now.' : 'Not enough signal yet for confident recommendations.'}</p>
               ) : (
                 <ul className="report-reco-list">
                   {recommendations.map((r, i) => (

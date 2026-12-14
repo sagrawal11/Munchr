@@ -215,3 +215,16 @@ describe('requests (B05, U03)', () => {
     expect(db.product_requests.map(r => [r.building, r.campus])).toEqual([['Perkins', null], [null, null], [null, 'east']]);
   });
 });
+
+describe('Q02 crowd writes switch', () => {
+  it('answers paused and stores nothing while MUNCHR_CROWD_WRITES=0', async () => {
+    vi.stubEnv('MUNCHR_CROWD_WRITES', '0');
+    const r = await report(901, 'found');
+    expect(r).toEqual({ status: 503, body: { error: 'paused' } });
+    expect(db.observations || []).toHaveLength(0);
+    expect(db.analytics_events || []).toHaveLength(0);
+    vi.stubEnv('MUNCHR_CROWD_WRITES', '');
+    expect((await report(902, 'found')).status).toBe(200);
+  });
+});
+

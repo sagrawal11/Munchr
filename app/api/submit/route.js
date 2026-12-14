@@ -33,6 +33,8 @@ const limited = (results) => {
 };
 
 export async function POST(request) {
+  // Rollout switch (Q02): MUNCHR_CROWD_WRITES=0 pauses reports, undos and requests. Nothing is stored.
+  if (process.env.MUNCHR_CROWD_WRITES === '0') return reply({ error: 'paused' }, 503);
   const flood = limited([rateLimit(`submit:ip:${clientIp(request.headers)}`, LIMITS.ip), rateLimit('submit:global', LIMITS.global)]);
   if (flood) return flood;
 
