@@ -242,6 +242,29 @@
   transform: translateY(-1px);
 }
 
+/* Optional "where are you" (B07): one quiet line under the search row, not another full-height control. */
+.origin-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+  margin: -1rem auto 1.5rem;
+  font-size: 0.95rem;
+  color: #475569;
+}
+.origin-optional { color: #64748b; }
+.origin-pick select {
+  font: inherit;
+  color: #1e293b;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+}
+
 /* Buttons */
 .clear-button, .location-button, .accept-suggestion, .reject-suggestion {
   padding: 1rem 1.5rem;

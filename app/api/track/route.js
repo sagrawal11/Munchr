@@ -44,10 +44,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG = /^[a-z0-9_-]{1,40}$/;
 const ROUTE = /^\/[a-z0-9/_-]{0,60}$/;
 const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : null);
-// Columns added after the original schema; dropped and retried if the database predates them.
-const NEWER_FIELDS = ['intent_type', 'intent_source', 'intent_ids', 'matcher_version', 'event_id', 'schema_version',
-  'search_id', 'result_rank', 'distance_band', 'eligible_count', 'desired_building', 'campaign', 'placement',
-  'landing_route', 'is_test'];
+// Columns added after the original schema, newest first. If the database predates a group it's dropped and the
+// write retried, so a missing new column never costs the older v2 fields.
+const LATER_FIELDS = [
+  ['origin_building'], // 20261214000100
+  ['intent_type', 'intent_source', 'intent_ids', 'matcher_version', 'event_id', 'schema_version',
+    'search_id', 'result_rank', 'distance_band', 'eligible_count', 'desired_building', 'campaign', 'placement',
+    'landing_route', 'is_test'],
+];
 const MISSING_COLUMN = new Set(['PGRST204', '42703', '42P10']);
 
 export async function POST(request) {
@@ -102,6 +106,7 @@ export async function POST(request) {
       distance_band: oneOf(body.distance_band, DISTANCE_BANDS),
       eligible_count: int(body.eligible_count, 0, 100000),
       desired_building: str(body.desired_building, MAX.building_id),
+      origin_building: str(body.origin_building, MAX.building_id), // where the person said they were (B07)
       campaign: matches(body.campaign, SLUG, 40),
       placement: matches(body.placement, SLUG, 40),
       landing_route: matches(body.landing_route, ROUTE, 61),
@@ -115,8 +120,9 @@ export async function POST(request) {
     // A retried event (same event_id) is stored once; the retry still gets a 200.
     let { error } = await supabase.from('analytics_events').upsert(row, { onConflict: 'event_id', ignoreDuplicates: true });
     // Deployed before the newer migrations? Keep the event in the original shape rather than lose it.
-    if (MISSING_COLUMN.has(error?.code)) {
-      for (const k of NEWER_FIELDS) delete row[k];
+    for (const group of LATER_FIELDS) {
+      if (!MISSING_COLUMN.has(error?.code)) break;
+      for (const k of group) delete row[k];
       ({ error } = await supabase.from('analytics_events').insert(row));
     }
 

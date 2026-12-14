@@ -10,7 +10,9 @@ const post = (body) => POST(new Request('http://localhost/api/track', {
   method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.0.0.1' }, body: JSON.stringify(body),
 }));
 
-beforeEach(() => insert.mockClear());
+beforeEach(() => { insert.mockReset(); insert.mockImplementation(() => Promise.resolve({ error: null })); });
+// A database without some columns: any write naming one fails the way PostgREST does.
+const lacks = (...cols) => insert.mockImplementation((row) => Promise.resolve({ error: cols.some(c => c in row) ? { code: 'PGRST204' } : null }));
 
 describe('POST /api/track location outcomes', () => {
   it('stores a known outcome', async () => {
@@ -38,12 +40,26 @@ describe('POST /api/track search intent (S03)', () => {
   });
 
   it('keeps the event if the database predates the intent columns', async () => {
-    insert.mockResolvedValueOnce({ error: { code: 'PGRST204' } });
+    lacks('intent_type', 'origin_building');
     const res = await post(search);
-    expect(insert).toHaveBeenCalledTimes(2);
-    expect(insert.mock.calls[1][0]).not.toHaveProperty('intent_type');
-    expect(insert.mock.calls[1][0]).toMatchObject({ query: 'coke', product_id: 'coca-cola' });
+    expect(insert).toHaveBeenCalledTimes(3); // as is, without the origin column, without any later column
+    expect(insert.mock.calls[2][0]).not.toHaveProperty('intent_type');
+    expect(insert.mock.calls[2][0]).toMatchObject({ query: 'coke', product_id: 'coca-cola' });
     expect(res.status).toBeLessThan(300);
+  });
+
+  it('keeps the v2 fields when only the origin column is missing (B07)', async () => {
+    lacks('origin_building');
+    const res = await post({ ...search, schema_version: 2, origin_building: 'Wilkinson Building' });
+    expect(insert).toHaveBeenCalledTimes(2);
+    expect(insert.mock.calls[1][0]).not.toHaveProperty('origin_building');
+    expect(insert.mock.calls[1][0]).toMatchObject({ schema_version: 2, intent_type: 'family' });
+    expect(res.status).toBeLessThan(300);
+  });
+
+  it('stores where the person said they were, apart from the first result (B07)', async () => {
+    await post({ ...search, building_id: 'French Family Science Center', origin_building: 'Wilkinson Building' });
+    expect(insert.mock.calls[0][0]).toMatchObject({ building_id: 'French Family Science Center', origin_building: 'Wilkinson Building' });
   });
 });
 
@@ -69,11 +85,12 @@ describe('event contract v2 (E01–E03)', () => {
   });
 
   it('a database without the v2 columns still gets the event in the original shape', async () => {
-    insert.mockResolvedValueOnce({ error: { code: '42703' } });
+    lacks('search_id', 'origin_building');
     const res = await post({ event_type: 'directions_clicked', session_id: 's', event_id: ID, search_id: ID, machine_id: '4' });
     expect(res.status).toBe(200);
-    expect(insert.mock.calls[1][0]).not.toHaveProperty('search_id');
-    expect(insert.mock.calls[1][0]).toMatchObject({ machine_id: '4' });
+    expect(insert).toHaveBeenCalledTimes(3);
+    expect(insert.mock.calls[2][0]).not.toHaveProperty('search_id');
+    expect(insert.mock.calls[2][0]).toMatchObject({ machine_id: '4' });
   });
 });
 

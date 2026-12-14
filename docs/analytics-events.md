@@ -32,7 +32,7 @@ Migration: `20261213000500_event_contract_v2.sql`. Columns and validation change
 | `normalized_query` | text | normalized search term (search only) |
 | `product_id` | text | stable product slug (e.g. `diet-coke`) when a search resolved to one product or a family with a primary; slug pattern enforced |
 | `machine_id` | text | machine id (machine/directions events) |
-| `building_id` | text | building name — result zone (search) or clicked machine's building |
+| `building_id` | text | searches: the first result's building (not where the search happened, B07); clicks and directions: the machine's building; requests: the requested building |
 | `campus` | text | `west` \| `east` \| `both` |
 | `result_count` | integer | number of results (search only) |
 | `device_type` | text | `mobile` \| `desktop` (viewport < 768px → mobile) |
@@ -47,6 +47,7 @@ Migration: `20261213000500_event_contract_v2.sql`. Columns and validation change
 | `distance_band` | text | v2: `under_100m` \| `100_250m` \| `250_500m` \| `500m_1km` \| `over_1km`, computed on the device from the result's distance; null when location is off. Coordinates are never sent |
 | `eligible_count` | integer | v2, searches: results not reported sold out or disputed (C04 ranking) |
 | `desired_building` | text | v2: where the student wants the product (requests) |
+| `origin_building` | text | searches: the building picked under "Where are you? (optional)". Never taken from location or the landing URL; null = unknown, which includes every search before 2026-12-14. A check refuses coordinates |
 | `campaign`, `placement` | text | v2, `app_opened`: `?c=` and `?p=` slugs from a printed QR, else null |
 | `landing_route` | text | v2, `app_opened`: the path the tab opened on (`/`, `/request`) |
 | `is_test` | boolean | v2: internal testing (open any page with `?test=1`; the tab stays tagged). Exclude from every operational number |
@@ -58,7 +59,7 @@ Writes go only through `POST /api/track` (service role), which allowlists event 
 
 | `event_type` | Fired when | Key fields | Wrapper |
 |---|---|---|---|
-| `search_performed` | A search returns ≥1 result | `query`, `normalized_query`, `result_count`, `campus`, `building_id` (top/nearest result's building), intent fields | `track.search(query, normalized, count, campus, building, intent)` |
+| `search_performed` | A search returns ≥1 result | `query`, `normalized_query`, `result_count`, `campus`, `building_id` (first result's building), `origin_building` if picked, intent fields | `track.search(query, normalized, count, campus, building, intent)` |
 | `no_results_returned` | A search returns 0 results | `query`, `campus`, `result_count` = 0, intent fields | `track.noResults(query, campus, intent)` |
 | `app_opened` | First page load of a tab, on `/` or `/request` (shared guard `trackAppOpenedOnce`) | `query` = source: the `?src=` slug, `unknown` (invalid slug), `direct` (no referrer) or `untagged` (referrer, no tag); `campaign`, `placement`, `landing_route` | `trackAppOpenedOnce()` |
 | `product_clicked` | User picks a **product** from search autocomplete (fired with the search it starts) | `query` (product name), `campus`, `search_id` | `track.productClicked(name, campus, link)` |
@@ -112,6 +113,7 @@ share one `search_id`; all four are v2 and `is_test`. Posting the same `event_id
 | Requests | Raw `product_requested` count, plus explicit demand (distinct session × product × place) and combined reach (a miss and a request from one tab for one product count once). Requests never enter search totals or the hour chart. |
 | Hours | Campus time, America/New_York, whatever the viewer's timezone, across daylight saving. |
 | Sessions | One browser tab. Never labelled students, people or visitors. |
+| A building's report | Searches whose `origin_building` (or `desired_building`) is that building, requests for it, and the views and directions those searches led to, wherever they went. A search whose first result is there isn't its demand. Searches with no place, including all older ones, aren't in any building's report; the report says how many (`scopeToBuilding`, B07). |
 
 Reports read events in stable pages (timestamp, then id) until a page comes back empty, so a period larger than the
 API's row limit (`max_rows`, 1000 locally) is read in full. Test traffic (`is_test`) is left out.

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../../lib/supabase';
 import { initialCatalog, loadCatalog, catalogNotice } from '../../../lib/catalogClient';
-import { computeDemandReport, formatRate, fetchReportEvents } from '../../../lib/demandReport';
+import { computeDemandReport, formatRate, fetchReportEvents, scopeToBuilding } from '../../../lib/demandReport';
 import { CAMPUS_TZ } from '../../../lib/hours';
 import '../operator.css';
 import './report.css';
@@ -70,9 +70,10 @@ export default function DemandReportPage() {
   // direct-requests list reflect that single account.
   useEffect(() => {
     if (!events) return;
-    const scopedEvents = building === 'all' ? events : events.filter(e => e.building_id === building);
+    // One building's report holds searches made there or asking for it, never ones whose first result was there (B07).
+    const scoped = building === 'all' ? { events, unplaced: 0 } : scopeToBuilding(events, building);
     const scopedMachines = building === 'all' ? machines : machines.filter(m => m.building === building);
-    setReport(computeDemandReport(scopedEvents, scopedMachines));
+    setReport({ ...computeDemandReport(scoped.events, scopedMachines), unplaced: scoped.unplaced });
   }, [events, building, machines]);
 
   if (loading) {
@@ -128,7 +129,9 @@ export default function DemandReportPage() {
 }
 
 function ReportBody({ report, periodLabel, machineCount, accountName }) {
-  const { headline, topSearches, unmetProducts, topRequests, topBuildings, byHour, recommendations, config } = report;
+  const { headline, topSearches, unmetProducts, topRequests, byHour, recommendations, config } = report;
+  // A building's report shows where its searches led (views or directions); the fleet shows machine views.
+  const topBuildings = accountName ? report.destinations : report.topBuildings;
   const hasData = headline.totalSearches > 0 || headline.totalRequests > 0;
   const peakHour = byHour.reduce((a, b) => (b.count > a.count ? b : a), byHour[0]);
   const cutoff = new Date().toLocaleString('en-US', { timeZone: CAMPUS_TZ, dateStyle: 'medium', timeStyle: 'short' });
@@ -155,8 +158,9 @@ function ReportBody({ report, periodLabel, machineCount, accountName }) {
 
       {!hasData ? (
         <div className="report-center" style={{ padding: '3rem 0' }}>
-          No search data in this window yet. Drive student usage (QR codes near machines, dorm channels),
-          then this report fills in automatically.
+          {accountName && report.unplaced > 0
+            ? `No searches placed at ${accountName} in this window. ${report.unplaced.toLocaleString()} had no known place, so they aren\u2019t counted for any one building.`
+            : 'No search data in this window yet. Drive student usage (QR codes near machines, dorm channels), then this report fills in automatically.'}
         </div>
       ) : (
         <>
@@ -231,7 +235,7 @@ function ReportBody({ report, periodLabel, machineCount, accountName }) {
 
             {/* Where demand concentrates */}
             <section className="report-section">
-              <h2>Where students look for machines</h2>
+              <h2>{accountName ? 'Where these searches led' : 'Where people opened machines'}</h2>
               {topBuildings.length === 0 ? (
                 <p className="report-empty">No machine views recorded yet.</p>
               ) : (
@@ -239,12 +243,18 @@ function ReportBody({ report, periodLabel, machineCount, accountName }) {
                   {topBuildings.map(item => (
                     <li key={item.building}>
                       <span className="ri-label">{item.building}</span>
-                      <span className="ri-count">{item.count} views</span>
+                      <span className="ri-count">{item.count} {accountName ? (item.count === 1 ? "search" : "searches") : "views"}</span>
                     </li>
                   ))}
                 </ol>
               )}
               <p className="report-note">Peak search hour: {formatHour(peakHour.hour)} ({peakHour.count} searches).</p>
+              {accountName && report.unplaced > 0 && (
+                <p className="report-note">
+                  {report.unplaced.toLocaleString()} search{report.unplaced === 1 ? '' : 'es'} in this period had no known place
+                  and {report.unplaced === 1 ? 'isn\u2019t' : 'aren\u2019t'} in any one building&apos;s report.
+                </p>
+              )}
             </section>
 
             {/* Recommendations */}

@@ -26,7 +26,7 @@ export default function PrivacyPage() {
           visit and is discarded the moment you close the tab. It&apos;s not a profile, not an account, and isn&apos;t
           linked to your identity, your device, or anything else.</li>
         <li>Which products and machines are <strong>searched for and tapped</strong>, and whether a search found results.</li>
-        <li><strong>Approximate context</strong> — the campus and building associated with a result, and device type (mobile/desktop). No precise location, ever.</li>
+        <li><strong>Approximate context</strong> — the campus and building associated with a result, the building you pick under &ldquo;Where are you?&rdquo; if you pick one, and device type (mobile/desktop). No precise location, ever.</li>
       </ul>
 
       <h2 style={h2}>Location</h2>

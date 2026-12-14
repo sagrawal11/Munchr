@@ -56,6 +56,10 @@ export default function MainPage() {
   const canReport = catalog.source === 'live';
 
   const searchEngine = React.useMemo(() => new VendingMachineSearch(machines), [machines]);
+  // Where the person says they are (optional, B07). Sent with searches so a miss counts for that building;
+  // never taken from location or the link they arrived by.
+  const [origin, setOrigin] = useState('');
+  const buildingNames = React.useMemo(() => [...new Set(machines.map(m => m.building).filter(Boolean))].sort(), [machines]);
   // Stock labels expire (a sold-out report lasts hours, not forever), so re-resolve them when the tab
   // regains focus and once a minute, even if the catalog response was cached.
   const [now, setNow] = useState(() => Date.now());
@@ -138,11 +142,11 @@ export default function MainPage() {
   // directions and filter changes carry its search_id; eligible = results not reported sold out or disputed.
   const recordSearch = (term, v, campus, searchId) => {
     if (v.results.length === 0) {
-      track.noResults(term, campus, v.intent, { search_id: searchId });
+      track.noResults(term, campus, v.intent, { search_id: searchId, origin_building: origin || null });
     } else {
       const eligible = v.results.filter(r => !(r.stockRank >= 2)).length;
-      // building = top/nearest result's building (zone context).
-      track.search(term, normalizeText(term), v.results.length, campus, v.results[0]?.machine?.building || null, v.intent, { search_id: searchId, eligible_count: eligible });
+      // building_id = the first result's building; origin_building = where they said they were. Never mix them (B07).
+      track.search(term, normalizeText(term), v.results.length, campus, v.results[0]?.machine?.building || null, v.intent, { search_id: searchId, eligible_count: eligible, origin_building: origin || null });
     }
   };
 
@@ -478,6 +482,13 @@ export default function MainPage() {
                     </select>
                   </div>
                   <button className="clear-button" onClick={clearSearch}>Reset</button>
+                </div>
+                <div className="origin-pick">
+                  <label htmlFor="origin-pick">Where are you? <span className="origin-optional">(optional)</span></label>
+                  <select id="origin-pick" value={origin} onChange={e => setOrigin(e.target.value)}>
+                    <option value="">Not saying</option>
+                    {buildingNames.map(b => <option key={b} value={b}>{b}</option>)}
+                  </select>
                 </div>
                 {FILTERS_ON && (
                   <details className="filters">

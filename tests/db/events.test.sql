@@ -19,4 +19,14 @@ do $$ begin
   perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, landing_route) values ('app_opened', 's', now(), 'https://evil.example/')$q$, '23514', 'landing route must be a path');
   perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, campaign) values ('app_opened', 's', now(), 'Free text campaign')$q$, '23514', 'campaign must be a slug');
 end $$;
+-- B07: where someone said they were is its own field; older rows keep no origin; coordinates can't pass as one.
+do $$ begin
+  assert not exists (select 1 from public.analytics_events where origin_building is not null and schema_version is null),
+    'older rows have no manufactured origin';
+  insert into public.analytics_events (event_type, session_id, timestamp, schema_version, building_id, origin_building)
+    values ('search_performed', 's', now(), 2, 'French Family Science Center', 'Wilkinson Building');
+  assert (select origin_building from public.analytics_events where building_id = 'French Family Science Center' and schema_version = 2) = 'Wilkinson Building',
+    'origin stored apart from the first result';
+  perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, origin_building) values ('no_results_returned', 's', now(), '36.0012, -78.9381')$q$, '23514', 'coordinates as an origin');
+end $$;
 select 'events.test.sql: ok' as result;
