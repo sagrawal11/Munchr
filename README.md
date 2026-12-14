@@ -102,6 +102,8 @@ Tunable assumptions (avg vend price, conversion rate) live in `REPORT_DEFAULTS` 
 
 Full event catalog: **[docs/analytics-events.md](docs/analytics-events.md)**.
 
+QR codes and placements: each printed code gets its own file and manifest entry via `node scripts/make-qr.mjs <id> <path>`; see **[docs/distribution.md](docs/distribution.md)**.
+
 ---
 
 ## Local development
