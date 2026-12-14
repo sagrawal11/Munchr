@@ -244,8 +244,14 @@ for (let i = 0; i < TARGETS.search; i++) {
     misses.push(e);
   } else {
     const loc = pickWeighted(BUILDINGS);
+    // About a third pick where they are; their search records whether anything usable was within 250 m.
+    const placed = rand() < 0.33 ? (() => {
+      const r = rand();
+      return { origin_building: pickWeighted(BUILDINGS).b, local_gap: r < 0.68 ? 'none' : r < 0.86 ? 'distance' : r < 0.93 ? 'stockout' : 'access' };
+    })() : {};
     const e = {
       ...base,
+      ...placed,
       event_type: 'search_performed',
       result_count: randInt(1, 6),
       building_id: loc.b,

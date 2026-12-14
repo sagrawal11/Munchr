@@ -44,10 +44,11 @@ Migration: `20261213000500_event_contract_v2.sql`. Columns and validation change
 | `schema_version` | smallint | v2: contract version; null = v1 |
 | `search_id` | uuid | v2: one per submitted search, carried by the clicks, directions and filter changes that follow it |
 | `result_rank` | smallint | v2: 1-based position of the clicked machine in the results |
-| `distance_band` | text | v2: `under_100m` \| `100_250m` \| `250_500m` \| `500m_1km` \| `over_1km`, computed on the device from the result's distance; null when location is off. Coordinates are never sent |
+| `distance_band` | text | v2: `under_100m` \| `100_250m` \| `250_500m` \| `500m_1km` \| `over_1km`, computed on the device from the result's distance; null when location is off. Coordinates are never sent. On a product search from a chosen building: the band from that building to the nearest usable match |
 | `eligible_count` | integer | v2, searches: results not reported sold out or disputed (C04 ranking) |
 | `desired_building` | text | v2: where the student wants the product (requests) |
 | `origin_building` | text | searches: the building picked under "Where are you? (optional)". Never taken from location or the landing URL; null = unknown, which includes every search before 2026-12-14. A check refuses coordinates |
+| `local_gap` | text | product searches from a chosen building: `none` (a usable match within 250 m) \| `distance` (only further away) \| `access` (nearby ones aren't open to everyone) \| `stockout` (matches exist, none usable) \| `assortment` (nothing carries it). Classified on the device over the whole campus, ignoring personal filters; unknown access counts as usable. null otherwise |
 | `campaign`, `placement` | text | v2, `app_opened`: `?c=` and `?p=` slugs from a printed QR, else null |
 | `landing_route` | text | v2, `app_opened`: the path the tab opened on (`/`, `/request`) |
 | `is_test` | boolean | v2: internal testing (open any page with `?test=1`; the tab stays tagged). Exclude from every operational number |
@@ -110,6 +111,7 @@ share one `search_id`; all four are v2 and `is_test`. Posting the same `event_id
 | Search volume by kind | Each search once as a product (or family), category, building lookup or unresolved term, from the intent recorded with it (re-derived for older events). Searches with no `search_id` (before E01) are also shown as their own series. |
 | No-result rate | Zero-result searches ÷ searches. Shown as "Insufficient data" when there are no searches. |
 | Search engagement | Searches with at least one linked `machine_clicked` or `directions_clicked` ÷ searches, with the view and directions rates beside it. v2 actions link by `search_id`; a legacy action counts once for its session if that session searched. Map taps with no search behind them are counted separately and never raise the rate, so it can't pass 100%. |
+| Local gap | Product searches from a chosen building with no usable match within 250 m ÷ product searches classified that way, split by reason (further away, not open to everyone, sold out, not stocked). Product searches with no building chosen are shown as unknown, never as non-gaps. |
 | Confirmed finds | Distinct searches with at least one "found" answer, by campus week (from Monday). Answer rate = prompted searches (`outcome_prompt_shown` with a `search_id`) that got an answer ÷ prompted searches. Find rate = "found" ÷ product answers (found, sold out, not carried). "Couldn't get in" is counted apart. Answers are counted as sent; an undo isn't subtracted. |
 | Products | The matcher's product, so "KitKat", "Kit Kat" and "kitkat" are one row. Unknown terms are grouped ignoring case and spacing and keep their first spelling. |
 | Requests | Raw `product_requested` count, plus explicit demand (distinct session × product × place) and combined reach (a miss and a request from one tab for one product count once). Requests never enter search totals or the hour chart. |

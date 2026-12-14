@@ -9,7 +9,7 @@ import VendingMachineItemCard from '../src/components/VendingMachineItemCard';
 import VendingMachineCard from '../src/components/VendingMachineCard';
 import ReportPrompt from '../src/components/ReportPrompt';
 import { groupProductsByCategory } from '../src/data/productCategories';
-import { VendingMachineSearch, deriveView, keepPlaces } from '../lib/search';
+import { VendingMachineSearch, deriveView, keepPlaces, localGapFields } from '../lib/search';
 import { normalizeText, productId } from '../lib/matcher';
 import { getMachineCampus } from '../lib/campus';
 import { initialCatalog, loadCatalog, catalogNotice } from '../lib/catalogClient';
@@ -140,13 +140,15 @@ export default function MainPage() {
 
   // One terminal analytics event per submitted search (typing and re-renders never count). Later clicks,
   // directions and filter changes carry its search_id; eligible = results not reported sold out or disputed.
-  const recordSearch = (term, v, campus, searchId) => {
+  const recordSearch = (term, pick, v, campus, searchId) => {
+    // With a chosen building, why there's no usable match nearby (E04 local gap), judged on the whole campus.
+    const gap = origin ? localGapFields(deriveView({ machines, query: { term, pick }, engine: searchEngine, now }), origin, machines) : {};
     if (v.results.length === 0) {
-      track.noResults(term, campus, v.intent, { search_id: searchId, origin_building: origin || null });
+      track.noResults(term, campus, v.intent, { search_id: searchId, origin_building: origin || null, ...gap });
     } else {
       const eligible = v.results.filter(r => !(r.stockRank >= 2)).length;
       // building_id = the first result's building; origin_building = where they said they were. Never mix them (B07).
-      track.search(term, normalizeText(term), v.results.length, campus, v.results[0]?.machine?.building || null, v.intent, { search_id: searchId, eligible_count: eligible, origin_building: origin || null });
+      track.search(term, normalizeText(term), v.results.length, campus, v.results[0]?.machine?.building || null, v.intent, { search_id: searchId, eligible_count: eligible, origin_building: origin || null, ...gap });
     }
   };
 
@@ -181,7 +183,7 @@ export default function MainPage() {
     if (pick?.type === 'product' && !pick.via) track.productClicked(term, campusFilter, { search_id: searchId });
     setQuery({ term, pick, searchId });
     showResults();
-    recordSearch(term, next, campusFilter, searchId);
+    recordSearch(term, pick, next, campusFilter, searchId);
   };
 
   const acceptCampusMismatch = () => {
@@ -192,7 +194,7 @@ export default function MainPage() {
     const searchId = newId();
     setQuery({ term, pick, searchId });
     showResults();
-    recordSearch(term, deriveView({ machines, query: { term, pick }, campusFilter: nextFilter, userLocation, engine: searchEngine }), nextFilter, searchId);
+    recordSearch(term, pick, deriveView({ machines, query: { term, pick }, campusFilter: nextFilter, userLocation, engine: searchEngine }), nextFilter, searchId);
   };
 
   const handleCampusFilterChange = (newFilter) => {

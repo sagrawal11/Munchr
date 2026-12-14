@@ -2,7 +2,7 @@
 // report.headline.volume from lib/demandReport.js.
 import { formatRate } from '../../lib/demandReport';
 
-export default function FindsCard({ finds, volume }) {
+export default function FindsCard({ finds, volume, localGap }) {
   const weeks = finds.weekly.slice(-6);
   return (
     <div className="analytics-card span-2">
@@ -15,7 +15,15 @@ export default function FindsCard({ finds, volume }) {
         <div><dt>Answered the prompt</dt><dd>{formatRate(finds.responseRate)} <span>({finds.responded} of {finds.prompted} prompted)</span></dd></div>
         <div><dt>Found it</dt><dd>{formatRate(finds.findRate)} <span>({finds.found} of {finds.resolved} product answers)</span></dd></div>
         <div><dt>Couldn&apos;t get in</dt><dd>{finds.accessFailures.toLocaleString()} <span>(counted apart)</span></dd></div>
+        <div><dt>Nothing usable within 250 m</dt><dd>{formatRate(localGap.rate)} <span>({localGap.gaps} of {localGap.searches} product searches from a chosen building)</span></dd></div>
       </dl>
+      {localGap.searches > 0 && (
+        <p className="card-subtitle finds-weeks">
+          Why: {localGap.byReason.distance} only further away · {localGap.byReason.access} not open to everyone ·{' '}
+          {localGap.byReason.stockout} sold out · {localGap.byReason.assortment} not stocked.{' '}
+          {localGap.unknown.toLocaleString()} product searches had no building chosen.
+        </p>
+      )}
       {weeks.length > 0 && (
         <p className="card-subtitle finds-weeks">
           By week (from Monday): {weeks.map(w => `${w.week}: ${w.confirmed}`).join(' · ')}

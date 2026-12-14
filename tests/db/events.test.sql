@@ -29,4 +29,10 @@ do $$ begin
     'origin stored apart from the first result';
   perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, origin_building) values ('no_results_returned', 's', now(), '36.0012, -78.9381')$q$, '23514', 'coordinates as an origin');
 end $$;
+-- E04: the local gap holds only its closed set of reasons.
+do $$ begin
+  insert into public.analytics_events (event_type, session_id, timestamp, origin_building, local_gap, distance_band)
+    values ('search_performed', 's', now(), 'Wilkinson', 'distance', '500m_1km');
+  perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, local_gap) values ('search_performed', 's', now(), 'near Perkins')$q$, '23514', 'free text as a local gap');
+end $$;
 select 'events.test.sql: ok' as result;

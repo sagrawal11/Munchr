@@ -1,7 +1,7 @@
 // B03: the map and the list come from one derivation, so filters, a late location fix and a delayed
 // catalog refresh can never disagree or restore unfiltered results.
 import { describe, it, expect } from 'vitest';
-import { deriveView, keepPlaces } from '../lib/search.js';
+import { deriveView, keepPlaces, localGapFields } from '../lib/search.js';
 import { getMachineCampus } from '../lib/campus.js';
 import { vendingMachines } from '../src/data/vendingMachines.js';
 
@@ -139,3 +139,29 @@ describe('access and payment filters (U02)', () => {
   });
 });
 
+
+describe('E04 local gap: why a product search from a chosen building has no usable match nearby', () => {
+  const soldOut = { 'lays-classic': [{ kind: 'sold_out', source: 'student', observed_at: '2026-12-14T14:00:00Z', moderation_state: 'accepted' }] };
+  const machines = [
+    { id: 1, building: 'Alpha', location: [36.0, -78.94], products: ['Celsius'], access: 'public' },
+    { id: 2, building: 'Beta', location: [36.0054, -78.94], products: ['Celsius', 'Takis Fuego'] }, // ~600 m
+    { id: 3, building: 'Gamma', location: [36.00135, -78.94], products: ['Doritos Nacho Cheese'], access: 'residents_only' }, // ~150 m
+    { id: 4, building: 'Delta', location: [36.0011, -78.94], products: ['Lays Classic'], evidence: soldOut }, // ~120 m, sold out
+  ];
+  const now = Date.parse('2026-12-14T15:00:00Z');
+  const gap = (term, origin = 'Alpha') => localGapFields(deriveView({ machines, query: { term }, now }), origin, machines);
+
+  it('names the reason and the band to the nearest usable match', () => {
+    expect(gap('Celsius')).toEqual({ local_gap: 'none', distance_band: 'under_100m' });
+    expect(gap('Takis Fuego')).toEqual({ local_gap: 'distance', distance_band: '500m_1km' });
+    expect(gap('Doritos Nacho Cheese')).toEqual({ local_gap: 'access', distance_band: '100_250m' });
+    expect(gap('Lays Classic')).toEqual({ local_gap: 'stockout' });
+  });
+
+  it('records nothing without a chosen building or for searches that aren\'t for a product', () => {
+    expect(gap('Celsius', '')).toEqual({});
+    expect(gap('Celsius', 'Nowhere Hall')).toEqual({});
+    expect(gap('Alpha')).toEqual({}); // a building lookup
+    expect(gap('zzqx')).toEqual({}); // unresolved: could be a typo, not a stocking gap
+  });
+});

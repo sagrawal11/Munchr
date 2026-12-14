@@ -63,6 +63,7 @@ already allowed to touch. Follow the pattern in `20261213000400_explicit_api_gra
 | `20261213000600_submissions` | student receipts: submission id and session on `observations`, a `withdrawn` state for undo, and the `product_requests` table |
 | `20261213000700_machine_hours` | `machines.hours` (weekly hours and dated exceptions, entered in the field check; null = not verified) |
 | `20261214000100_origin_building` | `analytics_events.origin_building` (the building a person picks as where they are; null = unknown; never coordinates) |
+| `20261214000200_local_gap` | `analytics_events.local_gap` (why a product search from a chosen building had no usable match nearby; closed set) |
 
 **Assortment vs. evidence.** `machine_inventory` says what a machine usually carries (`status`:
 planned, previously_seen, confirmed, retired). `available = false` is an operator's listing toggle:
