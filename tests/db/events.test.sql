@@ -35,4 +35,9 @@ do $$ begin
     values ('search_performed', 's', now(), 'Wilkinson', 'distance', '500m_1km');
   perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, local_gap) values ('search_performed', 's', now(), 'near Perkins')$q$, '23514', 'free text as a local gap');
 end $$;
+-- E04 reliability: the shown state holds only stock states.
+do $$ begin
+  insert into public.analytics_events (event_type, session_id, timestamp, machine_id, shown_state) values ('directions_clicked', 's', now(), '4', 'available');
+  perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, shown_state) values ('directions_clicked', 's', now(), 'probably there')$q$, '23514', 'free text as a shown state');
+end $$;
 select 'events.test.sql: ok' as result;

@@ -13,7 +13,7 @@ import { VendingMachineSearch, deriveView, keepPlaces, localGapFields } from '..
 import { normalizeText, productId } from '../lib/matcher';
 import { getMachineCampus } from '../lib/campus';
 import { initialCatalog, loadCatalog, catalogNotice } from '../lib/catalogClient';
-import { stockLabel, itemStock } from '../lib/stockState';
+import { stockLabel, itemStock, shownState } from '../lib/stockState';
 import { whereLine, distanceLabel, factsLine, FILTERS } from '../lib/machineFacts';
 
 // U02 filters stay hidden until the hours/entry/payment data behind them has been field-verified (R2).
@@ -157,7 +157,7 @@ export default function MainPage() {
   const searchLink = (machine) => {
     const i = query?.searchId ? searchResults.findIndex(r => r.machine.id === machine.id) : -1;
     if (i < 0) return {};
-    return { search_id: query.searchId, result_rank: i + 1, distance_band: distanceBand(searchResults[i].distance) };
+    return { search_id: query.searchId, result_rank: i + 1, distance_band: distanceBand(searchResults[i].distance), shown_state: shownState(searchResults[i].stock) };
   };
 
   const showResults = () => {

@@ -286,6 +286,9 @@ function followUp(eventType) {
 for (let i = 0; i < TARGETS.machine; i++) events.push(followUp('machine_clicked'));
 for (let i = 0; i < TARGETS.directions; i++) {
   const d = followUp('directions_clicked');
+  // What the result said before the trip: mostly fresh sightings, some older ones, a few reported sold out.
+  const s = rand();
+  if (d.search_id) d.shown_state = s < 0.6 ? 'available' : s < 0.9 ? 'previously_seen' : 'sold_out';
   events.push(d);
   // Back from the trip, the tab asks "Did you find it?"; some answer (found, sold out, not carried, couldn't get in).
   if (!d.search_id) continue;
@@ -293,7 +296,9 @@ for (let i = 0; i < TARGETS.directions; i++) {
   events.push(prompt);
   if (rand() < 0.4) {
     const r = rand();
-    const outcome = r < 0.72 ? 'found' : r < 0.86 ? 'sold_out' : r < 0.92 ? 'not_carried' : 'cant_get_in';
+    const outcome = d.shown_state === 'sold_out'
+      ? (r < 0.25 ? 'found' : r < 0.9 ? 'sold_out' : 'cant_get_in')
+      : (r < 0.72 ? 'found' : r < 0.86 ? 'sold_out' : r < 0.92 ? 'not_carried' : 'cant_get_in');
     events.push({ ...prompt, event_type: 'availability_reported', query: outcome });
   }
 }

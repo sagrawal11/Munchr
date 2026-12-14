@@ -42,30 +42,41 @@ describe('POST /api/track search intent (S03)', () => {
   it('keeps the event if the database predates the intent columns', async () => {
     lacks('intent_type', 'origin_building');
     const res = await post(search);
-    expect(insert).toHaveBeenCalledTimes(4); // as is, then without each newer column group in turn
-    expect(insert.mock.calls[3][0]).not.toHaveProperty('intent_type');
-    expect(insert.mock.calls[3][0]).toMatchObject({ query: 'coke', product_id: 'coca-cola' });
+    expect(insert).toHaveBeenCalledTimes(5); // as is, then without each newer column group in turn
+    expect(insert.mock.calls[4][0]).not.toHaveProperty('intent_type');
+    expect(insert.mock.calls[4][0]).toMatchObject({ query: 'coke', product_id: 'coca-cola' });
     expect(res.status).toBeLessThan(300);
   });
 
   it('keeps the v2 fields when only the origin column is missing (B07)', async () => {
     lacks('origin_building');
     const res = await post({ ...search, schema_version: 2, origin_building: 'Wilkinson Building' });
-    expect(insert).toHaveBeenCalledTimes(3);
-    expect(insert.mock.calls[2][0]).not.toHaveProperty('origin_building');
-    expect(insert.mock.calls[2][0]).toMatchObject({ schema_version: 2, intent_type: 'family' });
+    expect(insert).toHaveBeenCalledTimes(4);
+    expect(insert.mock.calls[3][0]).not.toHaveProperty('origin_building');
+    expect(insert.mock.calls[3][0]).toMatchObject({ schema_version: 2, intent_type: 'family' });
     expect(res.status).toBeLessThan(300);
   });
 
   it('keeps the origin when only the local gap column is missing, and stores only known gap reasons (E04)', async () => {
     lacks('local_gap');
     await post({ ...search, origin_building: 'Wilkinson Building', local_gap: 'distance' });
-    expect(insert.mock.calls[1][0]).toMatchObject({ origin_building: 'Wilkinson Building' });
-    expect(insert.mock.calls[1][0]).not.toHaveProperty('local_gap');
+    expect(insert.mock.calls[2][0]).toMatchObject({ origin_building: 'Wilkinson Building' });
+    expect(insert.mock.calls[2][0]).not.toHaveProperty('local_gap');
     insert.mockReset(); insert.mockImplementation(() => Promise.resolve({ error: null }));
     await post({ ...search, local_gap: 'distance' });
     await post({ ...search, local_gap: 'far away from Perkins' });
     expect(insert.mock.calls.map(c => c[0].local_gap)).toEqual(['distance', null]);
+  });
+
+  it('stores only known shown states, and keeps the rest of a click when the column is missing (E04)', async () => {
+    await post({ event_type: 'directions_clicked', session_id: 's', machine_id: '4', shown_state: 'available' });
+    await post({ event_type: 'directions_clicked', session_id: 's', machine_id: '4', shown_state: 'probably there' });
+    expect(insert.mock.calls.map(c => c[0].shown_state)).toEqual(['available', null]);
+    insert.mockReset();
+    lacks('shown_state');
+    await post({ event_type: 'directions_clicked', session_id: 's', machine_id: '4', shown_state: 'available', schema_version: 2 });
+    expect(insert.mock.calls[1][0]).toMatchObject({ machine_id: '4', schema_version: 2 });
+    expect(insert.mock.calls[1][0]).not.toHaveProperty('shown_state');
   });
 
   it('stores where the person said they were, apart from the first result (B07)', async () => {
@@ -99,9 +110,9 @@ describe('event contract v2 (E01–E03)', () => {
     lacks('search_id', 'origin_building');
     const res = await post({ event_type: 'directions_clicked', session_id: 's', event_id: ID, search_id: ID, machine_id: '4' });
     expect(res.status).toBe(200);
-    expect(insert).toHaveBeenCalledTimes(4);
-    expect(insert.mock.calls[3][0]).not.toHaveProperty('search_id');
-    expect(insert.mock.calls[3][0]).toMatchObject({ machine_id: '4' });
+    expect(insert).toHaveBeenCalledTimes(5);
+    expect(insert.mock.calls[4][0]).not.toHaveProperty('search_id');
+    expect(insert.mock.calls[4][0]).toMatchObject({ machine_id: '4' });
   });
 });
 

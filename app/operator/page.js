@@ -148,7 +148,7 @@ export default function OperatorDashboard() {
 
             <ItemDrilldownCard items={report.itemBreakdowns} />
 
-            <FindsCard finds={report.finds} volume={report.headline.volume} localGap={report.localGap} />
+            <FindsCard finds={report.finds} volume={report.headline.volume} localGap={report.localGap} reliability={report.reliability} />
 
             <div className="analytics-card callout span-2">
               <h2>Recommended Actions</h2>

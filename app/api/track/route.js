@@ -3,6 +3,7 @@ import { rateLimit, clientIp } from '../../../lib/rateLimit';
 import { defaultOrgId } from '../../../lib/org';
 import { LOCATION_OUTCOMES, DISTANCE_BANDS } from '../../../lib/analytics';
 const LOCAL_GAPS = ['none', 'distance', 'access', 'stockout', 'assortment'];
+const SHOWN_STATES = ['available', 'previously_seen', 'unknown', 'conflict', 'sold_out'];
 import { INTENT_TYPES, INTENT_SOURCES } from '../../../lib/matcher';
 
 // Per-IP cap on the anonymous tracking endpoint. Comfortable for a very active student
@@ -48,6 +49,7 @@ const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : 
 // Columns added after the original schema, newest first. If the database predates a group it's dropped and the
 // write retried, so a missing new column never costs the older v2 fields.
 const LATER_FIELDS = [
+  ['shown_state'], // 20261214000300
   ['local_gap'], // 20261214000200
   ['origin_building'], // 20261214000100
   ['intent_type', 'intent_source', 'intent_ids', 'matcher_version', 'event_id', 'schema_version',
@@ -110,6 +112,7 @@ export async function POST(request) {
       desired_building: str(body.desired_building, MAX.building_id),
       origin_building: str(body.origin_building, MAX.building_id), // where the person said they were (B07)
       local_gap: oneOf(body.local_gap, LOCAL_GAPS), // E04, classified on the device
+      shown_state: oneOf(body.shown_state, SHOWN_STATES), // E04 reliability: what the result said before the trip
       campaign: matches(body.campaign, SLUG, 40),
       placement: matches(body.placement, SLUG, 40),
       landing_route: matches(body.landing_route, ROUTE, 61),
