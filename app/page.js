@@ -119,10 +119,10 @@ export default function MainPage() {
   // One terminal analytics event per submitted search (typing and re-renders never count).
   const recordSearch = (term, v, campus) => {
     if (v.results.length === 0) {
-      track.noResults(term, campus);
+      track.noResults(term, campus, v.intent);
     } else {
       // building = top/nearest result's building (zone context).
-      track.search(term, normalizeText(term), v.results.length, campus, v.results[0]?.machine?.building || null);
+      track.search(term, normalizeText(term), v.results.length, campus, v.results[0]?.machine?.building || null, v.intent);
     }
   };
 
@@ -261,7 +261,7 @@ export default function MainPage() {
             <div className="clarify-options" role="group" aria-label={searchIntent?.type === 'ambiguous' ? 'Choose a variety' : 'Did you mean'}>
               {searchIntent?.type !== 'ambiguous' && <span>Did you mean </span>}
               {options.map(o => (
-                <button key={o.type + o.id} type="button" className="clarify-option" onClick={() => handleSearch(o.value, { type: o.type, id: o.id })}>
+                <button key={o.type + o.id} type="button" className="clarify-option" onClick={() => handleSearch(o.value, { type: o.type, id: o.id, via: searchIntent?.type === 'ambiguous' ? 'clarification' : 'correction' })}>
                   {o.value}
                 </button>
               ))}

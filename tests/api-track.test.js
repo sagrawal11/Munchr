@@ -21,3 +21,28 @@ describe('POST /api/track location outcomes', () => {
     expect(insert.mock.calls[0][0].query).toBe('unknown');
   });
 });
+
+describe('POST /api/track search intent (S03)', () => {
+  const search = { event_type: 'search_performed', session_id: 's', query: 'coke', result_count: 3,
+    intent_type: 'family', intent_source: 'alias', intent_ids: 'coca-cola,diet-coke', product_id: 'coca-cola', matcher_version: 'm2-2026-12-13' };
+
+  it('stores valid intent fields', async () => {
+    await post(search);
+    expect(insert.mock.calls[0][0]).toMatchObject({ intent_type: 'family', intent_source: 'alias', intent_ids: 'coca-cola,diet-coke', product_id: 'coca-cola', matcher_version: 'm2-2026-12-13' });
+  });
+
+  it('nulls anything outside the closed sets or id patterns', async () => {
+    await post({ ...search, intent_type: 'guess', intent_source: 'gut', intent_ids: 'Diet Coke; my dorm', product_id: 'Diet Coke', matcher_version: 'v 1' });
+    expect(insert.mock.calls[0][0]).toMatchObject({ intent_type: null, intent_source: null, intent_ids: null, product_id: null, matcher_version: null });
+  });
+
+  it('keeps the event if the database predates the intent columns', async () => {
+    insert.mockResolvedValueOnce({ error: { code: 'PGRST204' } });
+    const res = await post(search);
+    expect(insert).toHaveBeenCalledTimes(2);
+    expect(insert.mock.calls[1][0]).not.toHaveProperty('intent_type');
+    expect(insert.mock.calls[1][0]).toMatchObject({ query: 'coke', product_id: 'coca-cola' });
+    expect(res.status).toBeLessThan(300);
+  });
+});
+

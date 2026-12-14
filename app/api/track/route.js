@@ -2,6 +2,7 @@ import { createServerClient } from '../../../lib/supabase';
 import { rateLimit, clientIp } from '../../../lib/rateLimit';
 import { defaultOrgId } from '../../../lib/org';
 import { LOCATION_OUTCOMES } from '../../../lib/analytics';
+import { INTENT_TYPES, INTENT_SOURCES } from '../../../lib/matcher';
 
 // Per-IP cap on the anonymous tracking endpoint. Comfortable for a very active student
 // (a search fires 1–2 events) while blocking automated spam. Best-effort per-instance;
@@ -32,6 +33,12 @@ const MAX = { query: 200, normalized_query: 200, product_id: 100, machine_id: 10
 
 // Coerce to a capped string or null — never store more than we asked for.
 const str = (v, max) => (typeof v === 'string' && v.length > 0 ? v.slice(0, max) : null);
+// Closed sets and id patterns: anything else is stored as null, never as free text.
+const oneOf = (v, list) => (list.includes(v) ? v : null);
+const matches = (v, re, max) => (typeof v === 'string' && v.length <= max && re.test(v) ? v : null);
+const ID = /^[a-z0-9-]+$/;
+const ID_LIST = /^[a-z0-9-]+(,[a-z0-9-]+)*$/;
+const S03_FIELDS = ['intent_type', 'intent_source', 'intent_ids', 'matcher_version'];
 
 export async function POST(request) {
   try {
@@ -67,19 +74,28 @@ export async function POST(request) {
       session_id: str(session_id, MAX.session_id),
       query: str(body.query, MAX.query),
       normalized_query: str(body.normalized_query, MAX.normalized_query),
-      product_id: str(body.product_id, MAX.product_id),
+      product_id: matches(body.product_id, ID, MAX.product_id),
       machine_id: str(body.machine_id, MAX.machine_id),
       building_id: str(body.building_id, MAX.building_id),
       campus: str(body.campus, MAX.campus),
       result_count,
       device_type: str(body.device_type, MAX.device_type),
+      intent_type: oneOf(body.intent_type, INTENT_TYPES),
+      intent_source: oneOf(body.intent_source, INTENT_SOURCES),
+      intent_ids: matches(body.intent_ids, ID_LIST, 1000),
+      matcher_version: matches(body.matcher_version, ID, 40),
       timestamp: new Date().toISOString(),
     };
     // Multi-tenant: stamp the deployment's org once cutover is enabled (MUNCHR_ORG_ID set).
     // Omitted entirely when unset, so this is a no-op pre-migration.
     const orgId = defaultOrgId();
     if (orgId != null) row.org_id = orgId;
-    const { error } = await supabase.from('analytics_events').insert(row);
+    let { error } = await supabase.from('analytics_events').insert(row);
+    // Deployed before 20261213000200_search_intent.sql? Keep the event rather than lose it.
+    if (error?.code === 'PGRST204') {
+      for (const k of S03_FIELDS) delete row[k];
+      ({ error } = await supabase.from('analytics_events').insert(row));
+    }
 
     if (error) {
       console.error('Supabase insert error:', error);

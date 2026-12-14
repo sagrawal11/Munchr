@@ -43,6 +43,7 @@ db upgrade -f tests/db/legacy-seed.sql
 migrate upgrade "$LEGACY_UNTIL" ""
 db upgrade -f tests/db/inventory.test.sql
 db upgrade -f tests/db/permissions.test.sql
+db upgrade -f tests/db/events.test.sql
 
 echo "== clean install"
 db postgres -c "create database clean"

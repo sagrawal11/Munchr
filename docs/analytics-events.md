@@ -14,12 +14,16 @@ can never break the student experience.
 | `session_id` | text | anonymous per-tab UUID (sessionStorage; per page load when storage is blocked), not a user id |
 | `query` | text | search term / product name (event-dependent) |
 | `normalized_query` | text | normalized search term (search only) |
-| `product_id` | text | reserved (currently unused; products identified by name) |
+| `product_id` | text | stable product slug (e.g. `diet-coke`) when a search resolved to one product or a family with a primary; slug pattern enforced |
 | `machine_id` | text | machine id (machine/directions events) |
 | `building_id` | text | building name — result zone (search) or clicked machine's building |
 | `campus` | text | `west` \| `east` \| `both` |
 | `result_count` | integer | number of results (search only) |
 | `device_type` | text | `mobile` \| `desktop` (viewport < 768px → mobile) |
+| `intent_type` | text | searches only: `product` \| `family` \| `category` \| `building` \| `ambiguous` \| `unknown` \| `empty` |
+| `intent_source` | text | how it matched: `suggestion` \| `correction` (accepted "Did you mean") \| `clarification` (picked from "Which one do you mean?") \| `alias` \| `exact` \| `tokens` \| `category` \| `substring` \| `machine_name` |
+| `intent_ids` | text | comma-separated stable ids: matched products, the building, or the ambiguous candidates (max 40) |
+| `matcher_version` | text | `MATCHER_VERSION` from `lib/matcher.js` at search time |
 | `timestamp` | timestamptz | set server-side at insert |
 
 Writes go only through `POST /api/track` (service role), which allowlists event types and caps every field. The legacy anonymous insert policy was dropped in `20261213000100_scope_hardening.sql`, so the public anon key can't write rows directly. Reads: operators, scoped to their org.
@@ -28,8 +32,8 @@ Writes go only through `POST /api/track` (service role), which allowlists event 
 
 | `event_type` | Fired when | Key fields | Wrapper |
 |---|---|---|---|
-| `search_performed` | A search returns ≥1 result | `query`, `normalized_query`, `result_count`, `campus`, `building_id` (top/nearest result's building) | `track.search(query, normalized, count, campus, building)` |
-| `no_results_returned` | A search returns 0 results | `query`, `campus` | `track.noResults(query, campus)` |
+| `search_performed` | A search returns ≥1 result | `query`, `normalized_query`, `result_count`, `campus`, `building_id` (top/nearest result's building), intent fields | `track.search(query, normalized, count, campus, building, intent)` |
+| `no_results_returned` | A search returns 0 results | `query`, `campus`, `result_count` = 0, intent fields | `track.noResults(query, campus, intent)` |
 | `product_clicked` | User picks a **product** from search autocomplete | `query` (product name), `campus` | `track.productClicked(name, campus)` |
 | `machine_clicked` | User opens a machine's inventory | `machine_id`, `building_id`, `campus` | `track.machineClicked(id, building, campus)` |
 | `directions_clicked` | (reserved) user requests directions | `machine_id`, `building_id` | `track.directionsClicked(id, building)` |
@@ -54,4 +58,4 @@ no-result rate      = count(no_results_returned) / total search demand
 
 - `directions_clicked` and `category_filter_used` have wrappers but are not currently fired
   (no directions feature; category chips were removed). They remain defined for future use.
-- `product_id` is unused — products are matched by name today.
+- Events before 2026-12-13 have no intent fields (`matcher_version` null). Their meaning has to be re-derived from `query` and is uncertain; reports should keep them in an unresolved bucket rather than guess (lands with B09).
