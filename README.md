@@ -29,6 +29,7 @@ Munchr is a two-sided product:
 - `app/operator/report/page.js` — the **Demand Report** (printable one-pager).
 - `app/operator/inventory/page.js` — the **inventory editor** (auth-gated CRUD: edit machines, add/remove products, toggle availability, add new machines).
 - `app/operator/login/page.js` — Supabase email/password login.
+- `app/operator/reports/page.js` — **student reports** review: items needing a decision first, evidence timeline, accept / reject / resolve (reversible, audit-logged). Field check is `app/operator/audit/page.js`.
 - `app/api/track/route.js` — receives analytics events (service-role insert).
 - `app/api/machines/route.js` — public catalog read for the student app, with each machine's current public stock evidence.
 - `app/api/submit/route.js` — the acknowledged student write: availability reports, undo and product requests. Returns a receipt; a retry with the same submission id gets the same receipt. Rules live in `lib/submissions.js`.
