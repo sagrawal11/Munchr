@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
-import { vendingMachines } from '../../src/data/vendingMachines';
+import { initialCatalog, loadCatalog, catalogNotice } from '../../lib/catalogClient';
 import { computeDemandReport } from '../../lib/demandReport';
 import { pct, hourLabel } from '../../lib/chartUtils';
 import ItemDrilldownCard from '../../src/components/ItemDrilldownCard';
@@ -22,7 +22,8 @@ export default function OperatorDashboard() {
   const [period, setPeriod] = useState(14);
   const [report, setReport] = useState(null);
   const [statsLoading, setStatsLoading] = useState(false);
-  const [machines, setMachines] = useState(vendingMachines);
+  const [catalog, setCatalog] = useState(initialCatalog);
+  const machines = catalog.machines;
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -34,10 +35,7 @@ export default function OperatorDashboard() {
   // Live catalog (for unmet-demand cross-reference), static fallback.
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/machines')
-      .then(r => (r.ok ? r.json() : null))
-      .then(data => { if (!cancelled && data?.machines?.length) setMachines(data.machines); })
-      .catch(() => {});
+    loadCatalog().then(c => { if (!cancelled) setCatalog(c); });
     return () => { cancelled = true; };
   }, []);
 
@@ -64,6 +62,7 @@ export default function OperatorDashboard() {
         <div>
           <h1>Munchr Analytics</h1>
           <p className="operator-subtitle">Student demand intelligence for vending operators</p>
+          {catalogNotice(catalog) && <p className="catalog-notice" role="status">Catalog: {catalogNotice(catalog)}</p>}
         </div>
         <div className="operator-header-right">
           <div className="period-selector">

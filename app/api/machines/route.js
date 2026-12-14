@@ -1,15 +1,21 @@
 import { fetchMachinesFromDb } from '../../../lib/catalog';
 
-// Public catalog read for the student app. Returns DB machines, or [] if the
-// catalog hasn't been migrated yet (caller falls back to the static file).
+// Public catalog read for the student app. `source` tells the client what it got:
+//   live         → the database answered (an empty list is a real, empty catalog)
+//   unconfigured → this deployment has no database; the client may use its dated fallback
+//   error        → the read failed (503); the client may use its dated fallback
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const machines = await fetchMachinesFromDb();
-  // The catalog changes rarely; cache at the edge so a flood hits the CDN, not Supabase
-  // (amplification/cost mitigation). Inventory edits become visible within ~60s.
-  return Response.json(
-    { machines },
-    { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } }
-  );
+  const result = await fetchMachinesFromDb();
+  if (result.status === 'ok') {
+    // The catalog changes rarely; cache at the edge so a flood hits the CDN, not Supabase
+    // (amplification/cost mitigation). Inventory edits become visible within ~60s.
+    return Response.json(
+      { source: 'live', machines: result.machines },
+      { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } }
+    );
+  }
+  if (result.status === 'unconfigured') return Response.json({ source: 'unconfigured', machines: null });
+  return Response.json({ source: 'error', machines: null }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
 }

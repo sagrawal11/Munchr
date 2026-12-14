@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../../lib/supabase';
-import { vendingMachines } from '../../../src/data/vendingMachines';
+import { initialCatalog, loadCatalog, catalogNotice } from '../../../lib/catalogClient';
 import { computeDemandReport } from '../../../lib/demandReport';
 import '../operator.css';
 import './report.css';
@@ -25,16 +25,12 @@ export default function DemandReportPage() {
   // Account scope: 'all' fleet-wide, or a single building (for a per-account report).
   const [building, setBuilding] = useState('all');
   // Catalog: static fallback, swapped for live Supabase data once loaded.
-  const [machines, setMachines] = useState(vendingMachines);
+  const [catalog, setCatalog] = useState(initialCatalog);
+  const machines = catalog.machines;
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/machines')
-      .then(r => (r.ok ? r.json() : null))
-      .then(data => {
-        if (!cancelled && data?.machines?.length) setMachines(data.machines);
-      })
-      .catch(() => {});
+    loadCatalog().then(c => { if (!cancelled) setCatalog(c); });
     return () => { cancelled = true; };
   }, []);
 
@@ -116,6 +112,8 @@ export default function DemandReportPage() {
         </select>
         <button className="report-print" onClick={() => window.print()}>Print / Save as PDF</button>
       </div>
+      {/* Printed too: a report built on the fallback catalog must say so. */}
+      {catalogNotice(catalog) && <p className="catalog-notice" role="status">Catalog: {catalogNotice(catalog)}</p>}
 
       {reportLoading || !report ? (
         <div className="report-center">Building report…</div>

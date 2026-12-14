@@ -6,9 +6,9 @@
 // &building=&campus=). Each submission becomes a product_requested analytics event — the
 // strongest, building-attributable demand signal an operator can get.
 
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { vendingMachines } from '../../src/data/vendingMachines';
+import { initialCatalog, loadCatalog } from '../../lib/catalogClient';
 import { track } from '../../lib/analytics';
 import './request.css';
 
@@ -18,16 +18,22 @@ function RequestForm() {
   const buildingParam = params.get('building');
   const campusParam = params.get('campus');
 
-  // Resolve the machine from the QR param (by id, then by name) so we can show context
-  // and attribute the request to a building.
+  // Resolve the machine from the QR param (by id, then by name) against the ACTIVE catalog, so a
+  // machine added or retired in the live feed is reflected here too.
+  const [catalog, setCatalog] = useState(initialCatalog);
+  useEffect(() => {
+    let cancelled = false;
+    loadCatalog().then(c => { if (!cancelled) setCatalog(c); });
+    return () => { cancelled = true; };
+  }, []);
   const machine = useMemo(() => {
     if (!machineParam) return null;
     return (
-      vendingMachines.find(m => String(m.id) === String(machineParam)) ||
-      vendingMachines.find(m => m.name === machineParam) ||
+      catalog.machines.find(m => String(m.id) === String(machineParam)) ||
+      catalog.machines.find(m => m.name === machineParam) ||
       null
     );
-  }, [machineParam]);
+  }, [machineParam, catalog]);
 
   const building = buildingParam || machine?.building || null;
   const machineId = machine ? String(machine.id) : (machineParam || null);

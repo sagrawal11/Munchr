@@ -38,7 +38,7 @@ earliest unfinished dependency below.
 | ID | Rel | Status | Evidence (current code) | Test | Next action |
 |---|---|---|---|---|---|
 | B01 | R1 | done (local) | Was: finder resolved aliases, report used raw containment; 45/52 alias keys disagreed and all 6 §05 rows reproduced (Purple Doritos 11/0, Kit Kat 48/0, Dr Pepper 42/0, Energy drink 29/0, Hot Cheetos 0/40, Perkins 1/0). Now both go through `lib/matcher.js` | `tests/search-report-parity.test.js` (52 legacy aliases + 163 products + 52 buildings, set equality), `lib/matcher.test.js` | — |
-| B02 | R1 | in progress | Suggestions fixed: `SearchBar` uses `suggest(term, machines)` on the live catalog and refreshes when it changes (`src/utils/productUtils.js` deleted). Still static: `app/request/page.js:11,26` | `lib/matcher.test.js` suggest | /request resolves from the active catalog |
+| B02 | R1 | done (local) | Was: suggestions and /request read the static file even after the live catalog loaded. Now `SearchBar` uses `suggest(term, machines)` and `/request`, the dashboard and the report resolve against the active catalog via `lib/catalogClient.js`. Fallback check: `/api/machines` returns `source: live|unconfigured|error` (503); a valid empty live list stays empty; failure uses the survey dated 2026-02-24 with a visible notice, and only when `NEXT_PUBLIC_FALLBACK_CATALOG` is Duke-scoped | `lib/matcher.test.js` suggest, `lib/catalogClient.test.js`, `tests/api-machines.test.js`; browser: /request?machine=4 → Wilkinson; fallback notice shown with the DB unreachable | — |
 | B03 | R1 | reproduced | `lib/campus.js` defaults unknown → `west` (22/64 machines classify only via that default); `app/page.js:88` location callback sets unfiltered results and never updates the map | B03 | Stable campus IDs on the record; one recompute path |
 | B04 | R1 | reproduced | `lib/catalog.js:13` `available !== false` (null → available); `:18` machine `lastUpdated` = max item edit | B04 ×2 | Observation model + resolver (I01, C04) |
 | B05 | R2 | reproduced | `app/request/page.js:43-44` awaits `trackEvent`, which swallows errors (`lib/analytics.js:34`), then shows "sent to the operator" | B05 | Persisted request + receipt endpoint |
@@ -101,6 +101,7 @@ earliest unfinished dependency below.
 
 - Hosted Supabase migration state is **unverified** (notes suggest `20260618*` org/audit migrations are not applied). Nothing here assumes it.
 - No provider credentials, sample exports, telemetry samples or machine photos exist. Integrations stay fixture-only.
-- `MUNCHR_ORG_ID` is not set (tenant cutover not done).
+- `MUNCHR_ORG_ID` is not set (tenant cutover not done). A non-Duke deployment must also set `NEXT_PUBLIC_FALLBACK_CATALOG=none` so it never shows the bundled Duke survey.
+- Hosted schema check attempted 2026-12-13: direct Postgres host is IPv6-only (unreachable from this network) and a read-only REST check was declined by the session's permission policy. Applied-migration state remains **unverified**; run the checks in `security/MULTI_TENANCY_ROLLOUT.md` from a machine with access before any cutover.
 - `npm audit` advisories (8) need triage; no dependency churn without a decision.
 - No observed-at dates exist for the manual survey. Backfilled sightings keep an unknown observation time.

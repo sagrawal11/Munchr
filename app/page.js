@@ -11,7 +11,7 @@ import { groupProductsByCategory } from '../src/data/productCategories';
 import { VendingMachineSearch } from '../lib/search';
 import { normalizeText } from '../lib/matcher';
 import { getMachineCampus } from '../lib/campus';
-import { vendingMachines } from '../src/data/vendingMachines';
+import { initialCatalog, loadCatalog, catalogNotice } from '../lib/catalogClient';
 import { directionsUrl } from '../src/utils/directions';
 import { formatFreshness } from '../src/utils/freshness';
 import { track } from '../lib/analytics';
@@ -44,8 +44,9 @@ export default function MainPage() {
   const [inlineExpandedCategories, setInlineExpandedCategories] = useState({});
   const [contentAnimKey, setContentAnimKey] = useState(0);
   const [campusMismatchModal, setCampusMismatchModal] = useState({ open: false, campus: '', building: '', machines: [] });
-  // Catalog: defaults to the static file, then swaps to live Supabase data once loaded.
-  const [machines, setMachines] = useState(vendingMachines);
+  // Catalog: live when the database answers; otherwise the dated survey (lib/catalogClient.js).
+  const [catalog, setCatalog] = useState(initialCatalog);
+  const machines = catalog.machines;
 
 
   const getFilteredMachines = React.useCallback((machines) => {
@@ -65,15 +66,9 @@ export default function MainPage() {
     } catch { /* sessionStorage unavailable — skip */ }
   }, []);
 
-  // Load the live catalog from Supabase; fall back to the static file on any failure.
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/machines')
-      .then(r => (r.ok ? r.json() : null))
-      .then(data => {
-        if (!cancelled && data?.machines?.length) setMachines(data.machines);
-      })
-      .catch(() => {});
+    loadCatalog().then(c => { if (!cancelled) setCatalog(c); });
     return () => { cancelled = true; };
   }, []);
 
@@ -381,6 +376,7 @@ export default function MainPage() {
             <div key={contentAnimKey} className="main-content-inner" style={{ animation: 'slideUp 0.6s ease-out' }}>
               <div className="search-section">
                 <h2>Find Snacks & Drinks</h2>
+                {catalogNotice(catalog) && <p className="catalog-notice" role="status">{catalogNotice(catalog)}</p>}
                 <div className="search-container">
                   <SearchBar onSearch={handleSearch} inputRef={searchInputRef} clearTrigger={clearTrigger} campus={campusFilter} machines={machines} />
                   <div className="campus-filter">

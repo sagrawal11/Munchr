@@ -76,3 +76,14 @@ body {
   margin: 0;
   opacity: 0.95;
 }
+
+/* Shown when the live catalog is unavailable (lib/catalogClient.js). */
+.catalog-notice {
+  margin: 0.5rem 0 1rem;
+  padding: 0.6rem 0.9rem;
+  border-left: 4px solid #b45309;
+  background: #fffbeb;
+  color: #78350f;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
