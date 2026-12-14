@@ -15,6 +15,7 @@ piece off. Nothing is deleted either way, so switching back on is the same step 
 | `NEXT_PUBLIC_ANALYTICS_V2` | browser, `lib/analytics.js` | Events go out in the original shape (no event id, search id, bands, origin, gap or shown state). `is_test` is still sent so test traffic stays out of reports. Reports read these as legacy events. |
 | `NEXT_PUBLIC_IMPORTS` | browser, `commitCatalog` | CSV and Nayax imports stop before writing anything and say "Imports are paused". |
 | `NEXT_PUBLIC_RECOMMENDATIONS` | browser, `computeDemandReport` | The rule-based suggestions are hidden on the dashboard, printable report and demo, which say they're switched off. The numbers stay. |
+| `MUNCHR_HELD_SOURCES` | server, `/api/machines` | Not on/off: a comma list of stock sources (`student`, `operator`, `import`, `field_audit`) to leave out of public labels while one is misbehaving. Their rows stay; labels fall back to the other sources on the next read. |
 
 `NEXT_PUBLIC_*` values are baked in at build time, so changing one needs a rebuild, not just a restart. They're
 rollout controls, not access controls: anyone can still call the database within what RLS allows. Only the two

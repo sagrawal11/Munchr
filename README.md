@@ -135,6 +135,7 @@ MUNCHR_EVIDENCE_LABELS=                       # '0' serves no public stock evide
 NEXT_PUBLIC_ANALYTICS_V2=                     # '0' sends events in the original shape
 NEXT_PUBLIC_IMPORTS=                          # '0' pauses CSV and Nayax imports
 NEXT_PUBLIC_RECOMMENDATIONS=                  # '0' hides the rule-based suggestions
+MUNCHR_HELD_SOURCES=                          # e.g. 'import': leave a misbehaving stock feed out of public labels (rows kept)
 ```
 
 **Hours in the field check** are typed as campus (America/New_York) time, segments separated by `;`:
