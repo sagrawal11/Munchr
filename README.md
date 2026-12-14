@@ -36,17 +36,31 @@ Munchr is a two-sided product:
 
 ## Data model (Supabase)
 
-Two migrations, both in `supabase/migrations/`. Apply them in the Supabase **SQL Editor** (the CLI is not required).
+Forward-only migrations in `supabase/migrations/`, applied in filename order. Never edit one that has
+been applied; add a new file. `npm run test:db` checks every migration on a disposable local Postgres
+(legacy upgrade and clean install) before it goes anywhere near a hosted project.
 
-**`20260609000109_initial_schema.sql` — analytics**
-- `analytics_events` — every tracked student action. RLS: anon insert, authenticated (operator) read. See [docs/analytics-events.md](docs/analytics-events.md).
+| Migration | What it adds |
+|---|---|
+| `20260609000109_initial_schema` | `analytics_events` (see [docs/analytics-events.md](docs/analytics-events.md)) |
+| `20260614000000_catalog_schema` | `machines`, `products`, `machine_inventory` (public read) |
+| `20260614120000_operator_allowlist` | `operators` allowlist + `is_operator()` |
+| `20260615000000_integrations` | `external_id`, inventory `price`, `sales`, `imports` |
+| `20260618000000_org_isolation` | `organizations`, `org_id` everywhere, org-scoped RLS, `current_org_ids()` |
+| `20260618000100_audit_log` | `audit_log` + `log_audit()` |
+| `20261213000000_inventory_evidence` | assortment fields on `machine_inventory`; `observations` (evidence history); `public_item_evidence` view; backfill of manual entries as sightings with unknown time |
+| `20261213000100_scope_hardening` | drops the legacy anonymous analytics insert; machine-ownership triggers on inventory and sales |
 
-**`20260614000000_catalog_schema.sql` — catalog**
-- `machines` — vending machines (id, name, building, floor, lat/lng, campus, credit_card_only, status).
-- `products` — master product catalog, deduped by name, with `category` (broad bucket) and `label` (concise type, e.g. "Energy Drink").
-- `machine_inventory` — which products are in which machine (`available`, `updated_at`). RLS on all three: public read, authenticated write.
+**Assortment vs. evidence.** `machine_inventory` says what a machine usually carries (`status`:
+planned, previously_seen, confirmed, retired). `available = false` is an operator's listing toggle:
+hidden from students, kept for review. `updated_at` is an edit time and is never shown as freshness.
+What someone actually saw lives in `observations` (who, when, optional count, moderation state, expiry).
+Students read only the `public_item_evidence` projection; raw observations are org-scoped.
 
-The catalog is the **source of truth**; `src/data/vendingMachines.js` is now only an offline **fallback** used if the DB read fails. Operators edit it live via the inventory editor (`/operator/inventory`); writes go through the session-authenticated client (RLS authenticated-write). Products toggled `available = false` are hidden from the student app (`mapMachineRow` filters them).
+**Catalog source.** The database is the source of truth. `src/data/vendingMachines.js` is a dated
+fallback (assortment last updated 2026-02-24) shown, with a notice, only when the live read fails or no
+database is configured, and only on Duke deployments (`NEXT_PUBLIC_FALLBACK_CATALOG`, default `duke`;
+set `none` for any other org).
 
 ### Seeding / migrating the catalog
 
@@ -83,6 +97,8 @@ npm run dev        # http://localhost:3000
 npm run build      # production build
 npm test           # run the Vitest suite once
 npm run test:watch # watch mode
+npm run lint       # ESLint 9 (next/core-web-vitals)
+npm run test:db    # migrations + RLS on a throwaway local Postgres (needs a Postgres server install)
 ```
 
 ### Environment variables (`.env.local`)
@@ -91,7 +107,13 @@ npm run test:watch # watch mode
 NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>      # client + public reads
 SUPABASE_SERVICE_ROLE_KEY=<service role key>  # server-only (API routes, seed script)
+MUNCHR_ORG_ID=<org id>                        # optional until tenant cutover; scopes the public catalog + analytics
+NEXT_PUBLIC_FALLBACK_CATALOG=duke             # 'duke' (default) or 'none': whether the bundled Duke survey may be shown
 ```
+
+To run the app without touching any hosted project, point it at an unreachable URL (the student app
+falls back to the dated survey and tracking calls fail harmlessly):
+`NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:59999 NEXT_PUBLIC_SUPABASE_ANON_KEY=x SUPABASE_SERVICE_ROLE_KEY=x npm run dev`
 
 > ⚠️ Never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser. It is used only in API routes and the seed script.
 
@@ -99,12 +121,17 @@ SUPABASE_SERVICE_ROLE_KEY=<service role key>  # server-only (API routes, seed sc
 
 ## Testing
 
-Vitest, node environment, pure-logic focused (no DB or browser needed):
+- `npm test`: Vitest, node environment, no database or browser. Covers the shared matcher
+  (`lib/matcher.test.js`), search/report parity over every product, building and legacy alias
+  (`tests/search-report-parity.test.js`), campus and the student view (`lib/campus.test.js`,
+  `tests/student-view.test.js`), catalog fallback (`lib/catalogClient.test.js`, `tests/api-machines.test.js`),
+  report math, analytics payloads and org resolution. `tests/baseline-defects.test.js` holds `it.fails`
+  reproductions of spec defects not fixed yet; each is promoted to a real test when its fix lands.
+- `npm run test:db`: applies the migrations to a throwaway Postgres and runs the SQL assertions in
+  `tests/db/` as anon, a signed-in non-member, and operators in two orgs. It only ever uses its own
+  Unix socket; it cannot reach a hosted database.
 
-- `lib/demandReport.test.js` — report math (demand totals, unmet rate, lost-revenue estimate, recommendations, by-hour).
-- `src/data/productCategories.test.js` — `getProductLabel`, `categorizeProduct`, `groupProductsByCategory`.
-- `lib/catalog.test.js` — DB row → app machine shape mapping.
-- `lib/analytics.test.js` — `track.*` payloads (globals stubbed via `vi.stubGlobal`).
+Progress against the build spec, with evidence per work ID, is in [docs/munchr-progress.md](docs/munchr-progress.md).
 
 ---
 

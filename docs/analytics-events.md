@@ -22,7 +22,7 @@ can never break the student experience.
 | `device_type` | text | `mobile` \| `desktop` (viewport < 768px → mobile) |
 | `timestamp` | timestamptz | set server-side at insert |
 
-RLS: anonymous **insert** (students), authenticated **select** (operators).
+Writes go only through `POST /api/track` (service role), which allowlists event types and caps every field. The legacy anonymous insert policy was dropped in `20261213000100_scope_hardening.sql`, so the public anon key can't write rows directly. Reads: operators, scoped to their org.
 
 ## Event types
 

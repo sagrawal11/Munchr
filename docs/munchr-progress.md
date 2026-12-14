@@ -13,9 +13,9 @@ migration or a plan. Mocked integrations can be "done (local)" while their produ
 |---|---|
 | Branch | `build/r0-r1-baseline` (off `master` @ `ce40609`) |
 | Current release | R1 |
-| Last verified | 2026-12-13: `npm test` 439 passed + 15 expected-fail · `npm run lint` 0 errors / 5 pre-existing warnings · browser checks on a dev server pointed at an unreachable DB (fallback path) · `npm run build` last run at R0 |
-| Next exact task | R1 / I01–I03 + B04: forward migration for observations, assortment and requests (backfill as historical sightings with unknown time), resolver with an injected clock, tested on a disposable local Postgres under `tests/db/` |
-| Resume commands | `git switch build/r0-r1-baseline && npm ci && npm test && npm run lint && npm run build` |
+| Last verified | 2026-12-13: `npm test` 445 passed + 12 expected-fail · `npm run test:db` ok on Postgres 17.10 (legacy upgrade + clean install) · `npm run lint` 0 errors / 5 pre-existing warnings · `npm run build` last run at R0 |
+| Next exact task | R1 / F01: phone field-audit checklist writing `field_audit` observations (no photos), then S03 (matcher version + ids on search events, needs E01's event contract), then the R1 boundary checks (`npm test`, `npm run test:db`, lint, build, browser) |
+| Resume commands | `git switch build/r0-r1-baseline && npm ci && npm test && npm run test:db && npm run lint && npm run build` |
 
 When resuming: read the spec, read this file, `git log --oneline master..HEAD` and `git diff`, then start at the
 earliest unfinished dependency below.
@@ -49,7 +49,7 @@ earliest unfinished dependency below.
 | B10 | R3 | reproduced | Demo `DEMO_OPTS` $2.50 × 100% (`scripts/generate-demo-dataset.mjs:34`) vs real $2 × 15% | B10 | One assumption set; regenerate demo |
 | B11 | R3 | reproduced | Dashboard + report fetch all events in one `select('*')` (`app/operator/page.js:47`, `app/operator/report/page.js:62`), above the 1000-row API cap; hours via `getHours()` in browser TZ (`lib/demandReport.js:146`) | B11 (TZ) | Server aggregates or stable pagination; Duke time |
 | B12 | R5 | reproduced | `guessMapping` maps "qty" → units sold; sales appended on replay; duplicate slot keeps first; `source: 'csv'` hardcoded (`lib/integrations/commit.js:104,113`) | B12 ×4 | Ingestion modes + ledger (D01–D03) |
-| B13 | R1 | reproduced | `lib/supabase.js` wrapper exposes only `auth`/`from`; `lib/org.js:17,30` call `.rpc` and swallow the TypeError | B13 | Delegate rpc; fail closed after cutover |
+| B13 | R1 | done (local) | Was: the `lib/supabase.js` wrapper had no `rpc`, so `getOperatorOrgId`/`logAudit` threw a swallowed TypeError: no org scope, no audit rows. Now the wrapper delegates `rpc`; `resolveOperatorOrg` returns ok / legacy (RPC missing = pre-cutover) / none / error, and the inventory editor and imports refuse to load or write on none/error instead of falling back to unscoped queries. `logAudit` reports `{ ok }` | `lib/org.test.js`; `tests/db/permissions.test.sql`: operator A's `log_audit` persists a row with actor + org, anon and non-members write nothing | Hosted audit/org migrations unverified |
 | B14 | R5 | reproduced | `nextMachineId` = client max+1 (`lib/integrations/commit.js:61`); `planCommit` matches by name with no org scope (`:19`) | B14 ×2 | DB sequence; org-scoped external-ID match |
 
 ## Work items by release (§26)
@@ -61,12 +61,12 @@ earliest unfinished dependency below.
 | S01 | R1 | done (local) | — | `lib/matcher.js`, `lib/search.js`, `lib/demandReport.js` (`reportCoverage`), `src/components/SearchBar.js` | parity suite + matcher tests | inventory previews (R5) must also call it | wire import preview in D01 |
 | S02 | R1 | done (local) | S01 | `lib/matcher.js`, `app/page.js` (clarify UI) | `lib/matcher.test.js`; browser: Hot Cheetos → "Which one do you mean?" → pick → 6 machines; purple doritos suggestion via keyboard → 11 | logging the accepted correction waits on E01 | — |
 | S03 | R1 | todo | S01, E01 | `lib/analytics.js`, track route, migration | — | hosted migration state unknown | store matcher version + ids on searches |
-| I01 | R1 | todo | — | new migration | — | must be additive on a legacy DB | observation/assortment tables |
-| I02 | R1 | todo | I01 | backfill SQL | — | Arts Annex (#64) has `[]`: uninspected or empty? (human) | backfill as historical sightings, unknown time |
-| I03 | R1 | todo | I01 | migration + DB tests | — | — | constraints, indexes, public projection |
+| I01 | R1 | done (local) | — | `supabase/migrations/20261213000000_inventory_evidence.sql` | `npm run test:db` (`tests/db/inventory.test.sql`) | Request/review records land with B05/C02 (R2), not here | `machine_inventory` = assortment (status planned/previously_seen/confirmed/retired, slot, capacity, price/currency, source, confidence, effective dates); new `observations` table |
+| I02 | R1 | done (local) | I01 | same migration (backfill) | `tests/db/inventory.test.sql`: 3 available legacy rows → 3 sightings with unknown time; disabled row kept, no sighting; ids preserved | Arts Annex (#64) empty list: uninspected or empty? Human check (F01); treated as uninspected | historical sightings, unknown time, idempotent by dedupe key |
+| I03 | R1 | done (local) | I01 | same migration | `tests/db/inventory.test.sql`: negative count, future/pre-2020 time, unknown time from a live source, product kind without product, spoofed org, duplicate key all rejected; out-of-assortment and over-capacity held `pending`; `public_item_evidence` hides pending/expired/superseded/machine-level rows and student counts; view is read-only | Student-facing reads of the view wait for C04 (R2); today the app shows the same `previously_seen`/`unknown` from `machine_inventory` | constraints, scope triggers, index, public projection |
 | F01 | R1 | todo | I01 | operator field checklist page | — | — | phone checklist writing observations |
 | B01–B04, B06, B13 | R1 | reproduced | see defects | | | | |
-| P01–P04 | R1 | todo | I01 | migrations, `tests/db/` | — | needs local Postgres harness | anon / nonmember / operator A / B tests |
+| P01–P04 | R1 | done (local) for DB scope | I01 | `supabase/migrations/20261213000100_scope_hardening.sql`, `tests/db/` | `tests/db/permissions.test.sql` as anon, non-member, operator A (duke), operator B (acme); mutation check: removing the hardening migration fails the suite | Found and fixed: anon could insert analytics directly, skipping `/api/track` validation; an operator could attach inventory/sales rows to another org's machine. Not yet: building picker before location (P01 UI, R2 with U01), retention/deletion jobs and k≥10 suppression (P02–P03, R4) | public catalog read, private reads denied, cross-org writes denied, audit persisted |
 | C01–C04 | R2 | todo | I01, S01 | | | | |
 | U01–U04 | R2 | todo | S01, C04 | | | | |
 | B05 | R2 | reproduced | C02 | | | | |
@@ -105,3 +105,5 @@ earliest unfinished dependency below.
 - Hosted schema check attempted 2026-12-13: direct Postgres host is IPv6-only (unreachable from this network) and a read-only REST check was declined by the session's permission policy. Applied-migration state remains **unverified**; run the checks in `security/MULTI_TENANCY_ROLLOUT.md` from a machine with access before any cutover.
 - `npm audit` advisories (8) need triage; no dependency churn without a decision.
 - No observed-at dates exist for the manual survey. Backfilled sightings keep an unknown observation time.
+- The two 2026-12-13 migrations are verified only on a disposable local Postgres 17. Applying them to the hosted project needs your authorization, and should follow the org/audit migrations (their state there is unverified).
+- `npm run test:db` needs a Postgres server install (Homebrew `postgresql@17` here; the PATH `initdb` is libpq's and has no server).
