@@ -271,3 +271,6 @@
   .report-sheet { box-shadow: none; border-radius: 0; padding: 0.5in; }
   .report-section { break-inside: avoid; }
 }
+
+/* A04: a building's demand by source */
+.report-subhead { font-size: 0.95rem; margin: 1.25rem 0 0; color: #1e293b; }

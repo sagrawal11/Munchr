@@ -49,6 +49,14 @@ credited to the `src` it opened with (`app_opened`); everything it does after th
 Tabs with no recorded landing (before the event contract, or tracking blocked) are counted apart, never guessed.
 A visit is only recorded once the page loads, so scans that never loaded can't be counted.
 
+## Campaign bias in a building's report (A04)
+
+A building's printable report (`/operator/report`, pick the building) shows where its searches and its requests
+came from, by the link or code each tab opened with. A sticker on a machine draws its own crowd: if most of a
+building's requests come from its own sticker, that's the sticker's audience as much as the building's demand.
+A tab counts for a building only because it said where it was or asked for that building, never because of the
+link it opened. Sources with fewer than 5 tabs are folded into "Smaller sources".
+
 ## Print check (human, §12)
 
 Put "Created by Sarthak Agrawal" and a readable web address on the piece. Scan every final printed code on two

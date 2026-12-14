@@ -6,6 +6,7 @@ import { supabase } from '../../../lib/supabase';
 import { initialCatalog, loadCatalog, catalogNotice } from '../../../lib/catalogClient';
 import { computeDemandReport, formatRate, fetchReportEvents, scopeToBuilding } from '../../../lib/demandReport';
 import { CAMPUS_TZ } from '../../../lib/hours';
+import { sourceMix, MIN_GROUP_TABS } from '../../../lib/sourceReport';
 import '../operator.css';
 import './report.css';
 
@@ -73,7 +74,11 @@ export default function DemandReportPage() {
     // One building's report holds searches made there or asking for it, never ones whose first result was there (B07).
     const scoped = building === 'all' ? { events, unplaced: 0 } : scopeToBuilding(events, building);
     const scopedMachines = building === 'all' ? machines : machines.filter(m => m.building === building);
-    setReport({ ...computeDemandReport(scoped.events, scopedMachines), unplaced: scoped.unplaced });
+    setReport({
+      ...computeDemandReport(scoped.events, scopedMachines),
+      unplaced: scoped.unplaced,
+      mix: building === 'all' ? null : sourceMix(events, scoped.events), // A04
+    });
   }, [events, building, machines]);
 
   if (loading) {
@@ -249,6 +254,28 @@ function ReportBody({ report, periodLabel, machineCount, accountName }) {
                 </ol>
               )}
               <p className="report-note">Peak search hour: {formatHour(peakHour.hour)} ({peakHour.count} searches).</p>
+              {report.mix && (report.mix.searches.length > 0 || report.mix.requests.length > 0) && (
+                <>
+                  <h3 className="report-subhead">Where this demand came from</h3>
+                  {[['Searches here', report.mix.searches], ['Requests for here', report.mix.requests]].filter(([, rows]) => rows.length).map(([label, rows]) => (
+                    <div key={label}>
+                      <p className="report-note">{label}, by the link or code the tab opened with:</p>
+                      <ol className="report-list">
+                        {rows.map(g => (
+                          <li key={g.source}>
+                            <span className="ri-label">{g.source}</span>
+                            <span className="ri-count">{Math.round(g.share * 100)}% · {g.count} from {g.tabs} tab{g.tabs === 1 ? '' : 's'}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  ))}
+                  <p className="report-note">
+                    A sticker on a machine draws its own crowd, so compare it with other sources before reading it as this
+                    building&apos;s demand. Sources with fewer than {MIN_GROUP_TABS} tabs are grouped together.
+                  </p>
+                </>
+              )}
               {accountName && report.unplaced > 0 && (
                 <p className="report-note">
                   {report.unplaced.toLocaleString()} search{report.unplaced === 1 ? '' : 'es'} in this period had no known place
