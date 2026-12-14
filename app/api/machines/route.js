@@ -13,7 +13,7 @@ export async function GET() {
     // (amplification/cost mitigation). Inventory edits become visible within ~60s.
     return Response.json(
       { source: 'live', machines: result.machines },
-      { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } }
+      { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60' } }
     );
   }
   if (result.status === 'unconfigured') return Response.json({ source: 'unconfigured', machines: null });
