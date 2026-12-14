@@ -126,7 +126,7 @@ Reports read events in stable pages (timestamp, then id) until a page comes back
 API's row limit (`max_rows`, 1000 locally) is read in full. Test traffic (`is_test`) is left out.
 
 
-## Placement: geographic coverage (spec §15, G01–G02)
+## Placement: geographic coverage and demand weighting (spec §15, G01–G03)
 
 `/operator/placement` reads only the catalog, so it works before there's any traffic. `lib/coverage.js` is the one
 definition, tested against the spec's table on the bundled catalog (`lib/coverage.test.js`).
@@ -140,5 +140,21 @@ definition, tested against the spec's table on the bundled catalog (`lib/coverag
 | Open at | A Duke time. Carriers known to be closed then never count; carriers whose hours nobody checked count only in the upper number, so the result is a range. |
 | Site checks | Holds (and chills) the product, doors, hours, free slot, operator agreement. A failed check marks the site unsuitable; slots and agreements aren't in the catalog, so they always stay open. A ranked site is a candidate, never a recommendation. |
 
-It counts buildings, not people: a residence hall can look well placed and serve few visitors. A demand-weighted
-mode (G03) comes only once there's evidence to weight by.
+It counts buildings, not people: a residence hall can look well placed and serve few visitors.
+
+The demand-weighted modes (G03, `placementDemand` in `lib/demandReport.js`) use one declared definition at a time:
+
+| Mode | Weight per building |
+|---|---|
+| Product-seeking sessions | Distinct sessions that searched for the product (matcher's label, so "monster" is Monster) from a building they chose (`origin_building`). A building filter isn't where someone is, so it doesn't count. |
+| Local requests | Distinct sessions that asked for the product at a building (`product_requested`). |
+
+- Demand with no building is reported as unlocated, never spread over buildings; demand from the other campus,
+  when one is filtered, is reported as such.
+- Sites rank by newly reached demand, then buildings, then distance saved. Placements made one after another
+  recompute the baseline, so overlapping demand counts once.
+- Below 5 located sessions or requests for the product in the period (30 or 90 days), the page says so and ranks
+  by buildings.
+- A new machine site is estimated only for demand seen in at least two campus weeks, beyond the limit of every
+  carrier, with no suitable machine (not ruled out by a site check) within the limit. Demand from a building
+  with no machine has no point to measure from, so it's listed as not placed.
