@@ -106,6 +106,8 @@ Full event catalog: **[docs/analytics-events.md](docs/analytics-events.md)**.
 
 QR codes and placements: each printed code gets its own file and manifest entry via `node scripts/make-qr.mjs <id> <path>`; see **[docs/distribution.md](docs/distribution.md)**.
 
+Where adding a product would reach more buildings, and what to check before suggesting a site: `/operator/placement` (definitions in [docs/analytics-events.md](docs/analytics-events.md#placement-geographic-coverage-spec-15-g01g02)).
+
 Switches, schema order, shadow-compare and restore: **[docs/rollout.md](docs/rollout.md)**. When something breaks: **[docs/incidents.md](docs/incidents.md)**, with the signals on `/operator/health`.
 
 ---

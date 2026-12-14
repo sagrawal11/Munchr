@@ -79,6 +79,7 @@ export default function OperatorDashboard() {
           <button className="report-link-btn" onClick={() => router.push('/operator/reports')}>🗳 Student reports</button>
           <button className="report-link-btn" onClick={() => router.push('/operator/sources')}>📍 Sources</button>
           <button className="report-link-btn" onClick={() => router.push('/operator/health')}>🩺 Health</button>
+          <button className="report-link-btn" onClick={() => router.push('/operator/placement')}>🗺️ Placement</button>
           <button className="report-link-btn" onClick={() => router.push('/operator/integrations')}>🔌 Integrations</button>
           <button className="sign-out-btn" onClick={handleSignOut}>Sign Out</button>
         </div>

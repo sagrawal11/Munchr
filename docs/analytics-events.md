@@ -125,3 +125,20 @@ share one `search_id`; all four are v2 and `is_test`. Posting the same `event_id
 Reports read events in stable pages (timestamp, then id) until a page comes back empty, so a period larger than the
 API's row limit (`max_rows`, 1000 locally) is read in full. Test traffic (`is_test`) is left out.
 
+
+## Placement: geographic coverage (spec §15, G01–G02)
+
+`/operator/placement` reads only the catalog, so it works before there's any traffic. `lib/coverage.js` is the one
+definition, tested against the spec's table on the bundled catalog (`lib/coverage.test.js`).
+
+| Number | Definition |
+|---|---|
+| Building point | One per building: the mean of its machines' coordinates. |
+| Covered | A building whose nearest machine carrying the product is within the limit (250, 500, 1,000 or 2,000 ft), as a straight line. |
+| New buildings | Buildings a site moves from beyond the limit to within it. Ranked by this, then by total distance saved across all buildings. |
+| Candidates | Located machines with an item list that don't already carry the product. Placements made one after another recompute the baseline, so overlapping gains count once. |
+| Open at | A Duke time. Carriers known to be closed then never count; carriers whose hours nobody checked count only in the upper number, so the result is a range. |
+| Site checks | Holds (and chills) the product, doors, hours, free slot, operator agreement. A failed check marks the site unsuitable; slots and agreements aren't in the catalog, so they always stay open. A ranked site is a candidate, never a recommendation. |
+
+It counts buildings, not people: a residence hall can look well placed and serve few visitors. A demand-weighted
+mode (G03) comes only once there's evidence to weight by.
