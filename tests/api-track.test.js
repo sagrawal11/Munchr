@@ -86,3 +86,14 @@ describe('requests and reports only arrive with a receipt (B05, C02)', () => {
   });
 });
 
+describe('C01 follow-up events', () => {
+  it('accepts prompt shown, dismissed and alternative chosen, linked to the search', async () => {
+    const search_id = '6f1c2b1e-8a4d-4c3e-9b2a-1d2e3f4a5b6c';
+    for (const event_type of ['outcome_prompt_shown', 'outcome_prompt_dismissed', 'alternative_selected']) {
+      insert.mockClear();
+      expect((await post({ event_type, session_id: 's', machine_id: '4', search_id })).status).toBe(200);
+      expect(insert.mock.calls[0][0]).toMatchObject({ event_type, machine_id: '4', search_id });
+    }
+  });
+});
+

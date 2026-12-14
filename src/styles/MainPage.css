@@ -1200,3 +1200,21 @@ button:focus-visible, input:focus-visible {
 .stock-sold_out { background: #fef2f2; color: #991b1b; }
 .stock-conflict { background: #fffbeb; color: #92400e; }
 
+
+/* C01 "Did you find it?" (src/components/ReportPrompt.js). Buttons are full touch targets; labels carry meaning. */
+.report-prompt { margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px dashed #e2e8f0; }
+.report-q { margin: 0 0 0.4rem; font-size: 0.9rem; font-weight: 600; color: #334155; }
+.report-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.report-btn {
+  min-height: 44px; padding: 0 0.9rem; border-radius: 22px; border: 1.5px solid #cbd5e1;
+  background: #fff; color: #1e293b; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+}
+.report-btn:focus-visible, .report-link:focus-visible, .report-alt:focus-visible { outline: 3px solid #00539B; outline-offset: 2px; }
+.report-yes { border-color: #059669; color: #065f46; }
+.report-no { border-color: #dc2626; color: #991b1b; }
+.report-link { min-height: 44px; padding: 0 0.6rem; background: none; border: none; color: #00539B; text-decoration: underline; font-size: 0.9rem; cursor: pointer; }
+.report-done { margin: 0; font-size: 0.9rem; color: #065f46; display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; }
+.report-error { margin: 0 0 0.4rem; font-size: 0.85rem; color: #991b1b; background: #fef2f2; border-radius: 8px; padding: 0.4rem 0.6rem; }
+.report-alt { margin-top: 0.4rem; min-height: 44px; padding: 0 0.9rem; border-radius: 10px; border: none; background: #00539B; color: #fff; font-weight: 600; cursor: pointer; }
+.trip-prompt { margin: 0 0 1rem; padding: 0.75rem 1rem; border-radius: 12px; background: #eff6ff; border: 1px solid #bfdbfe; }
+.trip-prompt .report-prompt { margin: 0; padding: 0; border: none; }

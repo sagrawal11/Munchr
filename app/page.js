@@ -7,9 +7,10 @@ import ProductImage from '../src/components/ProductImage';
 import Modal from '../src/components/Modal';
 import VendingMachineItemCard from '../src/components/VendingMachineItemCard';
 import VendingMachineCard from '../src/components/VendingMachineCard';
+import ReportPrompt from '../src/components/ReportPrompt';
 import { groupProductsByCategory } from '../src/data/productCategories';
-import { VendingMachineSearch, deriveView } from '../lib/search';
-import { normalizeText } from '../lib/matcher';
+import { VendingMachineSearch, deriveView, keepPlaces } from '../lib/search';
+import { normalizeText, productId } from '../lib/matcher';
 import { getMachineCampus } from '../lib/campus';
 import { initialCatalog, loadCatalog, catalogNotice } from '../lib/catalogClient';
 import { stockLabel } from '../lib/stockState';
@@ -44,7 +45,12 @@ export default function MainPage() {
   const [campusMismatchModal, setCampusMismatchModal] = useState(closedModal);
   // Catalog: live when the database answers; otherwise the dated survey (lib/catalogClient.js).
   const [catalog, setCatalog] = useState(initialCatalog);
-  const machines = catalog.machines;
+  // Evidence returned with a report's receipt, layered over the catalog so the label changes right away.
+  const [freshEvidence, setFreshEvidence] = useState({}); // { machineId: { productSlug: evidence[] } }
+  const machines = React.useMemo(() => catalog.machines.map(m => (freshEvidence[m.id]
+    ? { ...m, evidence: { ...(m.evidence || {}), ...freshEvidence[m.id] } } : m)), [catalog, freshEvidence]);
+  // Reports need the live database behind them; the bundled survey can't store one.
+  const canReport = catalog.source === 'live';
 
   const searchEngine = React.useMemo(() => new VendingMachineSearch(machines), [machines]);
   // Stock labels expire (a sold-out report lasts hours, not forever), so re-resolve them when the tab
@@ -62,7 +68,14 @@ export default function MainPage() {
     () => deriveView({ machines, query, campusFilter, userLocation, engine: searchEngine, now }),
     [machines, query, campusFilter, userLocation, searchEngine, now],
   );
-  const searchResults = view.results;
+  // Within one search, cards keep their places while labels update, so a report (or a label expiring) never
+  // moves a card from under the student's thumb. The next search, campus or location ranks with the new evidence.
+  const placement = useRef({ key: null, ids: [] });
+  const searchResults = React.useMemo(() => {
+    const key = `${query?.searchId}|${campusFilter}|${userLocation ? `${userLocation.latitude},${userLocation.longitude}` : ''}`;
+    if (placement.current.key !== key) placement.current = { key, ids: view.results.map(r => r.machine.id) };
+    return keepPlaces(view.results, placement.current.ids);
+  }, [view, query, campusFilter, userLocation]);
   const searchPerformed = view.searched;
   const searchTerm = query?.term || '';
   const searchIntent = view.intent;
@@ -133,9 +146,9 @@ export default function MainPage() {
   // Link a click to the search it came from (E01). Map browsing without a search, or a machine that isn't
   // one of the results, stays unlinked.
   const searchLink = (machine) => {
-    const i = query?.searchId ? view.results.findIndex(r => r.machine.id === machine.id) : -1;
+    const i = query?.searchId ? searchResults.findIndex(r => r.machine.id === machine.id) : -1;
     if (i < 0) return {};
-    return { search_id: query.searchId, result_rank: i + 1, distance_band: distanceBand(view.results[i].distance) };
+    return { search_id: query.searchId, result_rank: i + 1, distance_band: distanceBand(searchResults[i].distance) };
   };
 
   const showResults = () => {
@@ -194,13 +207,54 @@ export default function MainPage() {
     track.machineClicked(String(machine.id), machine.building, campusFilter, searchLink(machine));
   };
 
-  // High-intent conversion signal: fire directions_clicked, then open Maps.
+  // Products a machine matched in the current search (what "Did you find it?" asks about).
+  const matchedProducts = (machine) =>
+    view.results.find(r => r.machine.id === machine.id && r.searchType === 'product')?.products || [];
+
+  // High-intent conversion signal: fire directions_clicked, then open Maps. The trip is kept in this tab so the
+  // student is asked once about this machine and product when they come back (C01).
   const handleDirections = (machine) => {
     track.directionsClicked(String(machine.id), machine.building, searchLink(machine));
+    try {
+      sessionStorage.setItem('munchr_trip', JSON.stringify({ machineId: machine.id, products: matchedProducts(machine), searchId: query?.searchId || null }));
+    } catch { /* storage blocked: no return prompt */ }
     if (typeof window !== 'undefined') {
       window.open(directionsUrl(machine), '_blank', 'noopener,noreferrer');
     }
   };
+
+  const onReceipt = (machine, product, evidence) => {
+    setNow(Date.now());
+    if (!product) return;
+    setFreshEvidence(prev => ({ ...prev, [machine.id]: { ...prev[machine.id], [productId(product)]: evidence } }));
+  };
+  // The next credible option after a stockout or a machine problem: the closest other current result that
+  // has the product and isn't reported sold out or disputed.
+  const alternative = (machine, product) => searchResults.find(r => r.machine.id !== machine.id &&
+    (!product || r.products.includes(product)) && !(r.stockRank >= 2))?.machine || null;
+  const prompt = (machine, products, extra = {}) => canReport && (
+    <ReportPrompt key={`${machine.id}:${query?.searchId || ''}:${extra.title || ''}`} machine={machine} products={products}
+      searchId={query?.searchId || null} onReceipt={onReceipt} alternative={alternative} onDirections={handleDirections} {...extra} />
+  );
+
+  // Back from directions: ask once about that trip (sessionStorage), when the tab is visible again.
+  const [trip, setTrip] = useState(null);
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('munchr_trip') || 'null');
+        if (!saved) return;
+        sessionStorage.removeItem('munchr_trip');
+        setTrip(saved);
+        track.promptShown(String(saved.machineId), saved.searchId ? { search_id: saved.searchId } : {});
+      } catch { /* storage blocked */ }
+    };
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  }, []);
+  const tripMachine = trip && machines.find(m => m.id === trip.machineId);
 
   // Freshness label + Get Directions row, shown on a machine's detail view.
   const renderMachineActions = (machine) => (
@@ -258,6 +312,7 @@ export default function MainPage() {
             )}
           </div>
           {renderMachineActions(inlineMachineProducts.machine)}
+          {prompt(inlineMachineProducts.machine, matchedProducts(inlineMachineProducts.machine))}
           {products.length === 0
             ? <div style={{ color: '#64748b', textAlign: 'center', margin: '2rem 0' }}>No products found for this machine.</div>
             : renderGroupedProductList(inlineMachineProducts.machine)
@@ -320,6 +375,7 @@ export default function MainPage() {
               {machine.creditCardOnly && <span className="credit-card-only-badge">Credit card only</span>}
             </div>
             {renderMachineActions(machine)}
+            {prompt(machine, [])}
             {renderGroupedProductList(machine)}
           </div>
         );
@@ -369,6 +425,7 @@ export default function MainPage() {
                     Get Directions
                   </button>
                 </div>
+                {result.searchType === 'product' && prompt(result.machine, result.products)}
               </div>
             </div>
           ))}
@@ -388,6 +445,14 @@ export default function MainPage() {
               <div className="search-section">
                 <h2>Find Snacks & Drinks</h2>
                 {catalogNotice(catalog) && <p className="catalog-notice" role="status">{catalogNotice(catalog)}</p>}
+                {tripMachine && canReport && (
+                  <div className="trip-prompt">
+                    {prompt(tripMachine, trip.products, {
+                      title: `Back from ${tripMachine.building}? ${trip.products.length === 1 ? `Did you find ${trip.products[0]}?` : 'Did you find it?'}`,
+                      searchId: trip.searchId, onDismiss: () => setTrip(null),
+                    })}
+                  </div>
+                )}
                 <div className="search-container">
                   <SearchBar onSearch={handleSearch} inputRef={searchInputRef} clearTrigger={clearTrigger} machines={machines} />
                   <div className="campus-filter">

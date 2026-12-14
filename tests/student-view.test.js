@@ -1,7 +1,7 @@
 // B03: the map and the list come from one derivation, so filters, a late location fix and a delayed
 // catalog refresh can never disagree or restore unfiltered results.
 import { describe, it, expect } from 'vitest';
-import { deriveView } from '../lib/search.js';
+import { deriveView, keepPlaces } from '../lib/search.js';
 import { getMachineCampus } from '../lib/campus.js';
 import { vendingMachines } from '../src/data/vendingMachines.js';
 
@@ -64,6 +64,25 @@ describe('stock-aware ranking (C04)', () => {
   it('the stockout stops counting once it expires (re-derived with a later clock)', () => {
     const later = deriveView({ machines: [first, second], query: { term: 'Celsius' }, now: now + 3 * 3600_000 });
     expect(later.results.every(r => r.stock.Celsius.state === 'previously_seen')).toBe(true);
+  });
+});
+
+describe('keepPlaces (C01: a report never moves the card under the thumb)', () => {
+  const now = Date.parse('2026-12-14T09:20:00Z');
+  const withCelsius = vendingMachines.filter(m => m.products.includes('Celsius')).slice(0, 3).map(m => ({ ...m, evidence: {} }));
+  it('keeps the first ranking while a new sold-out report would rank that machine last', () => {
+    const first = deriveView({ machines: withCelsius, query: { term: 'Celsius' }, now });
+    const ids = first.results.map(r => r.machine.id);
+    const reported = withCelsius.map(m => (m.id === ids[0] ? { ...m, evidence: { celsius: [{ kind: 'sold_out', source: 'student', observed_at: '2026-12-14T09:19:00Z' }] } } : m));
+    const next = deriveView({ machines: reported, query: { term: 'Celsius' }, now });
+    expect(next.results.at(-1).machine.id).toBe(ids[0]);
+    const kept = keepPlaces(next.results, ids);
+    expect(kept.map(r => r.machine.id)).toEqual(ids);
+    expect(kept[0].stock.Celsius.state).toBe('sold_out');
+  });
+  it('appends machines that were not in the earlier order', () => {
+    const r = (id) => ({ machine: { id } });
+    expect(keepPlaces([r(3), r(9), r(1)], [1, 3]).map(x => x.machine.id)).toEqual([1, 3, 9]);
   });
 });
 

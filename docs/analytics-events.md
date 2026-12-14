@@ -70,6 +70,9 @@ Writes go only through `POST /api/track` (service role), which allowlists event 
 | `location_permission_denied` | A location request produced no position | `query` = outcome: `denied` \| `timeout` \| `unavailable` \| `unsupported` \| `unknown` (closed set; the API replaces anything else with `unknown`). Rows before 2026-12-13 have no outcome and mean any failure | `track.locationDenied(outcome)` |
 | `product_requested` | A product request is **stored** by `POST /api/submit` (written by the server, never by `/api/track`) | `event_id` = the request's receipt id; `query` = sanitized request text; `product_id` when it matches a catalog product; `machine_id`, `building_id` = `desired_building`, `campus`, `search_id`. Rows before 2026-12-13 came from `/api/track` with no receipt and unsanitized text | `submit({ type: 'request', … })` |
 | `availability_reported` | A student report is **stored** by `POST /api/submit` | `event_id` = the observation's receipt id; `query` = outcome (`found` \| `sold_out` \| `not_carried` \| `cant_get_in` \| `broken` \| `payment`); `product_id`, `machine_id`, `building_id`, `search_id`. Undo and supersede don't add rows: count reports from `observations` (accepted, not superseded), not from this event | `submit({ type: 'report', … })` |
+| `outcome_prompt_shown` | The return-from-directions prompt appears (once per trip, when the tab is visible again) | `machine_id`, `search_id` | `track.promptShown(id, link)` |
+| `outcome_prompt_dismissed` | Student taps "Not now" on a "Did you find it?" prompt | `machine_id`, `search_id` | `track.promptDismissed(id, link)` |
+| `alternative_selected` | Student takes the "Next closest" offer after a stockout or machine problem | `machine_id`, `building_id` of the alternative, `search_id` | `track.alternativeChosen(id, building, link)` |
 
 ### Notes on disjoint search streams
 

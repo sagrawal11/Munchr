@@ -26,6 +26,9 @@ const EVENT_TYPES = new Set([
   'building_filter_used',
   'location_permission_enabled',
   'location_permission_denied',
+  'outcome_prompt_shown',
+  'outcome_prompt_dismissed',
+  'alternative_selected',
 ]);
 
 const MAX = { query: 200, normalized_query: 200, product_id: 100, machine_id: 100, building_id: 200, campus: 20, device_type: 20, session_id: 100 };
