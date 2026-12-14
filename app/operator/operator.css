@@ -382,3 +382,10 @@
 .finds-grid dd span { font-size: 0.8rem; font-weight: 400; color: #475569; }
 .finds-weeks { margin: 1rem 0 0; }
 
+/* Q03 health page: status is written out, colour only backs it up (AA on white). */
+.health-table th, .health-table td { text-align: left; }
+.health-table td:last-child { white-space: normal; min-width: 18rem; }
+.health-ok { color: #166534; font-weight: 600; }
+.health-watch { color: #92400e; font-weight: 600; }
+.health-act { color: #b91c1c; font-weight: 700; }
+.health-insufficient { color: #475569; }
