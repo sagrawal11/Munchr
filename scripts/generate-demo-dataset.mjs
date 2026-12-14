@@ -343,6 +343,22 @@ for (let i = 0; i < TARGETS.request; i++) {
   });
 }
 
+// After a miss (H01): about a quarter of tabs search for something stocked a few minutes later (a possible
+// substitution), and half of those get directions. Drawn last so the events above keep their sequence.
+const STOCKED = INTENTS.filter(it => it.type === 'found');
+for (const m of misses) {
+  if (rand() >= 0.25) continue;
+  const alt = pickWeighted(STOCKED).q;
+  const loc = pickWeighted(BUILDINGS);
+  const s = {
+    ...m, event_type: 'search_performed', search_id: makeUuid(), query: alt, normalized_query: alt.toLowerCase(),
+    result_count: randInt(1, 6), building_id: loc.b, campus: loc.campus,
+    timestamp: new Date(Date.parse(m.timestamp) + randInt(30, 240) * 1000).toISOString(),
+  };
+  events.push(s);
+  if (rand() < 0.5) events.push({ ...s, event_type: 'directions_clicked', query: null, normalized_query: null, result_count: null, machine_id: `demo-${randInt(1, 37)}` });
+}
+
 // Chronological order, like a real event stream.
 events.sort((a, b) => (a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : 0));
 

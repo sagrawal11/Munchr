@@ -2,8 +2,10 @@
 // report.headline.volume from lib/demandReport.js.
 import { formatRate } from '../../lib/demandReport';
 
-export default function FindsCard({ finds, volume, localGap, reliability }) {
+export default function FindsCard({ finds, volume, localGap, reliability, recovery }) {
   const weeks = finds.weekly.slice(-6);
+  const followed = recovery.misses - recovery.byKind.none;
+  const k = recovery.byKind;
   return (
     <div className="analytics-card span-2">
       <h2>Did People Find It?</h2>
@@ -16,6 +18,7 @@ export default function FindsCard({ finds, volume, localGap, reliability }) {
         <div><dt>Found it</dt><dd>{formatRate(finds.findRate)} <span>({finds.found} of {finds.resolved} product answers)</span></dd></div>
         <div><dt>Couldn&apos;t get in</dt><dd>{finds.accessFailures.toLocaleString()} <span>(counted apart)</span></dd></div>
         <div><dt>What we showed held up</dt><dd>{formatRate(reliability.agreementRate)} <span>({reliability.agreements} agreed, {reliability.contradictions} contradicted; {reliability.answered} of {reliability.claims} trips answered)</span></dd></div>
+        <div><dt>After a no-result search</dt><dd>{formatRate(recovery.misses ? followed / recovery.misses : null)} did something next <span>({followed} of {recovery.misses} within 5 minutes; {recovery.explicit} linked to the search, {recovery.inferred} inferred from timing)</span></dd></div>
         <div><dt>Nothing usable within 250 m</dt><dd>{formatRate(localGap.rate)} <span>({localGap.gaps} of {localGap.searches} product searches from a chosen building)</span></dd></div>
       </dl>
       {localGap.searches > 0 && (
@@ -23,6 +26,14 @@ export default function FindsCard({ finds, volume, localGap, reliability }) {
           Why: {localGap.byReason.distance} only further away · {localGap.byReason.access} not open to everyone ·{' '}
           {localGap.byReason.stockout} sold out · {localGap.byReason.assortment} not stocked.{' '}
           {localGap.unknown.toLocaleString()} product searches had no building chosen.
+        </p>
+      )}
+      {recovery.misses > 0 && (
+        <p className="card-subtitle finds-weeks">
+          After a miss: {k.request} asked for it · {k.geographic} found it on another campus · {k.alternative} took an offered
+          alternative · {k.correction} fixed the spelling (inferred) · {k.substitution} searched for something else (possible
+          substitution, inferred) · {k.none} nothing more seen (they may have found something elsewhere).
+          {recovery.corrections.length > 0 && ` Spellings to review as aliases: ${recovery.corrections.map(c => `${c.from} → ${c.to} (${c.count})`).join(', ')}.`}
         </p>
       )}
       {weeks.length > 0 && (
