@@ -12,13 +12,48 @@ migration or a plan. Mocked integrations can be "done (local)" while their produ
 | | |
 |---|---|
 | Branch | `build/r0-r1-baseline` (off `master` @ `ce40609`) |
-| Current release | R1 complete locally → R2 started (C04 core) |
-| Last verified | 2026-12-13 (R1 boundary): `npm test` 470 passed + 12 expected-fail · `npm run test:db` ok on Postgres 17.10 (legacy upgrade under old defaults, clean install under current defaults) · `npm run lint` 0 errors / 5 pre-existing warnings · `npm run build` ok (22 routes) · browser on a disposable local Supabase stack: live catalog, search event with intent, operator sign-in, field check, inventory editor |
-| Next exact task | R2 boundary walk: full `npm test`, `npm run test:db`, lint, `npm run build`; end-to-end on the local stack: report, undo, correction, moderated conflict, directions, local request, retry and expiry; confirm filters stay hidden without `NEXT_PUBLIC_FILTERS`; then the R2 handoff summary |
+| Current release | R2 complete locally → R3 next |
+| Last verified | 2026-12-14 (R2 boundary): `npm test` 548 passed + 11 expected-fail · `npm run test:db` ok (legacy upgrade and clean install, 8 branch migrations) · `npm run lint` 0 errors / 5 pre-existing warnings · `npm run build` ok (23 routes) and `next start` smoke test (filters hidden without the flag; search, report, undo) · end-to-end on the local Supabase stack, see the R2 handoff below |
+| Next exact task | R3 / E04: one set of metric definitions for cards, charts, PDFs, CSV and demo fixtures, binned in America/New_York with the reporting window, coverage, timezone and data cutoff shown; then A01–A04, B07–B11, Q02–Q03 |
 | Resume commands | `git switch build/r0-r1-baseline && npm ci && npm test && npm run test:db && npm run lint && npm run build` |
 
 When resuming: read the spec, read this file, `git log --oneline master..HEAD` and `git diff`, then start at the
 earliest unfinished dependency below.
+
+## Release handoffs
+
+### R2 crowd pilot (2026-12-14)
+
+**What works now (local only, nothing deployed):** a student can say "Found it", "Sold out" or report a machine
+problem from a result card, the machine view or the return from directions; the answer is stored before the
+thanks appears, can be undone for 30 minutes, and a second answer from the same tab replaces the first.
+Opposite answers from different students show "Recent reports disagree" until an operator settles it at
+`/operator/reports`, where every decision is reversible and audit-logged. Cards say where (floor and landmark),
+how far (straight-line), hours, entry, payment and stock, and say plainly what isn't verified. Requests at
+`/request` are recorded only once stored and survive a dropped connection. Events share one `search_id` per
+journey and never carry coordinates.
+
+**End-to-end walk on the local stack (Diet Coke at Physics):** report → "Reported available just now"; undo →
+back to "Previously seen"; sold out then a same-tab correction → "Reported available"; a second tab's sold
+out → "Recent reports disagree"; operator rejected it → students saw "Reported available 2 minutes ago";
+directions saved the trip and the return asked "Back from Physics Building? Did you find Diet Coke?"; a request
+for Takis Fuego failed offline with the text kept, then recorded on retry (1 row, 1 event); expiring the
+accepted report put the card back to "Previously seen here. Current stock unknown". Analytics: 4
+`availability_reported`, 1 `directions_clicked`, 1 `outcome_prompt_shown`, 1 `product_requested`, all
+`is_test`.
+
+**Found and fixed during the walk:** an undone report was marked "replaced" by the same tab's next answer
+(`c79c9f3`); the map was rebuilt on every search, which threw from Leaflet mid-zoom and re-centred a panned
+map every minute (`7409b0b`).
+
+**Kept hidden or limited on purpose:** hours / entry / payment filters stay off until field checks cover them
+(`NEXT_PUBLIC_FILTERS=1`); rate limits are per server instance; undoing a correction doesn't restore the answer
+it replaced; `operator_seen_at` on requests has no dashboard control yet; the report prompt only shows when the
+live catalog loaded.
+
+**Needs you before any of this is live:** apply `…0000` to `…0700` to the hosted project (after confirming the
+org/audit migrations there), rotate the database password, and the field and phone checks listed under Human
+work.
 
 ## Baseline (R0 / Q01)
 
@@ -102,6 +137,9 @@ earliest unfinished dependency below.
 | Verify machine #4 identity before printing `/request?machine=4` QR | Sarthak | not started |
 | Confirm Arts Annex (#64) is truly empty vs uninspected | Sarthak | not started |
 | Posting approvals per Duke policy; print + two-phone QR scan check | Sarthak | blocked on A01 + R3 |
+| Rotate the hosted database password (it was pasted into a chat session on 2026-12-13) | Sarthak | not started |
+| Field-check hours, entry and payment at enough machines to turn on `NEXT_PUBLIC_FILTERS` | Sarthak + volunteers | not started |
+| Screen-reader pass on a real phone (VoiceOver, TalkBack) over search, report and request | Sarthak + a tester | not started |
 
 ## Missing prerequisites (config, data, operations)
 
@@ -111,5 +149,5 @@ earliest unfinished dependency below.
 - Hosted schema check attempted 2026-12-13: direct Postgres host is IPv6-only (unreachable from this network) and a read-only REST check was declined by the session's permission policy. Applied-migration state remains **unverified**; run the checks in `security/MULTI_TENANCY_ROLLOUT.md` from a machine with access before any cutover.
 - `npm audit` advisories (8) need triage; no dependency churn without a decision.
 - No observed-at dates exist for the manual survey. Backfilled sightings keep an unknown observation time.
-- The five 2026-12-13 migrations are verified only on a disposable local Postgres 17 and a disposable local Supabase stack (CLI 2.109.1). Applying them to the hosted project needs your authorization, and should follow the org/audit migrations (their state there is unverified).
+- The eight `20261213*` migrations (`…0000` to `…0700`) are verified only on a disposable local Postgres 17 and a disposable local Supabase stack (CLI 2.109.1). Applying them to the hosted project needs your authorization, and should follow the org/audit migrations (their state there is unverified).
 - `npm run test:db` needs a Postgres server install (Homebrew `postgresql@17` here; the PATH `initdb` is libpq's and has no server).
