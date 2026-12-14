@@ -47,7 +47,7 @@
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: #64748b;
+  color: #475569; /* AA on the #f1f5f9 button */
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
@@ -142,7 +142,7 @@
 
 .stat-label {
   font-size: 0.85rem;
-  color: #64748b;
+  color: #475569; /* AA on the red-tinted highlight card too */
   font-weight: 600;
 }
 
@@ -169,7 +169,7 @@
 
 .card-subtitle {
   font-size: 0.82rem;
-  color: #94a3b8;
+  color: #64748b; /* 4.8:1 on white (was #94a3b8, 2.6:1) */
   margin: 0 0 1.25rem;
 }
 
@@ -233,7 +233,7 @@
 }
 
 .empty-state {
-  color: #94a3b8;
+  color: #64748b;
   font-size: 0.9rem;
   padding: 1rem 0;
   text-align: center;
@@ -294,7 +294,7 @@
   background: linear-gradient(180deg, #1a5fb4, #00539B);
   transition: height 0.4s ease;
 }
-.hour-tick { font-size: 0.6rem; color: #94a3b8; margin-top: 3px; position: absolute; bottom: -16px; }
+.hour-tick { font-size: 0.6rem; color: #64748b; margin-top: 3px; position: absolute; bottom: -16px; }
 .hour-histogram { margin-bottom: 1.25rem; }
 
 /* Recommendations */
