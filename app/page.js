@@ -8,7 +8,7 @@ import Modal from '../src/components/Modal';
 import VendingMachineItemCard from '../src/components/VendingMachineItemCard';
 import VendingMachineCard from '../src/components/VendingMachineCard';
 import { groupProductsByCategory } from '../src/data/productCategories';
-import { VendingMachineSearch } from '../lib/search';
+import { VendingMachineSearch, deriveView } from '../lib/search';
 import { normalizeText } from '../lib/matcher';
 import { getMachineCampus } from '../lib/campus';
 import { initialCatalog, loadCatalog, catalogNotice } from '../lib/catalogClient';
@@ -27,13 +27,9 @@ const formatDistance = (distance) => {
 // ============== MAIN COMPONENT ==============
 
 export default function MainPage() {
-  const [searchResults, setSearchResults] = useState([]);
-  const [searchPerformed, setSearchPerformed] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  // The suggestion the student tapped (stable id), kept so re-searches resolve the same intent.
-  const [searchPick, setSearchPick] = useState(undefined);
-  const [searchIntent, setSearchIntent] = useState(null);
-  const [visibleMachines, setVisibleMachines] = useState([]);
+  // The submitted search ({ term, pick } or null while browsing). pick = the suggestion the student
+  // tapped (stable id). Everything shown below is derived from it in one place (deriveView).
+  const [query, setQuery] = useState(null);
   const [userLocation, setUserLocation] = useState(null);
   const [locationPermission, setLocationPermission] = useState('prompt');
   const [isLoadingLocation, setIsLoadingLocation] = useState(false);
@@ -43,18 +39,24 @@ export default function MainPage() {
   const [inlineMachineProducts, setInlineMachineProducts] = useState(null);
   const [inlineExpandedCategories, setInlineExpandedCategories] = useState({});
   const [contentAnimKey, setContentAnimKey] = useState(0);
-  const [campusMismatchModal, setCampusMismatchModal] = useState({ open: false, campus: '', building: '', machines: [] });
+  const closedModal = { open: false, campus: '', building: '', term: '', pick: undefined };
+  const [campusMismatchModal, setCampusMismatchModal] = useState(closedModal);
   // Catalog: live when the database answers; otherwise the dated survey (lib/catalogClient.js).
   const [catalog, setCatalog] = useState(initialCatalog);
   const machines = catalog.machines;
 
-
-  const getFilteredMachines = React.useCallback((machines) => {
-    if (campusFilter === 'both') return machines;
-    return machines.filter(m => getMachineCampus(m) === campusFilter);
-  }, [campusFilter]);
-
   const searchEngine = React.useMemo(() => new VendingMachineSearch(machines), [machines]);
+  // Map and list recompute together whenever the query, catalog, campus filter or location changes,
+  // so a late location fix or catalog refresh can never bring back unfiltered results (B03).
+  const view = React.useMemo(
+    () => deriveView({ machines, query, campusFilter, userLocation, engine: searchEngine }),
+    [machines, query, campusFilter, userLocation, searchEngine],
+  );
+  const searchResults = view.results;
+  const searchPerformed = view.searched;
+  const searchTerm = query?.term || '';
+  const searchIntent = view.intent;
+  const visibleMachines = view.visibleMachines;
 
   // Record the visit source once per session (e.g. ?src=flyer from the QR code, else "direct").
   useEffect(() => {
@@ -82,10 +84,6 @@ export default function MainPage() {
         setLocationPermission('granted');
         setIsLoadingLocation(false);
         track.locationEnabled();
-        if (searchPerformed && searchTerm) {
-          const result = searchEngine.search(searchTerm, loc, searchPick);
-          setSearchResults(result.results);
-        }
       },
       (error) => {
         setLocationPermission('denied');
@@ -97,7 +95,7 @@ export default function MainPage() {
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
-  }, [searchPerformed, searchTerm, searchPick, searchEngine]);
+  }, []);
 
   useEffect(() => {
     if (navigator.permissions && navigator.permissions.query) {
@@ -110,79 +108,60 @@ export default function MainPage() {
     }
   }, [getUserLocation]);
 
+  // One terminal analytics event per submitted search (typing and re-renders never count).
+  const recordSearch = (term, v, campus) => {
+    if (v.results.length === 0) {
+      track.noResults(term, campus);
+    } else {
+      // building = top/nearest result's building (zone context).
+      track.search(term, normalizeText(term), v.results.length, campus, v.results[0]?.machine?.building || null);
+    }
+  };
+
+  const showResults = () => {
+    setContentAnimKey(prev => prev + 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSearch = (term, pick) => {
     if (!term.trim()) { clearSearch(); return; }
     setInlineMachineProducts(null);
 
-    const searchResult = searchEngine.search(term, userLocation, pick);
+    const next = deriveView({ machines, query: { term, pick }, campusFilter, userLocation, engine: searchEngine });
 
-    if (searchResult.results.length > 0 && searchResult.results[0].searchType === 'location' && campusFilter !== 'both') {
-      const buildingCampus = getMachineCampus(searchResult.results[0].machine);
-      if (buildingCampus !== campusFilter) {
-        setCampusMismatchModal({
-          open: true, campus: buildingCampus,
-          building: searchResult.results[0].machine.building,
-          machines: searchResult.results.map(r => r.machine),
-        });
-        return;
-      }
+    // A building that only exists on the other campus: ask first, and count the search only if accepted.
+    if (next.intent.type === 'building' && next.results.length === 0 && next.hiddenByCampus > 0) {
+      const first = searchEngine.search(term, null, pick).results[0].machine;
+      setCampusMismatchModal({ open: true, campus: getMachineCampus(first), building: first.building, term, pick });
+      return;
     }
 
-    const filteredResults = searchResult.results.filter(r => campusFilter === 'both' || getMachineCampus(r.machine) === campusFilter);
+    setQuery({ term, pick });
+    showResults();
+    recordSearch(term, next, campusFilter);
+  };
 
-    setSearchResults(filteredResults);
-    setSearchPerformed(true);
-    setSearchTerm(term);
-    setSearchPick(pick);
-    setSearchIntent(searchResult.intent);
-    setVisibleMachines(filteredResults.map(r => r.machine));
-    setContentAnimKey(prev => prev + 1);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-
-    // Track the search event. building = top/nearest result's building (zone context).
-    const normalized = normalizeText(term);
-    if (filteredResults.length === 0) {
-      track.noResults(term, campusFilter);
-    } else {
-      const topBuilding = filteredResults[0]?.machine?.building || null;
-      track.search(term, normalized, filteredResults.length, campusFilter, topBuilding);
-    }
+  const acceptCampusMismatch = () => {
+    const { campus, term, pick } = campusMismatchModal;
+    const nextFilter = campus === 'unknown' ? 'both' : campus;
+    setCampusFilter(nextFilter);
+    setCampusMismatchModal(closedModal);
+    setQuery({ term, pick });
+    showResults();
+    recordSearch(term, deriveView({ machines, query: { term, pick }, campusFilter: nextFilter, userLocation, engine: searchEngine }), nextFilter);
   };
 
   const handleCampusFilterChange = (newFilter) => {
     setCampusFilter(newFilter);
     track.campusFilter(newFilter);
-    if (searchPerformed && searchTerm) {
-      const result = searchEngine.search(searchTerm, userLocation, searchPick);
-      const filtered = result.results.filter(r => newFilter === 'both' || getMachineCampus(r.machine) === newFilter);
-      setSearchResults(filtered);
-      setVisibleMachines(filtered.map(r => r.machine));
-    } else {
-      setVisibleMachines(getFilteredMachines(machines));
-    }
   };
 
   const clearSearch = () => {
-    setSearchResults([]);
-    setSearchPerformed(false);
-    setSearchTerm('');
-    setSearchPick(undefined);
-    setSearchIntent(null);
-    setVisibleMachines(getFilteredMachines(machines));
+    setQuery(null);
     setInlineMachineProducts(null);
     setClearTrigger(prev => prev + 1);
-    setContentAnimKey(prev => prev + 1);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showResults();
   };
-
-  useEffect(() => {
-    const timer = setTimeout(() => setVisibleMachines(getFilteredMachines(machines)), 150);
-    return () => clearTimeout(timer);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (!searchPerformed) setVisibleMachines(getFilteredMachines(machines));
-  }, [campusFilter, searchPerformed, machines]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleMachineClick = (machine) => {
     setInlineMachineProducts({ machine });
@@ -449,34 +428,27 @@ export default function MainPage() {
             </div>
           </div>
 
-          <Modal isOpen={campusMismatchModal.open} onClose={() => setCampusMismatchModal({ open: false, campus: '', building: '', machines: [] })}>
+          <Modal isOpen={campusMismatchModal.open} onClose={() => setCampusMismatchModal(closedModal)}>
             <div style={{ textAlign: 'center', padding: '1.5rem 1rem' }}>
               <h2 style={{ marginBottom: '1rem' }}>Building on Different Campus</h2>
               <p style={{ marginBottom: '1.5rem' }}>
-                The building <strong>{campusMismatchModal.building}</strong> is on{' '}
-                <strong>{campusMismatchModal.campus.charAt(0).toUpperCase() + campusMismatchModal.campus.slice(1)} Campus</strong>.<br />
+                {campusMismatchModal.campus === 'unknown'
+                  ? <>The building <strong>{campusMismatchModal.building}</strong> isn&apos;t on {campusFilter.charAt(0).toUpperCase() + campusFilter.slice(1)} Campus.<br /></>
+                  : <>The building <strong>{campusMismatchModal.building}</strong> is on{' '}
+                    <strong>{campusMismatchModal.campus.charAt(0).toUpperCase() + campusMismatchModal.campus.slice(1)} Campus</strong>.<br /></>}
                 Would you like to view its items?
               </p>
               <div className="modal-btn-row" style={{ display: 'flex', justifyContent: 'center', gap: 16, marginTop: 24 }}>
                 <button
                   className="modal-btn-blue"
-                  onClick={() => {
-                    setCampusFilter(campusMismatchModal.campus);
-                    setCampusMismatchModal({ open: false, campus: '', building: '', machines: [] });
-                    setSearchResults(campusMismatchModal.machines.map(m => ({ machine: m, products: m.products, searchType: 'location', relevanceScore: 1 })));
-                    setSearchPerformed(true);
-                    setSearchTerm(campusMismatchModal.building);
-                    setVisibleMachines(campusMismatchModal.machines);
-                    setContentAnimKey(prev => prev + 1);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
+                  onClick={acceptCampusMismatch}
                   style={{ minWidth: 120, height: 48, fontSize: 16, fontWeight: 600, borderRadius: 12, border: 'none', color: 'white', background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', boxShadow: '0 4px 15px rgba(59,130,246,0.18)', cursor: 'pointer' }}
                 >
                   Yes, show items
                 </button>
                 <button
                   className="clear-button"
-                  onClick={() => setCampusMismatchModal({ open: false, campus: '', building: '', machines: [] })}
+                  onClick={() => setCampusMismatchModal(closedModal)}
                   style={{ minWidth: 120, height: 48, fontSize: 16, fontWeight: 600, borderRadius: 12, border: '2px solid #f87171', background: '#f87171', color: 'white', boxShadow: '0 4px 15px rgba(248,113,113,0.18)', cursor: 'pointer' }}
                 >
                   Cancel

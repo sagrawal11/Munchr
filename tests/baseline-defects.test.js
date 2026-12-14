@@ -8,7 +8,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { vendingMachines } from '../src/data/vendingMachines.js';
 import { computeDemandReport, REPORT_DEFAULTS } from '../lib/demandReport.js';
-import { getMachineCampus } from '../lib/campus.js';
 import { mapMachineRow } from '../lib/catalog.js';
 import { trackEvent, track } from '../lib/analytics.js';
 import { sampleReport } from '../lib/demo/sampleDemandData.js';
@@ -17,12 +16,6 @@ import { commitCatalog, planCommit } from '../lib/integrations/commit.js';
 import { supabase } from '../lib/supabase.js';
 
 afterEach(() => { vi.unstubAllGlobals(); });
-
-describe('B03 campus classification', () => {
-  it.fails('an unrecognised building is unknown, not silently West', () => {
-    expect(getMachineCampus({ building: 'Brand New Hall' })).toBe('unknown');
-  });
-});
 
 describe('B04 machine freshness inherits item edits', () => {
   const row = {

@@ -13,21 +13,11 @@ import { dirname, join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { vendingMachines } from '../src/data/vendingMachines.js';
 import { categorizeProduct, getProductLabel } from '../src/data/productCategories.js';
+import { campusFromLocation } from '../lib/campus.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 const DRY_RUN = process.argv.includes('--dry-run');
-
-// Campus derivation — mirrors getMachineCampus in app/page.js.
-const campusBuildings = {
-  west: ['LSRC', 'Physics', 'Teer', 'Wilkinson', 'Rueben Cooke', 'Social Sciences', 'Allen', 'Perkins', 'Wu', 'BC', 'Flowers', 'Few', 'Wilson Recreation Center', 'Craven', 'Wannamaker', 'Crowell', 'Kilgo', 'Fitzpatrick', 'Keohane', 'Arts Annex', 'Rubenstein Arts Center'],
-  east: ['Pegram', 'Bassett', 'Brown', 'Alspaugh', 'Giles', 'Wilson Residence', 'West House', 'Eastern Union', 'West Duke', 'Brodie', 'Blackwell', 'Randolph', 'Bell Tower', 'Trinity', 'Southgate', 'Gilbert Addoms', 'Classroom', 'Biddle', 'Friedl'],
-};
-function deriveCampus(building) {
-  if (campusBuildings.west.some(b => building.includes(b))) return 'west';
-  if (campusBuildings.east.some(b => building.includes(b))) return 'east';
-  return 'west';
-}
 
 function loadEnv() {
   const env = {};
@@ -56,7 +46,7 @@ function deriveRows() {
     notes: m.notes || null,
     latitude: m.location[0],
     longitude: m.location[1],
-    campus: deriveCampus(m.building),
+    campus: campusFromLocation(m.location),
     credit_card_only: !!m.creditCardOnly,
   }));
 
