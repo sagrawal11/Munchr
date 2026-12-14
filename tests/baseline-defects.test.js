@@ -7,9 +7,7 @@
 // evidence instead, and get their executable test together with the fix.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { vendingMachines } from '../src/data/vendingMachines.js';
-import { VendingMachineSearch, createProductAliases } from '../lib/search.js';
 import { computeDemandReport, REPORT_DEFAULTS } from '../lib/demandReport.js';
-import { getSuggestions } from '../src/utils/productUtils.js';
 import { getMachineCampus } from '../lib/campus.js';
 import { mapMachineRow } from '../lib/catalog.js';
 import { trackEvent, track } from '../lib/analytics.js';
@@ -19,42 +17,6 @@ import { commitCatalog, planCommit } from '../lib/integrations/commit.js';
 import { supabase } from '../lib/supabase.js';
 
 afterEach(() => { vi.unstubAllGlobals(); });
-
-const finderCount = (q) => new VendingMachineSearch(vendingMachines).search(q).results.length;
-// The report's own coverage number for a query (machinesStocking on an unmet row).
-const reportCount = (q) => computeDemandReport(
-  [{ event_type: 'no_results_returned', query: q, session_id: 's' }], vendingMachines,
-).unmetProducts[0].machinesStocking;
-
-describe('B01 search/report parity', () => {
-  it('measures the old disagreement: 45 of 52 alias keys differ (spec §05)', () => {
-    const keys = Object.keys(createProductAliases());
-    const differing = keys.filter(k => finderCount(k) !== reportCount(k));
-    expect(keys.length).toBe(52);
-    expect(differing.length).toBe(45);
-  });
-
-  it('reproduces the §05 fixture rows exactly', () => {
-    const rows = ['Purple Doritos', 'Kit Kat', 'Dr Pepper', 'Energy drink', 'Hot Cheetos', 'Perkins']
-      .map(q => [q, finderCount(q), reportCount(q)]);
-    expect(rows).toEqual([
-      ['Purple Doritos', 11, 0], ['Kit Kat', 48, 0], ['Dr Pepper', 42, 0],
-      ['Energy drink', 29, 0], ['Hot Cheetos', 0, 40], ['Perkins', 1, 0],
-    ]);
-  });
-
-  it.fails('finder and report agree on every alias key', () => {
-    for (const k of Object.keys(createProductAliases())) expect([k, finderCount(k)]).toEqual([k, reportCount(k)]);
-  });
-});
-
-describe('B02 suggestions ignore the live catalog', () => {
-  it.fails('a product only in the live feed appears in suggestions', () => {
-    const live = [{ id: 999, name: 'Test', building: 'Test Hall', location: [36, -78.94], products: ['Zzyzx Test Snack'] }];
-    const values = getSuggestions('zzyzx', 8, live).map(s => s.value);
-    expect(values).toContain('Zzyzx Test Snack');
-  });
-});
 
 describe('B03 campus classification', () => {
   it.fails('an unrecognised building is unknown, not silently West', () => {

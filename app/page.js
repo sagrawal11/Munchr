@@ -8,7 +8,8 @@ import Modal from '../src/components/Modal';
 import VendingMachineItemCard from '../src/components/VendingMachineItemCard';
 import VendingMachineCard from '../src/components/VendingMachineCard';
 import { groupProductsByCategory } from '../src/data/productCategories';
-import { VendingMachineSearch, normalizeProductName } from '../lib/search';
+import { VendingMachineSearch } from '../lib/search';
+import { normalizeText } from '../lib/matcher';
 import { getMachineCampus } from '../lib/campus';
 import { vendingMachines } from '../src/data/vendingMachines';
 import { directionsUrl } from '../src/utils/directions';
@@ -29,6 +30,9 @@ export default function MainPage() {
   const [searchResults, setSearchResults] = useState([]);
   const [searchPerformed, setSearchPerformed] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  // The suggestion the student tapped (stable id), kept so re-searches resolve the same intent.
+  const [searchPick, setSearchPick] = useState(undefined);
+  const [searchIntent, setSearchIntent] = useState(null);
   const [visibleMachines, setVisibleMachines] = useState([]);
   const [userLocation, setUserLocation] = useState(null);
   const [locationPermission, setLocationPermission] = useState('prompt');
@@ -84,7 +88,7 @@ export default function MainPage() {
         setIsLoadingLocation(false);
         track.locationEnabled();
         if (searchPerformed && searchTerm) {
-          const result = searchEngine.search(searchTerm, loc);
+          const result = searchEngine.search(searchTerm, loc, searchPick);
           setSearchResults(result.results);
         }
       },
@@ -98,7 +102,7 @@ export default function MainPage() {
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
-  }, [searchPerformed, searchTerm, searchEngine]);
+  }, [searchPerformed, searchTerm, searchPick, searchEngine]);
 
   useEffect(() => {
     if (navigator.permissions && navigator.permissions.query) {
@@ -111,11 +115,11 @@ export default function MainPage() {
     }
   }, [getUserLocation]);
 
-  const handleSearch = (term) => {
+  const handleSearch = (term, pick) => {
     if (!term.trim()) { clearSearch(); return; }
     setInlineMachineProducts(null);
 
-    const searchResult = searchEngine.search(term, userLocation);
+    const searchResult = searchEngine.search(term, userLocation, pick);
 
     if (searchResult.results.length > 0 && searchResult.results[0].searchType === 'location' && campusFilter !== 'both') {
       const buildingCampus = getMachineCampus(searchResult.results[0].machine);
@@ -134,12 +138,14 @@ export default function MainPage() {
     setSearchResults(filteredResults);
     setSearchPerformed(true);
     setSearchTerm(term);
+    setSearchPick(pick);
+    setSearchIntent(searchResult.intent);
     setVisibleMachines(filteredResults.map(r => r.machine));
     setContentAnimKey(prev => prev + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
     // Track the search event. building = top/nearest result's building (zone context).
-    const normalized = normalizeProductName(term);
+    const normalized = normalizeText(term);
     if (filteredResults.length === 0) {
       track.noResults(term, campusFilter);
     } else {
@@ -152,7 +158,7 @@ export default function MainPage() {
     setCampusFilter(newFilter);
     track.campusFilter(newFilter);
     if (searchPerformed && searchTerm) {
-      const result = searchEngine.search(searchTerm, userLocation);
+      const result = searchEngine.search(searchTerm, userLocation, searchPick);
       const filtered = result.results.filter(r => newFilter === 'both' || getMachineCampus(r.machine) === newFilter);
       setSearchResults(filtered);
       setVisibleMachines(filtered.map(r => r.machine));
@@ -165,6 +171,8 @@ export default function MainPage() {
     setSearchResults([]);
     setSearchPerformed(false);
     setSearchTerm('');
+    setSearchPick(undefined);
+    setSearchIntent(null);
     setVisibleMachines(getFilteredMachines(machines));
     setInlineMachineProducts(null);
     setClearTrigger(prev => prev + 1);
@@ -260,7 +268,25 @@ export default function MainPage() {
     }
 
     if (searchPerformed && searchResults.length === 0) {
-      return <p className="no-results">No results found. Try a different search term.</p>;
+      // Never guess a flavor or silently apply a typo fix: offer the options and let the student pick.
+      const options = searchIntent?.type === 'ambiguous' ? searchIntent.candidates : searchIntent?.corrections || [];
+      return (
+        <div className="no-results">
+          {searchIntent?.type === 'ambiguous'
+            ? <p>Which one do you mean?</p>
+            : <p>No results found{options.length ? '.' : '. Try a different search term.'}</p>}
+          {options.length > 0 && (
+            <div className="clarify-options" role="group" aria-label={searchIntent?.type === 'ambiguous' ? 'Choose a variety' : 'Did you mean'}>
+              {searchIntent?.type !== 'ambiguous' && <span>Did you mean </span>}
+              {options.map(o => (
+                <button key={o.type + o.id} type="button" className="clarify-option" onClick={() => handleSearch(o.value, { type: o.type, id: o.id })}>
+                  {o.value}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      );
     }
 
     if (searchResults.length > 0 && searchResults[0].searchType === 'location') {
@@ -356,7 +382,7 @@ export default function MainPage() {
               <div className="search-section">
                 <h2>Find Snacks & Drinks</h2>
                 <div className="search-container">
-                  <SearchBar onSearch={handleSearch} inputRef={searchInputRef} clearTrigger={clearTrigger} campus={campusFilter} />
+                  <SearchBar onSearch={handleSearch} inputRef={searchInputRef} clearTrigger={clearTrigger} campus={campusFilter} machines={machines} />
                   <div className="campus-filter">
                     <select value={campusFilter} onChange={e => handleCampusFilterChange(e.target.value)} className="campus-select">
                       <option value="both">Both Campuses</option>

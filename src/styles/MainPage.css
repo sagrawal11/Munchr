@@ -475,6 +475,33 @@
   border: 2px dashed #d1d5db;
 }
 
+.clarify-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.clarify-option {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 2px solid #00539B;
+  border-radius: 999px;
+  background: white;
+  color: #00539B;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clarify-option:hover,
+.clarify-option:focus-visible {
+  background: #00539B;
+  color: white;
+}
+
 .results-list {
   display: grid;
   gap: 1rem;

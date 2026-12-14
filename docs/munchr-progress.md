@@ -37,8 +37,8 @@ earliest unfinished dependency below.
 
 | ID | Rel | Status | Evidence (current code) | Test | Next action |
 |---|---|---|---|---|---|
-| B01 | R1 | reproduced | Finder (`lib/search.js`, moved verbatim from `app/page.js`) resolves aliases/categories; report (`lib/demandReport.js:27` `queryMatchesProduct`) uses raw containment. 45/52 alias keys disagree; all 6 §05 fixture rows reproduce exactly | `tests/baseline-defects.test.js` B01 | Shared matcher (S01) |
-| B02 | R1 | reproduced | `src/utils/productUtils.js:1` and `app/request/page.js:11,26` import the static catalog; `getSuggestions` takes no catalog | B02 | Pass live catalog into suggestions + /request |
+| B01 | R1 | done (local) | Was: finder resolved aliases, report used raw containment; 45/52 alias keys disagreed and all 6 §05 rows reproduced (Purple Doritos 11/0, Kit Kat 48/0, Dr Pepper 42/0, Energy drink 29/0, Hot Cheetos 0/40, Perkins 1/0). Now both go through `lib/matcher.js` | `tests/search-report-parity.test.js` (52 legacy aliases + 163 products + 52 buildings, set equality), `lib/matcher.test.js` | — |
+| B02 | R1 | in progress | Suggestions fixed: `SearchBar` uses `suggest(term, machines)` on the live catalog and refreshes when it changes (`src/utils/productUtils.js` deleted). Still static: `app/request/page.js:11,26` | `lib/matcher.test.js` suggest | /request resolves from the active catalog |
 | B03 | R1 | reproduced | `lib/campus.js` defaults unknown → `west` (22/64 machines classify only via that default); `app/page.js:88` location callback sets unfiltered results and never updates the map | B03 | Stable campus IDs on the record; one recompute path |
 | B04 | R1 | reproduced | `lib/catalog.js:13` `available !== false` (null → available); `:18` machine `lastUpdated` = max item edit | B04 ×2 | Observation model + resolver (I01, C04) |
 | B05 | R2 | reproduced | `app/request/page.js:43-44` awaits `trackEvent`, which swallows errors (`lib/analytics.js:34`), then shows "sent to the operator" | B05 | Persisted request + receipt endpoint |
@@ -58,8 +58,8 @@ earliest unfinished dependency below.
 |---|---|---|---|---|---|---|---|
 | Q01 | R0 | done (local) | — | `package.json`, `eslint.config.mjs`, `vitest.config.js` | baseline table above | — | keep green |
 | R0 fixtures + checklist | R0 | done (local) | — | `tests/baseline-defects.test.js`, this file | 20 expected-fail | — | flip each `it.fails` as fixes land |
-| S01 | R1 | todo | — | `lib/matcher.js` (new), `lib/search.js`, `lib/demandReport.js`, `src/utils/productUtils.js` | — | — | build matcher |
-| S02 | R1 | todo | S01 | `lib/matcher.js` | — | — | intent types + corrections |
+| S01 | R1 | done (local) | — | `lib/matcher.js`, `lib/search.js`, `lib/demandReport.js` (`reportCoverage`), `src/components/SearchBar.js` | parity suite + matcher tests | inventory previews (R5) must also call it | wire import preview in D01 |
+| S02 | R1 | done (local) | S01 | `lib/matcher.js`, `app/page.js` (clarify UI) | `lib/matcher.test.js`; browser: Hot Cheetos → "Which one do you mean?" → pick → 6 machines; purple doritos suggestion via keyboard → 11 | logging the accepted correction waits on E01 | — |
 | S03 | R1 | todo | S01, E01 | `lib/analytics.js`, track route, migration | — | hosted migration state unknown | store matcher version + ids on searches |
 | I01 | R1 | todo | — | new migration | — | must be additive on a legacy DB | observation/assortment tables |
 | I02 | R1 | todo | I01 | backfill SQL | — | Arts Annex (#64) has `[]`: uninspected or empty? (human) | backfill as historical sightings, unknown time |
