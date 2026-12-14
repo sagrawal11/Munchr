@@ -12,20 +12,21 @@ do $$ begin
   assert (select count(*) from public.machines) = 3, 'anon reads the published catalog';
   assert (select count(*) from public.machine_inventory) > 0, 'anon reads assortment';
   assert (select count(*) from public.public_item_evidence) > 0, 'anon reads the public evidence projection';
-  assert (select count(*) from public.observations) = 0, 'anon cannot read raw observations';
-  assert (select count(*) from public.analytics_events) = 0, 'anon cannot read analytics';
-  assert (select count(*) from public.sales) = 0, 'anon cannot read sales';
-  assert (select count(*) from public.imports) = 0, 'anon cannot read imports';
-  assert (select count(*) from public.audit_log) = 0, 'anon cannot read the audit log';
-  assert (select count(*) from public.operators) = 0, 'anon cannot read operators';
-  assert (select count(*) from public.organizations) = 0, 'anon cannot list organizations';
+  perform t.expect_error('select 1 from public.observations', '42501', 'anon reads raw observations');
+  perform t.expect_error('select 1 from public.analytics_events', '42501', 'anon reads analytics');
+  perform t.expect_error('select 1 from public.sales', '42501', 'anon reads sales');
+  perform t.expect_error('select 1 from public.imports', '42501', 'anon reads imports');
+  perform t.expect_error('select 1 from public.audit_log', '42501', 'anon reads the audit log');
+  perform t.expect_error('select 1 from public.operators', '42501', 'anon reads operators');
+  perform t.expect_error('select 1 from public.organizations', '42501', 'anon lists organizations');
+  perform t.expect_error('truncate public.machines', '42501', 'anon truncates the catalog (TRUNCATE ignores RLS)');
   assert (select count(*) from public.current_org_ids()) = 0, 'anon has no org';
   perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp) values ('search_performed', 'x', now())$q$, '42501', 'anon direct analytics insert (must go through /api/track)');
   perform t.expect_error($q$insert into public.observations (machine_id, product_id, kind, source, observed_at) values (1, 1, 'sighting', 'student', now())$q$, '42501', 'anon direct observation insert');
   perform t.expect_error($q$insert into public.public_item_evidence (machine_id, product_id, kind, source) values (1, 1, 'sighting', 'operator')$q$, '42501', 'anon write through the public view');
   perform t.expect_error($q$insert into public.machine_inventory (machine_id, product_id) values (2, 1)$q$, '42501', 'anon inventory insert');
-  update public.machines set name = 'pwned' where id = 1;
-  perform public.log_audit('anon.try', 'x');
+  perform t.expect_error($q$update public.machines set name = 'pwned' where id = 1$q$, '42501', 'anon catalog update');
+  perform t.expect_error($q$select public.log_audit('anon.try', 'x')$q$, '42501', 'anon audit write');
 end $$;
 reset role;
 do $$ begin
@@ -55,7 +56,7 @@ begin
   assert duke is not null, 'operator A resolves an org';
   assert (select count(*) from public.analytics_events) = 1, 'A reads only duke analytics';
   assert (select count(*) from public.sales) = 1, 'A reads only duke sales';
-  assert (select bool_and(org_id = duke) from public.observations), 'A reads only duke observations';
+  assert not exists (select 1 from public.observations where org_id is distinct from duke), 'A reads only duke observations';
   assert not exists (select 1 from public.observations where dedupe_key = 'acme-fixture'), 'A cannot see acme evidence';
 
   -- Writes for duke's machines work and are stamped with duke's org whatever the client sends.
@@ -89,8 +90,8 @@ set role authenticated;
 do $$ begin
   assert (select count(*) from public.analytics_events) = 1, 'B reads only acme analytics';
   assert (select count(*) from public.audit_log) = 0, 'B cannot read duke audit rows';
-  assert (select count(*) from public.observations) = 2, 'B reads only acme evidence (backfill + fixture)';
-  assert (select bool_and(machine_id = 900) from public.observations), 'all of it on the acme machine';
+  assert (select count(*) from public.observations) >= 1, 'B reads acme evidence';
+  assert not exists (select 1 from public.observations where machine_id <> 900), 'all of it on the acme machine';
   update public.machine_inventory set available = false where machine_id = 1;
 end $$;
 reset role;

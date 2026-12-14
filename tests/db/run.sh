@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Disposable-Postgres checks for supabase/migrations: a legacy upgrade (old migrations → seed → new
-# migrations → assertions) and a clean install. Starts its own throwaway cluster on a Unix socket only
+# Disposable-Postgres checks for supabase/migrations: a legacy upgrade (old Supabase auto-grants → old
+# migrations → seed → new migrations → assertions) and a clean install under today's Supabase defaults
+# (no auto-grants) with the same role checks. Starts its own throwaway cluster on a Unix socket only
 # (no TCP), ignores any PG* connection settings in the environment, and deletes everything on exit.
 # It can never reach a hosted database.
 #
@@ -38,6 +39,7 @@ migrate() {
 echo "== legacy upgrade"
 db postgres -c "create database upgrade"
 db upgrade -f tests/db/supabase-shim.sql
+db upgrade -f tests/db/legacy-auto-expose.sql
 migrate upgrade "" "$LEGACY_UNTIL"
 db upgrade -f tests/db/legacy-seed.sql
 migrate upgrade "$LEGACY_UNTIL" ""
@@ -51,4 +53,9 @@ db postgres -c "create database clean"
 db clean -f tests/db/supabase-shim.sql
 migrate clean "" ""
 db clean -f tests/db/clean-install.test.sql
+# Same data and the same role checks on a brand-new project (current Supabase defaults, no auto-grants).
+db clean -f tests/db/legacy-seed.sql
+db clean -f tests/db/permissions.test.sql
+db clean -f tests/db/events.test.sql
+db clean -f tests/db/field-audit.test.sql
 echo "db tests: ok"
