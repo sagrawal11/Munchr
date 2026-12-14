@@ -16,8 +16,11 @@ L.Icon.Default.mergeOptions({
   shadowUrl: '/leaflet/marker-shadow.png',
 });
 
+// Refits when the set of machines shown changes, not when the same list is re-derived (the page clock ticks every
+// minute), so a student panning the map isn't pulled back.
 function MapUpdater({ visibleMachines, userLocation }) {
   const map = useMap();
+  const shown = visibleMachines.map(m => m.id).join();
   useEffect(() => {
     if (!map) return;
     const timer = setTimeout(() => {
@@ -25,12 +28,13 @@ function MapUpdater({ visibleMachines, userLocation }) {
         const points = [...visibleMachines.map(m => m.location)];
         if (userLocation) points.push([userLocation.latitude, userLocation.longitude]);
         if (points.length > 0 && map._container) {
-          map.fitBounds(L.latLngBounds(points), { padding: [50, 50] });
+          map.fitBounds(L.latLngBounds(points), { padding: [50, 50], maxZoom: 18 });
         }
       }
     }, 200);
     return () => clearTimeout(timer);
-  }, [visibleMachines, userLocation, map]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the ids shown, see above
+  }, [shown, userLocation, map]);
   return null;
 }
 
@@ -78,7 +82,6 @@ export default function VendingMap({ visibleMachines, inlineMachine, userLocatio
       zoom={16}
       scrollWheelZoom={true}
       style={{ height: '100%', width: '100%' }}
-      key={`${inlineMachine ? inlineMachine.id : visibleMachines.length}`}
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -126,7 +129,8 @@ export default function VendingMap({ visibleMachines, inlineMachine, userLocatio
         <UserLocationMarker position={[userLocation.latitude, userLocation.longitude]} />
       )}
 
-      <MapUpdater visibleMachines={visibleMachines} userLocation={userLocation} />
+      {/* One map for the whole visit: remounting it mid-zoom threw from Leaflet's transition handler. */}
+      <MapUpdater visibleMachines={markers} userLocation={userLocation} />
     </MapContainer>
   );
 }
