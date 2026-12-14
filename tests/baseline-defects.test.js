@@ -8,22 +8,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { vendingMachines } from '../src/data/vendingMachines.js';
 import { computeDemandReport, REPORT_DEFAULTS } from '../lib/demandReport.js';
-import { trackEvent } from '../lib/analytics.js';
 import { sampleReport } from '../lib/demo/sampleDemandData.js';
 import { guessMapping } from '../lib/integrations/csv.js';
 import { commitCatalog, planCommit } from '../lib/integrations/commit.js';
 
 afterEach(() => { vi.unstubAllGlobals(); });
-
-describe('B05 /request acknowledges without a receipt', () => {
-  it.fails('trackEvent reports a 500 instead of resolving as if it succeeded', async () => {
-    vi.stubGlobal('window', { innerWidth: 400 });
-    vi.stubGlobal('sessionStorage', { getItem: () => 'sid', setItem: () => {} });
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: false, status: 500 })));
-    const result = await trackEvent('product_requested', { query: 'Takis' });
-    expect(result).toEqual(expect.objectContaining({ ok: false }));
-  });
-});
 
 describe('B08 engagement can exceed 100%', () => {
   it.fails('one search + five views + two directions = one engaged search', () => {

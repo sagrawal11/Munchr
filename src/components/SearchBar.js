@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { suggest } from '../../lib/matcher';
 import { getProductLabel } from '../data/productCategories';
-import { track } from '../../lib/analytics';
 import ProductImage from './ProductImage';
 import { getBuildingImage } from '../utils/productImages';
 import './SearchBar.css';
 
-function SearchBar({ onSearch, inputRef, clearTrigger, campus = null, machines = [] }) {
+function SearchBar({ onSearch, inputRef, clearTrigger, machines = [] }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -88,7 +87,6 @@ function SearchBar({ onSearch, inputRef, clearTrigger, campus = null, machines =
   };
 
   const selectSuggestion = (suggestion) => {
-    if (suggestion.type === 'product') track.productClicked(suggestion.value, campus);
     setSearchTerm(suggestion.value);
     setShowSuggestions(false);
     setSelectedIndex(-1);

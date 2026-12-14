@@ -1,7 +1,7 @@
 import { createServerClient } from '../../../lib/supabase';
 import { rateLimit, clientIp } from '../../../lib/rateLimit';
 import { defaultOrgId } from '../../../lib/org';
-import { LOCATION_OUTCOMES } from '../../../lib/analytics';
+import { LOCATION_OUTCOMES, DISTANCE_BANDS } from '../../../lib/analytics';
 import { INTENT_TYPES, INTENT_SOURCES } from '../../../lib/matcher';
 
 // Per-IP cap on the anonymous tracking endpoint. Comfortable for a very active student
@@ -38,7 +38,15 @@ const oneOf = (v, list) => (list.includes(v) ? v : null);
 const matches = (v, re, max) => (typeof v === 'string' && v.length <= max && re.test(v) ? v : null);
 const ID = /^[a-z0-9-]+$/;
 const ID_LIST = /^[a-z0-9-]+(,[a-z0-9-]+)*$/;
-const S03_FIELDS = ['intent_type', 'intent_source', 'intent_ids', 'matcher_version'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SLUG = /^[a-z0-9_-]{1,40}$/;
+const ROUTE = /^\/[a-z0-9/_-]{0,60}$/;
+const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : null);
+// Columns added after the original schema; dropped and retried if the database predates them.
+const NEWER_FIELDS = ['intent_type', 'intent_source', 'intent_ids', 'matcher_version', 'event_id', 'schema_version',
+  'search_id', 'result_rank', 'distance_band', 'eligible_count', 'desired_building', 'campaign', 'placement',
+  'landing_route', 'is_test'];
+const MISSING_COLUMN = new Set(['PGRST204', '42703', '42P10']);
 
 export async function POST(request) {
   try {
@@ -84,16 +92,29 @@ export async function POST(request) {
       intent_source: oneOf(body.intent_source, INTENT_SOURCES),
       intent_ids: matches(body.intent_ids, ID_LIST, 1000),
       matcher_version: matches(body.matcher_version, ID, 40),
+      // Contract v2 (E01–E03).
+      event_id: matches(body.event_id, UUID, 36),
+      schema_version: int(body.schema_version, 1, 99),
+      search_id: matches(body.search_id, UUID, 36),
+      result_rank: int(body.result_rank, 1, 500),
+      distance_band: oneOf(body.distance_band, DISTANCE_BANDS),
+      eligible_count: int(body.eligible_count, 0, 100000),
+      desired_building: str(body.desired_building, MAX.building_id),
+      campaign: matches(body.campaign, SLUG, 40),
+      placement: matches(body.placement, SLUG, 40),
+      landing_route: matches(body.landing_route, ROUTE, 61),
+      is_test: body.is_test === true,
       timestamp: new Date().toISOString(),
     };
     // Multi-tenant: stamp the deployment's org once cutover is enabled (MUNCHR_ORG_ID set).
     // Omitted entirely when unset, so this is a no-op pre-migration.
     const orgId = defaultOrgId();
     if (orgId != null) row.org_id = orgId;
-    let { error } = await supabase.from('analytics_events').insert(row);
-    // Deployed before 20261213000200_search_intent.sql? Keep the event rather than lose it.
-    if (error?.code === 'PGRST204') {
-      for (const k of S03_FIELDS) delete row[k];
+    // A retried event (same event_id) is stored once; the retry still gets a 200.
+    let { error } = await supabase.from('analytics_events').upsert(row, { onConflict: 'event_id', ignoreDuplicates: true });
+    // Deployed before the newer migrations? Keep the event in the original shape rather than lose it.
+    if (MISSING_COLUMN.has(error?.code)) {
+      for (const k of NEWER_FIELDS) delete row[k];
       ({ error } = await supabase.from('analytics_events').insert(row));
     }
 

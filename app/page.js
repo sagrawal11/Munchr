@@ -15,7 +15,7 @@ import { initialCatalog, loadCatalog, catalogNotice } from '../lib/catalogClient
 import { stockLabel } from '../lib/stockState';
 import { directionsUrl } from '../src/utils/directions';
 import { formatFreshness } from '../src/utils/freshness';
-import { track, locationOutcome } from '../lib/analytics';
+import { track, locationOutcome, trackAppOpenedOnce, distanceBand, newId } from '../lib/analytics';
 import '../src/styles/MainPage.css';
 
 const VendingMap = dynamic(() => import('../src/components/VendingMap'), { ssr: false });
@@ -68,15 +68,7 @@ export default function MainPage() {
   const searchIntent = view.intent;
   const visibleMachines = view.visibleMachines;
 
-  // Record the visit source once per session (e.g. ?src=flyer from the QR code, else "direct").
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem('munchr_opened')) return;
-      sessionStorage.setItem('munchr_opened', '1');
-      const src = new URLSearchParams(window.location.search).get('src') || 'direct';
-      track.appOpened(src);
-    } catch { /* sessionStorage unavailable — skip */ }
-  }, []);
+  useEffect(() => { trackAppOpenedOnce(); }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -126,14 +118,24 @@ export default function MainPage() {
     }
   }, [getUserLocation]);
 
-  // One terminal analytics event per submitted search (typing and re-renders never count).
-  const recordSearch = (term, v, campus) => {
+  // One terminal analytics event per submitted search (typing and re-renders never count). Later clicks,
+  // directions and filter changes carry its search_id; eligible = results not reported sold out or disputed.
+  const recordSearch = (term, v, campus, searchId) => {
     if (v.results.length === 0) {
-      track.noResults(term, campus, v.intent);
+      track.noResults(term, campus, v.intent, { search_id: searchId });
     } else {
+      const eligible = v.results.filter(r => !(r.stockRank >= 2)).length;
       // building = top/nearest result's building (zone context).
-      track.search(term, normalizeText(term), v.results.length, campus, v.results[0]?.machine?.building || null, v.intent);
+      track.search(term, normalizeText(term), v.results.length, campus, v.results[0]?.machine?.building || null, v.intent, { search_id: searchId, eligible_count: eligible });
     }
+  };
+
+  // Link a click to the search it came from (E01). Map browsing without a search, or a machine that isn't
+  // one of the results, stays unlinked.
+  const searchLink = (machine) => {
+    const i = query?.searchId ? view.results.findIndex(r => r.machine.id === machine.id) : -1;
+    if (i < 0) return {};
+    return { search_id: query.searchId, result_rank: i + 1, distance_band: distanceBand(view.results[i].distance) };
   };
 
   const showResults = () => {
@@ -154,9 +156,12 @@ export default function MainPage() {
       return;
     }
 
-    setQuery({ term, pick });
+    const searchId = newId();
+    // A product picked from the suggestions (not a correction or clarification button).
+    if (pick?.type === 'product' && !pick.via) track.productClicked(term, campusFilter, { search_id: searchId });
+    setQuery({ term, pick, searchId });
     showResults();
-    recordSearch(term, next, campusFilter);
+    recordSearch(term, next, campusFilter, searchId);
   };
 
   const acceptCampusMismatch = () => {
@@ -164,14 +169,16 @@ export default function MainPage() {
     const nextFilter = campus === 'unknown' ? 'both' : campus;
     setCampusFilter(nextFilter);
     setCampusMismatchModal(closedModal);
-    setQuery({ term, pick });
+    const searchId = newId();
+    setQuery({ term, pick, searchId });
     showResults();
-    recordSearch(term, deriveView({ machines, query: { term, pick }, campusFilter: nextFilter, userLocation, engine: searchEngine }), nextFilter);
+    recordSearch(term, deriveView({ machines, query: { term, pick }, campusFilter: nextFilter, userLocation, engine: searchEngine }), nextFilter, searchId);
   };
 
   const handleCampusFilterChange = (newFilter) => {
     setCampusFilter(newFilter);
-    track.campusFilter(newFilter);
+    // Revises the current results; it doesn't count as a second search.
+    track.campusFilter(newFilter, query?.searchId ? { search_id: query.searchId } : {});
   };
 
   const clearSearch = () => {
@@ -184,12 +191,12 @@ export default function MainPage() {
   const handleMachineClick = (machine) => {
     setInlineMachineProducts({ machine });
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    track.machineClicked(String(machine.id), machine.building, campusFilter);
+    track.machineClicked(String(machine.id), machine.building, campusFilter, searchLink(machine));
   };
 
   // High-intent conversion signal: fire directions_clicked, then open Maps.
   const handleDirections = (machine) => {
-    track.directionsClicked(String(machine.id), machine.building);
+    track.directionsClicked(String(machine.id), machine.building, searchLink(machine));
     if (typeof window !== 'undefined') {
       window.open(directionsUrl(machine), '_blank', 'noopener,noreferrer');
     }
@@ -382,7 +389,7 @@ export default function MainPage() {
                 <h2>Find Snacks & Drinks</h2>
                 {catalogNotice(catalog) && <p className="catalog-notice" role="status">{catalogNotice(catalog)}</p>}
                 <div className="search-container">
-                  <SearchBar onSearch={handleSearch} inputRef={searchInputRef} clearTrigger={clearTrigger} campus={campusFilter} machines={machines} />
+                  <SearchBar onSearch={handleSearch} inputRef={searchInputRef} clearTrigger={clearTrigger} machines={machines} />
                   <div className="campus-filter">
                     <select value={campusFilter} onChange={e => handleCampusFilterChange(e.target.value)} className="campus-select">
                       <option value="both">Both Campuses</option>

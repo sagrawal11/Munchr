@@ -2,8 +2,20 @@
 
 Every student action that matters is captured as a row in the Supabase `analytics_events`
 table. Events are emitted client-side through `lib/analytics.js` (`track.*` wrappers) and
-written via `POST /api/track`. Tracking is fire-and-forget — failures are swallowed so they
-can never break the student experience.
+written via `POST /api/track`. Tracking never breaks the student experience: `trackEvent` never throws, retries a
+network error or 5xx once with the same `event_id`, and resolves `{ ok, status }` so user-initiated writes can check
+it.
+
+## Contract versions
+
+| `schema_version` | Since | What changed |
+|---|---|---|
+| null (v1) | launch | original fields; intent fields from 2026-12-13 (S03) |
+| 2 | 2026-12-13 (E01–E03) | every event: `event_id`, `schema_version`, `is_test`; searches: `search_id`, `eligible_count`; clicks and directions: `search_id`, `result_rank`, `distance_band`; `app_opened`: `campaign`, `placement`, `landing_route` |
+
+v1 rows stay as they were. Nothing back-fills a `search_id`, so historic clicks stay unlinked rather than guessed.
+Migration: `20261213000500_event_contract_v2.sql`. Columns and validation change together: the API allowlist in
+`app/api/track/route.js`, the database checks, `tests/api-track.test.js` and `tests/db/events.test.sql`.
 
 ## Table: `analytics_events`
 
@@ -24,6 +36,16 @@ can never break the student experience.
 | `intent_source` | text | how it matched: `suggestion` \| `correction` (accepted "Did you mean") \| `clarification` (picked from "Which one do you mean?") \| `alias` \| `exact` \| `tokens` \| `category` \| `substring` \| `machine_name` |
 | `intent_ids` | text | comma-separated stable ids: matched products, the building, or the ambiguous candidates (max 40) |
 | `matcher_version` | text | `MATCHER_VERSION` from `lib/matcher.js` at search time |
+| `event_id` | uuid | v2: generated per event on the device; unique, so a retry is stored once |
+| `schema_version` | smallint | v2: contract version; null = v1 |
+| `search_id` | uuid | v2: one per submitted search, carried by the clicks, directions and filter changes that follow it |
+| `result_rank` | smallint | v2: 1-based position of the clicked machine in the results |
+| `distance_band` | text | v2: `under_100m` \| `100_250m` \| `250_500m` \| `500m_1km` \| `over_1km`, computed on the device from the result's distance; null when location is off. Coordinates are never sent |
+| `eligible_count` | integer | v2, searches: results not reported sold out or disputed (C04 ranking) |
+| `desired_building` | text | v2: where the student wants the product (requests) |
+| `campaign`, `placement` | text | v2, `app_opened`: `?c=` and `?p=` slugs from a printed QR, else null |
+| `landing_route` | text | v2, `app_opened`: the path the tab opened on (`/`, `/request`) |
+| `is_test` | boolean | v2: internal testing (open any page with `?test=1`; the tab stays tagged). Exclude from every operational number |
 | `timestamp` | timestamptz | set server-side at insert |
 
 Writes go only through `POST /api/track` (service role), which allowlists event types and caps every field. The legacy anonymous insert policy was dropped in `20261213000100_scope_hardening.sql`, so the public anon key can't write rows directly. Reads: operators, scoped to their org.
@@ -34,10 +56,11 @@ Writes go only through `POST /api/track` (service role), which allowlists event 
 |---|---|---|---|
 | `search_performed` | A search returns ≥1 result | `query`, `normalized_query`, `result_count`, `campus`, `building_id` (top/nearest result's building), intent fields | `track.search(query, normalized, count, campus, building, intent)` |
 | `no_results_returned` | A search returns 0 results | `query`, `campus`, `result_count` = 0, intent fields | `track.noResults(query, campus, intent)` |
-| `product_clicked` | User picks a **product** from search autocomplete | `query` (product name), `campus` | `track.productClicked(name, campus)` |
-| `machine_clicked` | User opens a machine's inventory | `machine_id`, `building_id`, `campus` | `track.machineClicked(id, building, campus)` |
-| `directions_clicked` | (reserved) user requests directions | `machine_id`, `building_id` | `track.directionsClicked(id, building)` |
-| `building_filter_used` | Campus filter changed | `campus` | `track.campusFilter(campus)` |
+| `app_opened` | First page load of a tab, on `/` or `/request` (shared guard `trackAppOpenedOnce`) | `query` = source: the `?src=` slug, `unknown` (invalid slug), `direct` (no referrer) or `untagged` (referrer, no tag); `campaign`, `placement`, `landing_route` | `trackAppOpenedOnce()` |
+| `product_clicked` | User picks a **product** from search autocomplete (fired with the search it starts) | `query` (product name), `campus`, `search_id` | `track.productClicked(name, campus, link)` |
+| `machine_clicked` | User opens a machine's inventory | `machine_id`, `building_id`, `campus`; `search_id`, `result_rank`, `distance_band` when it's one of the current results | `track.machineClicked(id, building, campus, link)` |
+| `directions_clicked` | User taps Get Directions (no detail view needed first) | `machine_id`, `building_id`; link fields as above | `track.directionsClicked(id, building, link)` |
+| `building_filter_used` | Campus filter changed. It revises the current results and never counts as a second search | `campus`, `search_id` if a search is showing | `track.campusFilter(campus, link)` |
 | `category_filter_used` | (reserved) category chip used | `query` (chip id), `campus` | `track.categoryFilter(chip, campus)` |
 | `location_permission_enabled` | Geolocation granted | — | `track.locationEnabled()` |
 | `location_permission_denied` | A location request produced no position | `query` = outcome: `denied` \| `timeout` \| `unavailable` \| `unsupported` \| `unknown` (closed set; the API replaces anything else with `unknown`). Rows before 2026-12-13 have no outcome and mean any failure | `track.locationDenied(outcome)` |
@@ -56,6 +79,13 @@ no-result rate      = count(no_results_returned) / total search demand
 
 ### Reserved / not-yet-wired
 
-- `directions_clicked` and `category_filter_used` have wrappers but are not currently fired
-  (no directions feature; category chips were removed). They remain defined for future use.
+- `category_filter_used` has a wrapper but isn't fired (category chips were removed).
 - Events before 2026-12-13 have no intent fields (`matcher_version` null). Their meaning has to be re-derived from `query` and is uncertain; reports should keep them in an unresolved bucket rather than guess (lands with B09).
+
+### One linked journey (checked 2026-12-13 on a local Supabase stack)
+
+Open `/?src=qr&c=fall&p=wilkinson_2f&test=1`, pick "Celsius" from the suggestions, tap Get Directions on the second
+result without opening it. Stored: `app_opened` (qr / fall / wilkinson_2f / `/`), `product_clicked`,
+`search_performed` (22 results, 21 eligible, source `suggestion`) and `directions_clicked` (rank 2). The last three
+share one `search_id`; all four are v2 and `is_test`. Posting the same `event_id` twice stores one row.
+

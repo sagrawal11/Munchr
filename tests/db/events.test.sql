@@ -7,4 +7,16 @@ do $$ begin
   perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, intent_type) values ('search_performed', 's', now(), 'guess')$q$, '23514', 'unknown intent type');
   perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, intent_ids) values ('search_performed', 's', now(), 'Diet Coke; drop table')$q$, '23514', 'free text in intent ids');
 end $$;
+-- E01–E03 contract v2: old rows read as v1 with no search link; a retried event_id is stored once; links and
+-- campaign fields hold only closed values; coordinates can't hide in the distance band.
+do $$ begin
+  assert not exists (select 1 from public.analytics_events where schema_version is null and (search_id is not null or is_test)),
+    'v1 rows keep no manufactured search link and are not test rows';
+  insert into public.analytics_events (event_type, session_id, timestamp, event_id, schema_version, search_id, result_rank, distance_band)
+    values ('directions_clicked', 's', now(), '6f1c2b1e-8a4d-4c3e-9b2a-1d2e3f4a5b6c', 2, gen_random_uuid(), 1, '100_250m');
+  perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, event_id) values ('directions_clicked', 's', now(), '6f1c2b1e-8a4d-4c3e-9b2a-1d2e3f4a5b6c')$q$, '23505', 'same event_id twice');
+  perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, distance_band) values ('machine_clicked', 's', now(), '36.0012,-78.9381')$q$, '23514', 'coordinates as a distance band');
+  perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, landing_route) values ('app_opened', 's', now(), 'https://evil.example/')$q$, '23514', 'landing route must be a path');
+  perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, campaign) values ('app_opened', 's', now(), 'Free text campaign')$q$, '23514', 'campaign must be a slug');
+end $$;
 select 'events.test.sql: ok' as result;

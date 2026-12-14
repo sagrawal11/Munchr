@@ -2,7 +2,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const insert = vi.fn(() => Promise.resolve({ error: null }));
-vi.mock('../lib/supabase', () => ({ createServerClient: () => ({ from: () => ({ insert }) }) }));
+// One spy for both writes, so calls[0] is the first write attempt whichever method it used.
+vi.mock('../lib/supabase', () => ({ createServerClient: () => ({ from: () => ({ insert, upsert: insert }) }) }));
 const { POST } = await import('../app/api/track/route.js');
 
 const post = (body) => POST(new Request('http://localhost/api/track', {
@@ -43,6 +44,36 @@ describe('POST /api/track search intent (S03)', () => {
     expect(insert.mock.calls[1][0]).not.toHaveProperty('intent_type');
     expect(insert.mock.calls[1][0]).toMatchObject({ query: 'coke', product_id: 'coca-cola' });
     expect(res.status).toBeLessThan(300);
+  });
+});
+
+describe('event contract v2 (E01–E03)', () => {
+  const ID = '6f1c2b1e-8a4d-4c3e-9b2a-1d2e3f4a5b6c';
+  it('stores a retried event once: upsert on event_id, ignoring duplicates', async () => {
+    await post({ event_type: 'directions_clicked', session_id: 's', event_id: ID, schema_version: 2 });
+    expect(insert.mock.calls[0][1]).toEqual({ onConflict: 'event_id', ignoreDuplicates: true });
+    expect(insert.mock.calls[0][0]).toMatchObject({ event_id: ID, schema_version: 2, is_test: false });
+  });
+
+  it('keeps link fields that validate and nulls the rest', async () => {
+    await post({ event_type: 'machine_clicked', session_id: 's', search_id: ID, result_rank: 3, distance_band: '100_250m',
+      eligible_count: 4, campaign: 'fall-flyer', placement: 'wilkinson_2f', landing_route: '/request', is_test: true });
+    expect(insert.mock.calls[0][0]).toMatchObject({ search_id: ID, result_rank: 3, distance_band: '100_250m', eligible_count: 4,
+      campaign: 'fall-flyer', placement: 'wilkinson_2f', landing_route: '/request', is_test: true });
+    insert.mockClear();
+    await post({ event_type: 'machine_clicked', session_id: 's', event_id: 'not-a-uuid', search_id: '1; drop', result_rank: 0,
+      distance_band: '36.0012,-78.9381', eligible_count: -1, campaign: 'Has Spaces', landing_route: 'https://evil.example/',
+      is_test: 'yes', schema_version: 2.5 });
+    expect(insert.mock.calls[0][0]).toMatchObject({ event_id: null, search_id: null, result_rank: null, distance_band: null,
+      eligible_count: null, campaign: null, landing_route: null, is_test: false, schema_version: null });
+  });
+
+  it('a database without the v2 columns still gets the event in the original shape', async () => {
+    insert.mockResolvedValueOnce({ error: { code: '42703' } });
+    const res = await post({ event_type: 'directions_clicked', session_id: 's', event_id: ID, search_id: ID, machine_id: '4' });
+    expect(res.status).toBe(200);
+    expect(insert.mock.calls[1][0]).not.toHaveProperty('search_id');
+    expect(insert.mock.calls[1][0]).toMatchObject({ machine_id: '4' });
   });
 });
 
