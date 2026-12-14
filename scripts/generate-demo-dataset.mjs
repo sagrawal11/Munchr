@@ -28,10 +28,8 @@ const OUT_FILE = join(OUT_DIR, 'sampleDemandData.js');
 // base volumes up to convey magnitude. Override on the CLI: `node scripts/...mjs 50`.
 const SCALE = Math.max(1, Number(process.argv[2]) || 100);
 
-// Demand-lost assumptions for the DEMO ONLY (passed as opts to computeDemandReport, so the
-// real /operator dashboard keeps its own conservative defaults). Here every unmet search is
-// valued as a missed sale at vend price — counting all unmet demand in full.
-const DEMO_OPTS = { avgVendPrice: 2.5, conversionRate: 1.0 };
+// The demo uses the real report's defaults (REPORT_DEFAULTS: $2 at 15% conversion), never its own
+// assumptions, so /demo and /operator can't disagree about what a missed search is worth (B10).
 
 // ---- Deterministic PRNG (mulberry32) ----
 function mulberry32(seed) {
@@ -220,11 +218,15 @@ const REQUEST_ITEMS = [
   { q: 'Gatorade', w: 3 }, { q: 'Kombucha', w: 2 }, { q: 'Bubly', w: 2 },
 ];
 const events = [];
+const found = [];  // successful searches, for linking views and directions (event contract v2)
+const misses = []; // zero-result searches, for linking requests
 
 for (let i = 0; i < TARGETS.search; i++) {
   const { month0, iso } = sampleTimestamp();
   const intent = pickWeighted(INTENTS, it => it.season[month0] ?? 1);
   const base = {
+    schema_version: 2,
+    search_id: makeUuid(),
     session_id: pickSession(),
     query: intent.q,
     normalized_query: intent.q.toLowerCase(),
@@ -237,25 +239,32 @@ for (let i = 0; i < TARGETS.search; i++) {
     timestamp: iso,
   };
   if (intent.type === 'unmet') {
-    events.push({ ...base, event_type: 'no_results_returned', result_count: 0 });
+    const e = { ...base, event_type: 'no_results_returned', result_count: 0 };
+    events.push(e);
+    misses.push(e);
   } else {
     const loc = pickWeighted(BUILDINGS);
-    events.push({
+    const e = {
       ...base,
       event_type: 'search_performed',
       result_count: randInt(1, 6),
       building_id: loc.b,
       campus: loc.campus,
-    });
+    };
+    events.push(e);
+    found.push(e);
   }
 }
 
-for (let i = 0; i < TARGETS.machine; i++) {
-  const { iso } = sampleTimestamp();
-  const loc = pickWeighted(BUILDINGS);
-  events.push({
-    event_type: 'machine_clicked',
-    session_id: pickSession(),
+// Most views and directions follow a search and carry its id; the rest are map taps with no search behind them.
+function followUp(eventType) {
+  const s = rand() < 0.85 ? found[randInt(0, found.length - 1)] : null;
+  const loc = s ? { b: s.building_id, campus: s.campus } : pickWeighted(BUILDINGS);
+  return {
+    event_type: eventType,
+    schema_version: 2,
+    search_id: s ? s.search_id : null,
+    session_id: s ? s.session_id : pickSession(),
     query: null,
     normalized_query: null,
     product_id: null,
@@ -264,27 +273,12 @@ for (let i = 0; i < TARGETS.machine; i++) {
     campus: loc.campus,
     result_count: null,
     device_type: pickDevice(),
-    timestamp: iso,
-  });
+    timestamp: s ? s.timestamp : sampleTimestamp().iso,
+  };
 }
 
-for (let i = 0; i < TARGETS.directions; i++) {
-  const { iso } = sampleTimestamp();
-  const loc = pickWeighted(BUILDINGS);
-  events.push({
-    event_type: 'directions_clicked',
-    session_id: pickSession(),
-    query: null,
-    normalized_query: null,
-    product_id: null,
-    machine_id: `demo-${randInt(1, 37)}`,
-    building_id: loc.b,
-    campus: loc.campus,
-    result_count: null,
-    device_type: pickDevice(),
-    timestamp: iso,
-  });
-}
+for (let i = 0; i < TARGETS.machine; i++) events.push(followUp('machine_clicked'));
+for (let i = 0; i < TARGETS.directions; i++) events.push(followUp('directions_clicked'));
 
 for (let i = 0; i < TARGETS.app; i++) {
   const { iso } = sampleTimestamp();
@@ -304,14 +298,18 @@ for (let i = 0; i < TARGETS.app; i++) {
 }
 
 for (let i = 0; i < TARGETS.request; i++) {
-  const { iso } = sampleTimestamp();
+  // Half the requests follow a miss in the same tab (and ask for what was missed); the rest come straight from a QR.
+  const miss = rand() < 0.5 ? misses[randInt(0, misses.length - 1)] : null;
+  const { iso } = miss ? { iso: miss.timestamp } : sampleTimestamp();
   const loc = pickWeighted(BUILDINGS);
-  const item = pickWeighted(REQUEST_ITEMS);
+  const q = miss ? miss.query : pickWeighted(REQUEST_ITEMS).q;
   events.push({
     event_type: 'product_requested',
-    session_id: pickSession(),
-    query: item.q,
-    normalized_query: item.q.toLowerCase(),
+    schema_version: 2,
+    search_id: miss ? miss.search_id : null,
+    session_id: miss ? miss.session_id : pickSession(),
+    query: q,
+    normalized_query: q.toLowerCase(),
     product_id: null,
     machine_id: `demo-${randInt(1, 37)}`,
     building_id: loc.b,
@@ -327,11 +325,11 @@ events.sort((a, b) => (a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestam
 
 // ---- Aggregate into the demand report at generation time ----
 // We ship the small, precomputed report (NOT the raw events) so the /demo bundle stays tiny
-// regardless of SCALE. DEMO_OPTS values every unmet search as a missed sale at vend price.
+// regardless of SCALE.
 const searches = events.filter(e => e.event_type === 'search_performed');
 const noResults = events.filter(e => e.event_type === 'no_results_returned');
 const sessions = new Set(events.map(e => e.session_id)).size;
-const report = computeDemandReport(events, vendingMachines, DEMO_OPTS);
+const report = computeDemandReport(events, vendingMachines);
 
 const meta = {
   academicYear: '2025–26',

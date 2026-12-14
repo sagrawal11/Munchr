@@ -6,6 +6,7 @@
 // shareable artifact for outreach ("here's what the demand intelligence looks like").
 
 import { sampleReport, sampleMeta } from '../../lib/demo/sampleDemandData';
+import { formatRate } from '../../lib/demandReport';
 import { pct, hourLabel } from '../../lib/chartUtils';
 import ItemDrilldownCard from '../../src/components/ItemDrilldownCard';
 import '../operator/operator.css';
@@ -19,7 +20,7 @@ export default function DemoDashboard() {
 
   return (
     <div className="operator-dashboard">
-      <div className="demo-banner no-print">
+      <div className="demo-banner">{/* stays on paper: a printed demo must still say it is synthetic (B10) */}
         <span className="demo-banner-icon">🧪</span>
         <span className="demo-banner-text">
           <strong>Demo — illustrative sample data.</strong> Figures below are a synthetic
@@ -49,8 +50,8 @@ export default function DemoDashboard() {
       <div className="stats-grid">
         <StatCard label="Est. Demand Lost" value={`$${h.estimatedLostRevenue.toLocaleString()}`} icon="💸" highlight={h.estimatedLostRevenue > 0} />
         <StatCard label="Total Searches" value={h.totalSearches.toLocaleString()} icon="🔍" />
-        <StatCard label="Unique Sessions" value={h.uniqueSessions.toLocaleString()} icon="👤" />
-        <StatCard label="No-Result Rate" value={`${Math.round(h.noResultRate * 100)}%`} icon="⚠️" highlight={h.noResultRate > 0} />
+        <StatCard label="Sessions (browser tabs)" value={h.uniqueSessions.toLocaleString()} icon="👤" />
+        <StatCard label="No-Result Rate" value={formatRate(h.noResultRate)} icon="⚠️" highlight={h.noResultRate > 0} />
       </div>
 
       <p className="demo-note">
@@ -85,8 +86,8 @@ export default function DemoDashboard() {
         </div>
 
         <div className="analytics-card">
-          <h2>When Students Search</h2>
-          <p className="card-subtitle">Search volume by hour of day</p>
+          <h2>When People Search</h2>
+          <p className="card-subtitle">Searches by hour, Duke time (America/New_York)</p>
           <HourHistogram byHour={report.byHour} />
         </div>
 
@@ -98,14 +99,14 @@ export default function DemoDashboard() {
 
         <div className="analytics-card span-2">
           <h2>Engagement Funnel</h2>
-          <p className="card-subtitle">Search intent → machine interest (true conversion comes from sales via Integrations)</p>
+          <p className="card-subtitle">Each search counts once, however many machines it opened ({h.engagement.mapOnly.toLocaleString()} map taps without a search are left out)</p>
           <div className="funnel">
             <FunnelStep label="Searches" value={h.totalSearches} />
             <span className="funnel-arrow">→</span>
-            <FunnelStep label="Machine Views" value={h.machineViews} />
+            <FunnelStep label="Searches with a view or directions" value={h.engagement.engaged} />
             <div className="funnel-rate">
-              <span className="funnel-rate-value">{h.totalSearches > 0 ? Math.round((h.machineViews / h.totalSearches) * 100) : 0}%</span>
-              <span className="funnel-rate-label">search → view</span>
+              <span className="funnel-rate-value">{formatRate(h.engagement.rate)}</span>
+              <span className="funnel-rate-label">engaged · view {formatRate(h.engagement.viewRate)} · directions {formatRate(h.engagement.directionsRate)}</span>
             </div>
           </div>
         </div>

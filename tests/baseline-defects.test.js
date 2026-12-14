@@ -6,55 +6,10 @@
 // exist inside React components or SQL are documented in docs/munchr-progress.md with file:line
 // evidence instead, and get their executable test together with the fix.
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { vendingMachines } from '../src/data/vendingMachines.js';
-import { computeDemandReport, REPORT_DEFAULTS } from '../lib/demandReport.js';
-import { sampleReport } from '../lib/demo/sampleDemandData.js';
 import { guessMapping } from '../lib/integrations/csv.js';
 import { commitCatalog, planCommit } from '../lib/integrations/commit.js';
 
 afterEach(() => { vi.unstubAllGlobals(); });
-
-describe('B08 engagement can exceed 100%', () => {
-  it.fails('one search + five views + two directions = one engaged search', () => {
-    const ev = [{ event_type: 'search_performed', query: 'Celsius', session_id: 's', result_count: 3, timestamp: '2026-09-01T15:00:00Z' }];
-    for (let i = 0; i < 5; i++) ev.push({ event_type: 'machine_clicked', machine_id: String(i), session_id: 's' });
-    ev.push({ event_type: 'directions_clicked', machine_id: '1', session_id: 's' }, { event_type: 'directions_clicked', machine_id: '2', session_id: 's' });
-    const h = computeDemandReport(ev, vendingMachines).headline;
-    expect(h.engagedSearches).toBe(1);
-  });
-});
-
-describe('B09 equivalent spellings and request leakage', () => {
-  it.fails('KitKat and Kit Kat are one product in the report', () => {
-    const ev = ['KitKat', 'Kit Kat', 'kitkat'].map(q => ({ event_type: 'search_performed', query: q, session_id: q, result_count: 5 }));
-    expect(computeDemandReport(ev, vendingMachines).topSearches).toHaveLength(1);
-  });
-  it.fails('requests are not counted in the searches-by-hour histogram', () => {
-    const ev = [{ event_type: 'product_requested', query: 'Takis', session_id: 's', timestamp: '2026-09-01T15:00:00Z' }];
-    const total = computeDemandReport(ev, vendingMachines).byHour.reduce((a, b) => a + b.count, 0);
-    expect(total).toBe(0);
-  });
-});
-
-describe('B10 demo and real revenue models disagree', () => {
-  it.fails('the demo uses the same price and conversion assumptions as the real report', () => {
-    expect(sampleReport.config.avgVendPrice).toBe(REPORT_DEFAULTS.avgVendPrice);
-    expect(sampleReport.config.conversionRate).toBe(REPORT_DEFAULTS.conversionRate);
-  });
-});
-
-describe('B11 hourly bins use the browser timezone', () => {
-  it.fails('bins in Duke time (America/New_York) on a UTC machine, across the DST switch', () => {
-    const prev = process.env.TZ;
-    process.env.TZ = 'UTC';
-    try {
-      // 2026-03-08 07:30Z = 03:30 EDT (clocks sprang forward at 02:00 local that morning).
-      const ev = [{ event_type: 'search_performed', query: 'Celsius', session_id: 's', result_count: 1, timestamp: '2026-03-08T07:30:00Z' }];
-      const byHour = computeDemandReport(ev, vendingMachines).byHour;
-      expect(byHour[3].count).toBe(1);
-    } finally { process.env.TZ = prev; }
-  });
-});
 
 // Minimal fake of the Supabase query builder: records writes, returns canned reads.
 function fakeSupabase(existing = { machines: [], products: [] }) {

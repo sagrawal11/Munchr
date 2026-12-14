@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
 import { initialCatalog, loadCatalog, catalogNotice } from '../../lib/catalogClient';
-import { computeDemandReport } from '../../lib/demandReport';
+import { computeDemandReport, formatRate, fetchReportEvents } from '../../lib/demandReport';
 import { pct, hourLabel } from '../../lib/chartUtils';
 import ItemDrilldownCard from '../../src/components/ItemDrilldownCard';
 import './operator.css';
@@ -42,7 +42,7 @@ export default function OperatorDashboard() {
   const fetchStats = useCallback(async () => {
     setStatsLoading(true);
     const since = new Date(Date.now() - period * 24 * 60 * 60 * 1000).toISOString();
-    const { data: events, error } = await supabase.from('analytics_events').select('*').gte('timestamp', since);
+    const { data: events, error } = await fetchReportEvents(supabase, { since });
     if (error) { console.error('Error fetching analytics:', error); setStatsLoading(false); return; }
     setReport(computeDemandReport(events || [], machines));
     setStatsLoading(false);
@@ -88,8 +88,8 @@ export default function OperatorDashboard() {
           <div className="stats-grid">
             <StatCard label="Est. Demand Lost" value={`$${h.estimatedLostRevenue.toLocaleString()}`} icon="💸" highlight={h.estimatedLostRevenue > 0} />
             <StatCard label="Total Searches" value={h.totalSearches.toLocaleString()} icon="🔍" />
-            <StatCard label="Unique Sessions" value={h.uniqueSessions.toLocaleString()} icon="👤" />
-            <StatCard label="No-Result Rate" value={`${Math.round(h.noResultRate * 100)}%`} icon="⚠️" highlight={h.noResultRate > 0} />
+            <StatCard label="Sessions (browser tabs)" value={h.uniqueSessions.toLocaleString()} icon="👤" />
+            <StatCard label="No-Result Rate" value={formatRate(h.noResultRate)} icon="⚠️" highlight={h.noResultRate > 0} />
           </div>
 
           <div className="analytics-grid">
@@ -119,8 +119,8 @@ export default function OperatorDashboard() {
             </div>
 
             <div className="analytics-card">
-              <h2>When Students Search</h2>
-              <p className="card-subtitle">Search volume by hour of day</p>
+              <h2>When People Search</h2>
+              <p className="card-subtitle">Searches by hour, Duke time (America/New_York)</p>
               <HourHistogram byHour={report.byHour} />
             </div>
 
@@ -132,14 +132,14 @@ export default function OperatorDashboard() {
 
             <div className="analytics-card span-2">
               <h2>Engagement Funnel</h2>
-              <p className="card-subtitle">Search intent → machine interest (true conversion comes from sales via Integrations)</p>
+              <p className="card-subtitle">Each search counts once, however many machines it opened ({h.engagement.mapOnly.toLocaleString()} map taps without a search are left out)</p>
               <div className="funnel">
                 <FunnelStep label="Searches" value={h.totalSearches} />
                 <span className="funnel-arrow">→</span>
-                <FunnelStep label="Machine Views" value={h.machineViews} />
+                <FunnelStep label="Searches with a view or directions" value={h.engagement.engaged} />
                 <div className="funnel-rate">
-                  <span className="funnel-rate-value">{h.totalSearches > 0 ? Math.round((h.machineViews / h.totalSearches) * 100) : 0}%</span>
-                  <span className="funnel-rate-label">search → view</span>
+                  <span className="funnel-rate-value">{formatRate(h.engagement.rate)}</span>
+                  <span className="funnel-rate-label">engaged · view {formatRate(h.engagement.viewRate)} · directions {formatRate(h.engagement.directionsRate)}</span>
                 </div>
               </div>
             </div>

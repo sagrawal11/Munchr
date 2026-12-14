@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../../lib/supabase';
 import { initialCatalog, loadCatalog, catalogNotice } from '../../../lib/catalogClient';
-import { computeDemandReport } from '../../../lib/demandReport';
+import { computeDemandReport, formatRate, fetchReportEvents } from '../../../lib/demandReport';
+import { CAMPUS_TZ } from '../../../lib/hours';
 import '../operator.css';
 import './report.css';
 
@@ -53,10 +54,7 @@ export default function DemandReportPage() {
   const fetchEvents = async () => {
     setReportLoading(true);
     const since = new Date(Date.now() - period * 24 * 60 * 60 * 1000).toISOString();
-    const { data, error } = await supabase
-      .from('analytics_events')
-      .select('*')
-      .gte('timestamp', since);
+    const { data, error } = await fetchReportEvents(supabase, { since });
 
     if (error) {
       console.error('Error fetching analytics:', error);
@@ -133,6 +131,7 @@ function ReportBody({ report, periodLabel, machineCount, accountName }) {
   const { headline, topSearches, unmetProducts, topRequests, topBuildings, byHour, recommendations, config } = report;
   const hasData = headline.totalSearches > 0 || headline.totalRequests > 0;
   const peakHour = byHour.reduce((a, b) => (b.count > a.count ? b : a), byHour[0]);
+  const cutoff = new Date().toLocaleString('en-US', { timeZone: CAMPUS_TZ, dateStyle: 'medium', timeStyle: 'short' });
 
   return (
     <div className="report-sheet">
@@ -141,9 +140,10 @@ function ReportBody({ report, periodLabel, machineCount, accountName }) {
         <div>
           <h1>{accountName ? `${accountName} — Demand Report` : 'Duke Vending Demand Report'}</h1>
           <p className="report-meta">
-            {accountName ? 'Account report' : 'Student search demand'} · last {periodLabel} ·{' '}
+            {accountName ? 'Account report' : 'Search demand'} · last {periodLabel} ·{' '}
             {machineCount} machine{machineCount !== 1 ? 's' : ''} {accountName ? 'at this location' : 'tracked'}
           </p>
+          <p className="report-meta">Data through {cutoff} · times in Duke time (America/New_York) · a session is one browser tab, not a person</p>
         </div>
         <div className="report-brand">Munchr</div>
       </header>
@@ -163,9 +163,9 @@ function ReportBody({ report, periodLabel, machineCount, accountName }) {
           {/* Headline numbers */}
           <div className="report-kpis">
             <Kpi value={`$${headline.estimatedLostRevenue.toLocaleString()}`} label="Est. demand lost" emphasis />
-            <Kpi value={headline.totalSearches.toLocaleString()} label="Student searches" />
-            <Kpi value={headline.uniqueSessions.toLocaleString()} label="Unique students" />
-            <Kpi value={`${Math.round(headline.noResultRate * 100)}%`} label="No-result rate" />
+            <Kpi value={headline.totalSearches.toLocaleString()} label="Searches" />
+            <Kpi value={headline.uniqueSessions.toLocaleString()} label="Sessions (browser tabs)" />
+            <Kpi value={formatRate(headline.noResultRate)} label={`No-result rate (of ${headline.totalSearches.toLocaleString()})`} />
             {headline.totalRequests > 0 && (
               <Kpi value={headline.totalRequests.toLocaleString()} label="Direct requests" />
             )}

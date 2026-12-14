@@ -89,7 +89,7 @@ no-result rate      = count(no_results_returned) / total search demand
 ### Reserved / not-yet-wired
 
 - `category_filter_used` has a wrapper but isn't fired (category chips were removed).
-- Events before 2026-12-13 have no intent fields (`matcher_version` null). Their meaning has to be re-derived from `query` and is uncertain; reports should keep them in an unresolved bucket rather than guess (lands with B09).
+- Events before 2026-12-13 have no intent fields (`matcher_version` null). The report re-derives their product from `query` with the current matcher, the same way search does; terms it can't resolve stay as typed (grouped ignoring case and spacing).
 
 ### One linked journey (checked 2026-12-13 on a local Supabase stack)
 
@@ -97,4 +97,22 @@ Open `/?src=qr&c=fall&p=wilkinson_2f&test=1`, pick "Celsius" from the suggestion
 result without opening it. Stored: `app_opened` (qr / fall / wilkinson_2f / `/`), `product_clicked`,
 `search_performed` (22 results, 21 eligible, source `suggestion`) and `directions_clicked` (rank 2). The last three
 share one `search_id`; all four are v2 and `is_test`. Posting the same `event_id` twice stores one row.
+
+## How the reports count (spec §11, E04)
+
+`lib/demandReport.js` is the one place these are defined; the operator dashboard, the printable report and the
+`/demo` sample (`scripts/generate-demo-dataset.mjs`) all use it.
+
+| Number | Definition |
+|---|---|
+| Searches | Distinct `search_id`s across `search_performed` + `no_results_returned`. A repeated event for one search counts once; a legacy event without an id counts as one search. Building lookups ("Perkins") are counted apart from product demand. |
+| No-result rate | Zero-result searches ÷ searches. Shown as "Insufficient data" when there are no searches. |
+| Search engagement | Searches with at least one linked `machine_clicked` or `directions_clicked` ÷ searches, with the view and directions rates beside it. v2 actions link by `search_id`; a legacy action counts once for its session if that session searched. Map taps with no search behind them are counted separately and never raise the rate, so it can't pass 100%. |
+| Products | The matcher's product, so "KitKat", "Kit Kat" and "kitkat" are one row. Unknown terms are grouped ignoring case and spacing and keep their first spelling. |
+| Requests | Raw `product_requested` count, plus explicit demand (distinct session × product × place) and combined reach (a miss and a request from one tab for one product count once). Requests never enter search totals or the hour chart. |
+| Hours | Campus time, America/New_York, whatever the viewer's timezone, across daylight saving. |
+| Sessions | One browser tab. Never labelled students, people or visitors. |
+
+Reports read events in stable pages (timestamp, then id) until a page comes back empty, so a period larger than the
+API's row limit (`max_rows`, 1000 locally) is read in full. Test traffic (`is_test`) is left out.
 
