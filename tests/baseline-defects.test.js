@@ -9,7 +9,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { vendingMachines } from '../src/data/vendingMachines.js';
 import { computeDemandReport, REPORT_DEFAULTS } from '../lib/demandReport.js';
 import { mapMachineRow } from '../lib/catalog.js';
-import { trackEvent, track } from '../lib/analytics.js';
+import { trackEvent } from '../lib/analytics.js';
 import { sampleReport } from '../lib/demo/sampleDemandData.js';
 import { guessMapping } from '../lib/integrations/csv.js';
 import { commitCatalog, planCommit } from '../lib/integrations/commit.js';
@@ -42,23 +42,6 @@ describe('B05 /request acknowledges without a receipt', () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: false, status: 500 })));
     const result = await trackEvent('product_requested', { query: 'Takis' });
     expect(result).toEqual(expect.objectContaining({ ok: false }));
-  });
-});
-
-describe('B06 storage and permission failures', () => {
-  it.fails('disabled sessionStorage does not reject the tracking call', async () => {
-    vi.stubGlobal('window', { innerWidth: 400 });
-    vi.stubGlobal('sessionStorage', { getItem: () => { throw new Error('SecurityError'); }, setItem: () => {} });
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true })));
-    await expect(trackEvent('search_performed', { query: 'x' })).resolves.not.toThrow();
-  });
-  it.fails('a location timeout is recorded separately from a denial', async () => {
-    let body;
-    vi.stubGlobal('window', { innerWidth: 400 });
-    vi.stubGlobal('sessionStorage', { getItem: () => 'sid', setItem: () => {} });
-    vi.stubGlobal('fetch', vi.fn((u, o) => { body = JSON.parse(o.body); return Promise.resolve({ ok: true }); }));
-    await track.locationDenied('timeout');
-    expect(JSON.stringify(body)).toContain('timeout');
   });
 });
 

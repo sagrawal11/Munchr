@@ -11,7 +11,7 @@ can never break the student experience.
 |---|---|---|
 | `id` | uuid | primary key, auto |
 | `event_type` | text | one of the events below |
-| `session_id` | text | anonymous per-session UUID (sessionStorage), not a user id |
+| `session_id` | text | anonymous per-tab UUID (sessionStorage; per page load when storage is blocked), not a user id |
 | `query` | text | search term / product name (event-dependent) |
 | `normalized_query` | text | normalized search term (search only) |
 | `product_id` | text | reserved (currently unused; products identified by name) |
@@ -36,7 +36,7 @@ RLS: anonymous **insert** (students), authenticated **select** (operators).
 | `building_filter_used` | Campus filter changed | `campus` | `track.campusFilter(campus)` |
 | `category_filter_used` | (reserved) category chip used | `query` (chip id), `campus` | `track.categoryFilter(chip, campus)` |
 | `location_permission_enabled` | Geolocation granted | — | `track.locationEnabled()` |
-| `location_permission_denied` | Geolocation denied | — | `track.locationDenied()` |
+| `location_permission_denied` | A location request produced no position | `query` = outcome: `denied` \| `timeout` \| `unavailable` \| `unsupported` \| `unknown` (closed set; the API replaces anything else with `unknown`). Rows before 2026-12-13 have no outcome and mean any failure | `track.locationDenied(outcome)` |
 
 ### Notes on disjoint search streams
 

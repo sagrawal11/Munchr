@@ -14,7 +14,7 @@ import { getMachineCampus } from '../lib/campus';
 import { initialCatalog, loadCatalog, catalogNotice } from '../lib/catalogClient';
 import { directionsUrl } from '../src/utils/directions';
 import { formatFreshness } from '../src/utils/freshness';
-import { track } from '../lib/analytics';
+import { track, locationOutcome } from '../lib/analytics';
 import '../src/styles/MainPage.css';
 
 const VendingMap = dynamic(() => import('../src/components/VendingMap'), { ssr: false });
@@ -75,26 +75,34 @@ export default function MainPage() {
   }, []);
 
   const getUserLocation = React.useCallback(() => {
-    if (!navigator.geolocation) { alert('Geolocation is not supported by your browser'); return; }
+    // Every failure leaves search and directions working; only the outcome label differs.
+    const fail = (outcome) => {
+      setLocationPermission(outcome === 'denied' ? 'denied' : 'prompt');
+      setIsLoadingLocation(false);
+      track.locationDenied(outcome);
+      alert({
+        denied: 'Location permission denied. Enable location services to see nearby vending machines.',
+        unsupported: 'Geolocation is not supported by your browser.',
+        unavailable: 'Location information is unavailable.',
+        timeout: 'The request to get your location timed out. Try again.',
+      }[outcome] || 'Could not get your location.');
+    };
+    if (!navigator.geolocation) { fail('unsupported'); return; }
     setIsLoadingLocation(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const loc = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-        setUserLocation(loc);
-        setLocationPermission('granted');
-        setIsLoadingLocation(false);
-        track.locationEnabled();
-      },
-      (error) => {
-        setLocationPermission('denied');
-        setIsLoadingLocation(false);
-        track.locationDenied();
-        if (error.code === 1) alert('Location permission denied. Enable location services to see nearby vending machines.');
-        else if (error.code === 2) alert('Location information is unavailable.');
-        else if (error.code === 3) alert('The request to get user location timed out.');
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-    );
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setUserLocation({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+          setLocationPermission('granted');
+          setIsLoadingLocation(false);
+          track.locationEnabled();
+        },
+        (error) => fail(locationOutcome(error)),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    } catch {
+      fail('unknown');
+    }
   }, []);
 
   useEffect(() => {

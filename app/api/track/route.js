@@ -1,6 +1,7 @@
 import { createServerClient } from '../../../lib/supabase';
 import { rateLimit, clientIp } from '../../../lib/rateLimit';
 import { defaultOrgId } from '../../../lib/org';
+import { LOCATION_OUTCOMES } from '../../../lib/analytics';
 
 // Per-IP cap on the anonymous tracking endpoint. Comfortable for a very active student
 // (a search fires 1–2 events) while blocking automated spam. Best-effort per-instance;
@@ -53,6 +54,9 @@ export async function POST(request) {
     if (!str(session_id, MAX.session_id)) {
       return Response.json({ error: 'Missing session_id' }, { status: 400 });
     }
+
+    // Location failures carry only a closed outcome, never free text.
+    if (event_type === 'location_permission_denied' && !LOCATION_OUTCOMES.includes(body.query)) body.query = 'unknown';
 
     const rc = Number(body.result_count);
     const result_count = Number.isInteger(rc) && rc >= 0 && rc <= 100000 ? rc : null;
