@@ -47,3 +47,23 @@ describe('deriveView', () => {
     expect(v.results.every(r => r.products.includes('KitKat'))).toBe(true);
   });
 });
+
+describe('stock-aware ranking (C04)', () => {
+  const now = Date.parse('2026-12-14T09:20:00Z');
+  const twoWithCelsius = vendingMachines.filter(m => m.products.includes('Celsius')).slice(0, 2);
+  const [first, second] = twoWithCelsius.map(m => ({ ...m, evidence: {} }));
+  first.evidence = { celsius: [{ kind: 'sold_out', source: 'student', observed_at: '2026-12-14T09:00:00Z' }] };
+
+  it('a reported stockout ranks below credible alternatives, with its label', () => {
+    const v = deriveView({ machines: [first, second], query: { term: 'Celsius' }, now });
+    expect(v.results.map(r => r.machine.id)).toEqual([second.id, first.id]);
+    expect(v.results[1].stock.Celsius.state).toBe('sold_out');
+    expect(v.results[0].stock.Celsius.state).toBe('previously_seen');
+  });
+
+  it('the stockout stops counting once it expires (re-derived with a later clock)', () => {
+    const later = deriveView({ machines: [first, second], query: { term: 'Celsius' }, now: now + 3 * 3600_000 });
+    expect(later.results.every(r => r.stock.Celsius.state === 'previously_seen')).toBe(true);
+  });
+});
+

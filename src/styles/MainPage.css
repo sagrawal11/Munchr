@@ -1191,3 +1191,12 @@ button:focus-visible, input:focus-visible {
   cursor: pointer;
   font-family: 'Quicksand', sans-serif;
 }
+
+/* Per-product stock evidence (lib/stockState.js). The words carry the meaning; color only reinforces it. */
+.found-products { list-style: none; padding: 0; margin: 0.4rem 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.found-products li { font-size: 0.9rem; line-height: 1.35; }
+.stock-label { display: inline-block; font-size: 0.8rem; padding: 1px 8px; border-radius: 10px; background: #f1f5f9; color: #334155; }
+.stock-available { background: #ecfdf5; color: #065f46; }
+.stock-sold_out { background: #fef2f2; color: #991b1b; }
+.stock-conflict { background: #fffbeb; color: #92400e; }
+

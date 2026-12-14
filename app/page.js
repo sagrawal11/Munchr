@@ -12,6 +12,7 @@ import { VendingMachineSearch, deriveView } from '../lib/search';
 import { normalizeText } from '../lib/matcher';
 import { getMachineCampus } from '../lib/campus';
 import { initialCatalog, loadCatalog, catalogNotice } from '../lib/catalogClient';
+import { stockLabel } from '../lib/stockState';
 import { directionsUrl } from '../src/utils/directions';
 import { formatFreshness } from '../src/utils/freshness';
 import { track, locationOutcome } from '../lib/analytics';
@@ -46,11 +47,20 @@ export default function MainPage() {
   const machines = catalog.machines;
 
   const searchEngine = React.useMemo(() => new VendingMachineSearch(machines), [machines]);
+  // Stock labels expire (a sold-out report lasts hours, not forever), so re-resolve them when the tab
+  // regains focus and once a minute, even if the catalog response was cached.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const id = setInterval(tick, 60_000);
+    window.addEventListener('focus', tick);
+    return () => { clearInterval(id); window.removeEventListener('focus', tick); };
+  }, []);
   // Map and list recompute together whenever the query, catalog, campus filter or location changes,
   // so a late location fix or catalog refresh can never bring back unfiltered results (B03).
   const view = React.useMemo(
-    () => deriveView({ machines, query, campusFilter, userLocation, engine: searchEngine }),
-    [machines, query, campusFilter, userLocation, searchEngine],
+    () => deriveView({ machines, query, campusFilter, userLocation, engine: searchEngine, now }),
+    [machines, query, campusFilter, userLocation, searchEngine, now],
   );
   const searchResults = view.results;
   const searchPerformed = view.searched;
@@ -335,12 +345,19 @@ export default function MainPage() {
                 <p><strong>Location:</strong> {result.machine.building}, {result.machine.floor}</p>
                 <p><strong>Notes:</strong> {result.machine.notes}</p>
                 {result.searchType === 'product' && (
-                  <div className="found-products">
-                    <p><strong>Found Products:</strong> {result.products.join(', ')}</p>
-                  </div>
+                  <ul className="found-products" aria-label="Matching products">
+                    {result.products.map(p => (
+                      <li key={p}>
+                        <strong>{p}</strong>{' '}
+                        <span className={`stock-label stock-${result.stock?.[p]?.state || 'unknown'}`}>
+                          {stockLabel(result.stock?.[p] || { state: 'unknown' }, now)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
                 <div className="machine-actions">
-                  <span className="freshness-label">{formatFreshness(result.machine.lastUpdated)}</span>
+                  {result.searchType !== 'product' && <span className="freshness-label">{formatFreshness(result.machine.lastUpdated)}</span>}
                   <button className="directions-btn" onClick={() => handleDirections(result.machine)}>
                     Get Directions
                   </button>
