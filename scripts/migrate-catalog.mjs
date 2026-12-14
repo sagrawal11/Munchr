@@ -5,7 +5,7 @@
 //   node scripts/migrate-catalog.mjs --dry-run   # validate derivation, no DB writes
 //   node scripts/migrate-catalog.mjs             # upsert into Supabase (uses service role)
 //
-// Reads SUPABASE creds from .env.local (no dependency on dotenv).
+// Reads SUPABASE creds from the shell environment, else .env.local (no dependency on dotenv).
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -30,9 +30,11 @@ function loadEnv() {
   } catch {
     /* fall through to process.env */
   }
+  // Variables set in the shell win over .env.local (same rule as Next.js), so pointing the seed at a local
+  // or disposable project can't silently write to the project named in .env.local.
   return {
-    url: env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL,
-    serviceKey: env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY,
+    url: process.env.NEXT_PUBLIC_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL,
+    serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_ROLE_KEY,
   };
 }
 
@@ -90,6 +92,7 @@ async function main() {
     console.error('Missing SUPABASE_URL / SERVICE_ROLE_KEY. Aborting.');
     process.exit(1);
   }
+  console.log(`target: ${new URL(url).host}`);
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
 
   // 1) machines
