@@ -1,4 +1,5 @@
 import './globals.css';
+import Link from 'next/link';
 import Footer from '../src/components/Footer';
 
 export const metadata = {
@@ -30,7 +31,7 @@ export default function RootLayout({ children }) {
           <div className="hero-section">
             <div className="container">
               <div className="hero-logo">
-                <a href="/">
+                <Link href="/">
                   <img
                     src="/munchrlogo.png"
                     alt="Munchr Logo"
@@ -39,7 +40,7 @@ export default function RootLayout({ children }) {
                     height="116"
                     fetchPriority="high"
                   />
-                </a>
+                </Link>
               </div>
               <p className="hero-description">Your Guide to Vending Machines on Campus</p>
             </div>
