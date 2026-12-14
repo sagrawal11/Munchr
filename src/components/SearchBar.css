@@ -24,7 +24,7 @@
 }
 
 .search-button {
-  background-color: #3b82f6;
+  background-color: #2563eb; /* 5.2:1 with white text */
   color: white;
   border: none;
   border-radius: 0 12px 12px 0;
@@ -35,7 +35,7 @@
 }
 
 .search-button:hover {
-  background-color: #2C68E7;
+  background-color: #1d4ed8;
 }
 
 /* Autocomplete Suggestions Styles */
@@ -121,7 +121,7 @@
 .suggestion-type {
   margin-left: 10px;
   font-size: 0.85em;
-  color: #64748b;
+  color: #475569;
   background: #e5e7eb;
   border-radius: 6px;
   padding: 2px 8px;

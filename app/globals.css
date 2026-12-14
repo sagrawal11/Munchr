@@ -59,7 +59,9 @@ body {
 }
 
 .hero-logo-image {
-  height: 80px;
+  height: auto;
+  max-height: 80px;
+  max-width: 100%; /* never wider than a 320px screen (U04 reflow) */
   width: auto;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
   transition: transform 0.2s ease;

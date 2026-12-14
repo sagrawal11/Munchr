@@ -181,8 +181,8 @@
 
 .main-page .search-container input:focus {
   outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1), 0 4px 20px rgba(0, 0, 0, 0.1);
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px #1d4ed8, 0 4px 20px rgba(0, 0, 0, 0.1); /* a ring you can see (U04) */
   transform: translateY(-1px);
 }
 
@@ -232,8 +232,8 @@
 
 .campus-select:focus {
   outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1), 0 4px 20px rgba(0, 0, 0, 0.1);
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px #1d4ed8, 0 4px 20px rgba(0, 0, 0, 0.1);
   transform: translateY(-1px);
 }
 
@@ -259,7 +259,7 @@
 }
 
 .clear-button {
-  background: #f87171;
+  background: #dc2626; /* 4.8:1 with white text */
   color: white;
   min-width: 100px;
   height: 3.5rem;
@@ -267,7 +267,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  border: 2px solid #f87171; /* Match background color for seamless connection */
+  border: 2px solid #dc2626; /* Match background color for seamless connection */
   margin-left: -2px; /* Slight overlap to ensure seamless connection */
 }
 
@@ -280,7 +280,7 @@
 }
 
 .clear-button:hover {
-  background: #ef4444;
+  background: #b91c1c;
   color: white;
   transform: translateY(-1px);
   box-shadow: 0 4px 15px rgba(248, 113, 113, 0.3);
@@ -427,6 +427,7 @@
 
 .product-header {
   display: flex;
+  flex-wrap: wrap; /* the sort control drops below at large text sizes (U04) */
   align-items: center;
   gap: 1rem;
   padding: 1rem;
@@ -504,6 +505,7 @@
 
 .results-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* cards shrink to the screen instead of pushing past it (U04) */
   gap: 1rem;
 }
 
@@ -989,8 +991,8 @@ html {
 }
 
 /* Focus styles for accessibility */
-button:focus-visible, input:focus-visible {
-  outline: 2px solid #3b82f6;
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible {
+  outline: 2px solid #1d4ed8;
   outline-offset: 2px;
 }
 
@@ -1222,8 +1224,8 @@ button:focus-visible, input:focus-visible {
 /* U01 card facts and sort */
 .card-where { margin: 0.25rem 0; font-size: 0.92rem; color: #1e293b; }
 .card-facts { margin: 0 0 0.35rem; font-size: 0.82rem; color: #475569; }
-.sort-control { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; font-size: 0.85rem; color: #334155; }
-.sort-control select { min-height: 44px; padding: 0 0.5rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-size: 0.9rem; }
+.sort-control { display: flex; flex-wrap: wrap; max-width: 100%; min-width: 0; align-items: center; gap: 0.4rem; margin-left: auto; font-size: 0.85rem; color: #334155; }
+.sort-control select { max-width: 100%; min-height: 44px; padding: 0 0.5rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-size: 0.9rem; }
 .vm-item-info .stock-label { margin-top: 0.2rem; }
 
 /* U02 filters (behind NEXT_PUBLIC_FILTERS) */
@@ -1235,3 +1237,15 @@ button:focus-visible, input:focus-visible {
 .filter-option input { width: 20px; height: 20px; flex-shrink: 0; }
 .filters-hidden { margin: 0.25rem 0 0; color: #475569; }
 .card-unverified { margin: 0 0 0.35rem; font-size: 0.8rem; color: #92400e; }
+
+/* Read by screen readers, not shown (U04). */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.report-prompt:focus-visible { outline: 3px solid #00539B; outline-offset: 2px; }
+
+/* U04 reflow: at 320px with 200% text, rem paddings double and squeeze the cards; keep the outer gutters fixed. */
+@media (max-width: 480px) {
+  .page-container, .container { padding-left: 8px; padding-right: 8px; }
+  .result-item { padding: 1rem; }
+}
+.result-item { overflow-wrap: anywhere; }
+

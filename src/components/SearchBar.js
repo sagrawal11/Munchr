@@ -114,6 +114,11 @@ function SearchBar({ onSearch, inputRef, clearTrigger, machines = [] }) {
           className="search-input"
           ref={inputRef}
           aria-label="Search for snacks, drinks, or buildings"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={showSuggestions && suggestions.length > 0}
+          aria-controls="search-suggestions"
+          aria-activedescendant={showSuggestions && selectedIndex >= 0 ? `suggestion-${selectedIndex}` : undefined}
           autoComplete="off"
         />
         <button type="submit" className="search-button" aria-label="Search">
@@ -123,10 +128,13 @@ function SearchBar({ onSearch, inputRef, clearTrigger, machines = [] }) {
 
       {showSuggestions && suggestions.length > 0 && (
         <div className="suggestions-container" ref={suggestionsRef}>
-          <ul className="suggestions-list">
+          <ul className="suggestions-list" id="search-suggestions" role="listbox" aria-label="Suggestions">
             {suggestions.map((suggestion, index) => (
               <li
                 key={suggestion.type + '-' + suggestion.id}
+                id={`suggestion-${index}`}
+                role="option"
+                aria-selected={index === selectedIndex}
                 className={`suggestion-item ${index === selectedIndex ? 'selected' : ''}`}
                 onClick={() => selectSuggestion(suggestion)}
                 onMouseEnter={() => setSelectedIndex(index)}
@@ -141,7 +149,7 @@ function SearchBar({ onSearch, inputRef, clearTrigger, machines = [] }) {
                   ) : (
                     <img
                       src={getBuildingImage(suggestion.value)}
-                      alt={suggestion.value}
+                      alt=""
                       className="suggestion-image"
                       style={{ width: 32, height: 32, borderRadius: 6, objectFit: 'cover', background: '#e5e7eb' }}
                     />

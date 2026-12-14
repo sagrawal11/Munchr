@@ -4,7 +4,7 @@
 // outcome, then which one). Machine-level problems ask one optional follow-up. Everything is stored through
 // /api/submit; the student sees the recorded time and Undo only once there's a receipt. No login, email,
 // location or photo, and it can always be dismissed.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { submit, newId, track } from '../../lib/analytics';
 import { REPORT_OUTCOMES, DETAIL_LABELS, submitErrorMessage } from '../../lib/submissions';
 
@@ -34,6 +34,14 @@ export default function ReportPrompt({ machine, products = [], title, searchId =
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const attempt = useRef(null); // { key, id }: a retry of the same choice reuses its submission id
+  // The button just pressed disappears at each step, so keep keyboard and screen-reader focus on the prompt
+  // (U04). Not on first render: the prompt never steals focus while a student is reading results.
+  const root = useRef(null);
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) root.current?.focus({ preventScroll: true });
+    started.current = true;
+  }, [step, more]);
 
   const send = async (outcome, product, detail = null) => {
     const key = `${outcome}|${product}|${detail}`;
@@ -80,7 +88,7 @@ export default function ReportPrompt({ machine, products = [], title, searchId =
     const alt = ['sold_out', 'cant_get_in', 'broken', 'payment'].includes(choice.outcome) ? alternative?.(machine, choice.product) : null;
     const undoable = Date.now() < Date.parse(result.undo_until);
     return (
-      <div className="report-prompt" role="status">
+      <div className="report-prompt" role="status" ref={root} tabIndex={-1}>
         <p className="report-done">
           {choice.outcome === 'not_carried'
             ? `Thanks. We'll ask the operator to check; ${what} stays listed until then.`
@@ -95,10 +103,10 @@ export default function ReportPrompt({ machine, products = [], title, searchId =
       </div>
     );
   }
-  if (step === 'undone') return <div className="report-prompt" role="status"><p className="report-done">Undone. Nothing was counted.</p></div>;
+  if (step === 'undone') return <div className="report-prompt" role="status" ref={root} tabIndex={-1}><p className="report-done">Undone. Nothing was counted.</p></div>;
 
   return (
-    <div className="report-prompt">
+    <div className="report-prompt" ref={root} tabIndex={-1}>
       {step === 'error' && <p className="report-error" role="alert">{error}</p>}
       {(step === 'ask' || step === 'error') && (
         <>

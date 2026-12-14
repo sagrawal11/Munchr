@@ -26,7 +26,7 @@ const ProductImage = ({ productName, size = 'medium', className = '', showFallba
   return (
     <img
       src={src}
-      alt={productName}
+      alt="" // decorative: the product's name is always written next to it
       width={px}
       height={px}
       loading="lazy"

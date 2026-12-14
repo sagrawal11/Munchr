@@ -471,7 +471,7 @@ export default function MainPage() {
                 <div className="search-container">
                   <SearchBar onSearch={handleSearch} inputRef={searchInputRef} clearTrigger={clearTrigger} machines={machines} />
                   <div className="campus-filter">
-                    <select value={campusFilter} onChange={e => handleCampusFilterChange(e.target.value)} className="campus-select">
+                    <select value={campusFilter} onChange={e => handleCampusFilterChange(e.target.value)} className="campus-select" aria-label="Campus">
                       <option value="both">Both Campuses</option>
                       <option value="west">West Campus</option>
                       <option value="east">East Campus</option>
@@ -518,6 +518,10 @@ export default function MainPage() {
                   )}
                 </div>
 
+                {/* Announced to screen readers whenever the result list changes (U04). */}
+                <p className="sr-only" role="status">
+                  {searchPerformed ? `${searchResults.length || 'No'} result${searchResults.length === 1 ? '' : 's'} for ${query.term}${view.hiddenByFilters ? `, ${view.hiddenByFilters} hidden by filters` : ''}` : ''}
+                </p>
                 {searchPerformed && (
                   <div className="search-results">
                     <div className="search-results-header">
