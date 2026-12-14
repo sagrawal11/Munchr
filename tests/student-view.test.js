@@ -112,3 +112,30 @@ describe('result sorts (U01)', () => {
   });
 });
 
+describe('access and payment filters (U02)', () => {
+  const now = Date.parse('2026-12-14T14:00:00Z');
+  const three = vendingMachines.filter(m => m.products.includes('Celsius')).slice(0, 3).map(m => ({ ...m, evidence: {}, paymentAccepted: [], paymentNotAccepted: [] }));
+  three[0].paymentAccepted = ['food_points'];
+  three[1].paymentNotAccepted = ['food_points'];
+  const run = (opts) => deriveView({ machines: three, query: { term: 'Celsius' }, now, ...opts });
+  const ids = (v) => v.results.map(r => r.machine.id);
+
+  it('drops machines that fail, and keeps unknowns only when asked, marked as not verified', () => {
+    expect(ids(run({ filters: { ids: ['food_points'], includeUnknown: false } }))).toEqual([three[0].id]);
+    const v = run({ filters: { ids: ['food_points'], includeUnknown: true } });
+    expect(ids(v)).toEqual([three[0].id, three[2].id]);
+    expect(v.results.map(r => r.unverified)).toEqual([[], ['Food Points']]);
+    expect(v.visibleMachines.map(m => m.id)).toEqual(ids(v)); // the map shows what the list shows
+    expect(v.hiddenByFilters).toBe(1);
+  });
+
+  it('filters the map before any search too', () => {
+    const v = deriveView({ machines: three, query: null, now, filters: { ids: ['food_points'], includeUnknown: false } });
+    expect(v.visibleMachines.map(m => m.id)).toEqual([three[0].id]);
+  });
+
+  it('changes nothing with no filters on', () => {
+    expect(ids(run({}))).toEqual(ids(run({ filters: { ids: [], includeUnknown: false } })));
+  });
+});
+

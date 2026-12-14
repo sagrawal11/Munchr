@@ -14,7 +14,10 @@ import { normalizeText, productId } from '../lib/matcher';
 import { getMachineCampus } from '../lib/campus';
 import { initialCatalog, loadCatalog, catalogNotice } from '../lib/catalogClient';
 import { stockLabel, itemStock } from '../lib/stockState';
-import { whereLine, accessLine, paymentLine, distanceLabel } from '../lib/machineFacts';
+import { whereLine, distanceLabel, factsLine, FILTERS } from '../lib/machineFacts';
+
+// U02 filters stay hidden until the hours/entry/payment data behind them has been field-verified (R2).
+const FILTERS_ON = process.env.NEXT_PUBLIC_FILTERS === '1';
 import { directionsUrl } from '../src/utils/directions';
 import { formatFreshness } from '../src/utils/freshness';
 import { track, locationOutcome, trackAppOpenedOnce, distanceBand, newId } from '../lib/analytics';
@@ -34,6 +37,8 @@ export default function MainPage() {
   const [isLoadingLocation, setIsLoadingLocation] = useState(false);
   const [campusFilter, setCampusFilter] = useState('both');
   const [sort, setSort] = useState('best'); // best | nearest | recent (U01)
+  const [filters, setFilters] = useState({ ids: [], includeUnknown: true }); // U02
+  const toggleFilter = (id) => setFilters(f => ({ ...f, ids: f.ids.includes(id) ? f.ids.filter(x => x !== id) : [...f.ids, id] }));
   const [clearTrigger, setClearTrigger] = useState(0);
   const searchInputRef = useRef(null);
   const [inlineMachineProducts, setInlineMachineProducts] = useState(null);
@@ -63,17 +68,17 @@ export default function MainPage() {
   // Map and list recompute together whenever the query, catalog, campus filter or location changes,
   // so a late location fix or catalog refresh can never bring back unfiltered results (B03).
   const view = React.useMemo(
-    () => deriveView({ machines, query, campusFilter, userLocation, engine: searchEngine, now, sort }),
-    [machines, query, campusFilter, userLocation, searchEngine, now, sort],
+    () => deriveView({ machines, query, campusFilter, userLocation, engine: searchEngine, now, sort, filters: FILTERS_ON ? filters : null }),
+    [machines, query, campusFilter, userLocation, searchEngine, now, sort, filters],
   );
   // Within one search, cards keep their places while labels update, so a report (or a label expiring) never
   // moves a card from under the student's thumb. The next search, campus or location ranks with the new evidence.
   const placement = useRef({ key: null, ids: [] });
   const searchResults = React.useMemo(() => {
-    const key = `${query?.searchId}|${campusFilter}|${sort}|${userLocation ? `${userLocation.latitude},${userLocation.longitude}` : ''}`;
+    const key = `${query?.searchId}|${campusFilter}|${sort}|${filters.ids.join()},${filters.includeUnknown}|${userLocation ? `${userLocation.latitude},${userLocation.longitude}` : ''}`;
     if (placement.current.key !== key) placement.current = { key, ids: view.results.map(r => r.machine.id) };
     return keepPlaces(view.results, placement.current.ids);
-  }, [view, query, campusFilter, userLocation, sort]);
+  }, [view, query, campusFilter, userLocation, sort, filters]);
   const searchPerformed = view.searched;
   const searchTerm = query?.term || '';
   const searchIntent = view.intent;
@@ -254,8 +259,6 @@ export default function MainPage() {
   }, []);
   const tripMachine = trip && machines.find(m => m.id === trip.machineId);
 
-  // Where, access and payment, as verified (U01). Unknown is said, never guessed.
-  const factsLine = (machine) => [accessLine(machine), paymentLine(machine)].filter(Boolean).join(' · ') || 'Access and payment not verified yet';
   const productStock = (machine, product) => {
     const s = itemStock(machine, product, now);
     return { state: s.state, text: stockLabel(s, now) };
@@ -270,7 +273,7 @@ export default function MainPage() {
   const renderMachineActions = (machine) => (
     <>
       <p className="card-where">{whereLine(machine)}</p>
-      <p className="card-facts">{factsLine(machine)}</p>
+      <p className="card-facts">{factsLine(machine, now)}</p>
       <div className="machine-actions">
         <button className="directions-btn" onClick={() => handleDirections(machine)}>
           Get Directions
@@ -338,7 +341,10 @@ export default function MainPage() {
         <div className="no-results">
           {searchIntent?.type === 'ambiguous'
             ? <p>Which one do you mean?</p>
-            : <p>No results found{options.length ? '.' : '. Try a different search term.'}</p>}
+            : view.hiddenByFilters > 0
+              ? <p>{view.hiddenByFilters} match{view.hiddenByFilters === 1 ? '' : 'es'} hidden by your filters.{' '}
+                  <button type="button" className="clarify-option" onClick={() => setFilters({ ids: [], includeUnknown: true })}>Clear filters</button></p>
+              : <p>No results found{options.length ? '.' : '. Try a different search term.'}</p>}
           {options.length > 0 && (
             <div className="clarify-options" role="group" aria-label={searchIntent?.type === 'ambiguous' ? 'Choose a variety' : 'Did you mean'}>
               {searchIntent?.type !== 'ambiguous' && <span>Did you mean </span>}
@@ -414,7 +420,8 @@ export default function MainPage() {
                   </div>
                 </div>
                 <p className="card-where">{whereLine(result.machine)}</p>
-                <p className="card-facts">{factsLine(result.machine)}</p>
+                <p className="card-facts">{factsLine(result.machine, now)}</p>
+                {result.unverified?.length > 0 && <p className="card-unverified">Not verified: {result.unverified.join(', ')}</p>}
                 {result.searchType === 'product' && (
                   <ul className="found-products" aria-label="Matching products">
                     {result.products.map(p => (
@@ -472,6 +479,24 @@ export default function MainPage() {
                   </div>
                   <button className="clear-button" onClick={clearSearch}>Reset</button>
                 </div>
+                {FILTERS_ON && (
+                  <details className="filters">
+                    <summary>Filters{filters.ids.length ? ` (${filters.ids.length} on)` : ''}</summary>
+                    <fieldset>
+                      <legend>Only show machines where</legend>
+                      {FILTERS.map(f => (
+                        <label key={f.id} className="filter-option">
+                          <input type="checkbox" checked={filters.ids.includes(f.id)} onChange={() => toggleFilter(f.id)} /> {f.label}
+                        </label>
+                      ))}
+                    </fieldset>
+                    <label className="filter-option">
+                      <input type="checkbox" checked={filters.includeUnknown} onChange={e => setFilters(f => ({ ...f, includeUnknown: e.target.checked }))} />
+                      {' '}Include machines not verified yet (marked on the card)
+                    </label>
+                    {view.hiddenByFilters > 0 && <p className="filters-hidden" role="status">{view.hiddenByFilters} hidden by filters</p>}
+                  </details>
+                )}
 
                 <div className="location-section">
                   <button

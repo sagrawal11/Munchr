@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '../../../lib/supabase';
 import { resolveOperatorOrg, orgBlockMessage, logAudit } from '../../../lib/org';
 import { buildAuditWrites, EQUIPMENT_TYPES, PAYMENT_METHODS, ACCESS } from '../../../lib/fieldAudit';
+import { parseHours, formatHours } from '../../../lib/hours';
 import '../operator.css';
 import './audit.css';
 
@@ -39,11 +40,11 @@ export default function FieldAudit() {
   const load = useCallback(async () => {
     let query = supabase
       .from('machines')
-      .select('id,name,building,floor,notes,asset_label,equipment_type,access,service_contact,payment_accepted,payment_not_accepted,verified_at, machine_inventory(product_id, available, status, products(id,name))')
+      .select('id,name,building,floor,notes,asset_label,equipment_type,access,service_contact,payment_accepted,payment_not_accepted,hours,verified_at, machine_inventory(product_id, available, status, products(id,name))')
       .order('building');
     if (org.status === 'ok') query = query.eq('org_id', org.orgId);
     const [m, p] = await Promise.all([query, supabase.from('products').select('id,name').order('name')]);
-    if (m.error || p.error) { setMsg({ type: 'error', text: 'Could not load machines. Has the field-audit migration been applied?' }); return; }
+    if (m.error || p.error) { setMsg({ type: 'error', text: 'Could not load machines. Have the field-audit and machine-hours migrations been applied?' }); return; }
     setMachines(m.data || []);
     setProducts(p.data || []);
   }, [org]);
@@ -112,6 +113,7 @@ function Checklist({ machine, products, onSaved, onError }) {
   const [facts, setFacts] = useState({
     assetLabel: machine.asset_label || '', floor: machine.floor || '', landmark: machine.notes || '',
     equipmentType: machine.equipment_type || '', access: machine.access || '', serviceContact: machine.service_contact || '',
+    hours: formatHours(machine.hours),
     payment: Object.fromEntries(PAYMENT_METHODS.map(m => [m.id, tri(m.id)])),
   });
   const listed = (machine.machine_inventory || [])
@@ -135,12 +137,16 @@ function Checklist({ machine, products, onSaved, onError }) {
   };
 
   const save = async () => {
+    let writes;
+    try {
+      writes = buildAuditWrites({
+        machineId: machine.id,
+        facts,
+        checks: Object.entries(checks).map(([productId, c]) => ({ productId: Number(productId), ...c })),
+      });
+    } catch (e) { onError(`${e.message}. Nothing was saved.`); return; }
+    const { machine: update, observations } = writes;
     setSaving(true);
-    const { machine: update, observations } = buildAuditWrites({
-      machineId: machine.id,
-      facts,
-      checks: Object.entries(checks).map(([productId, c]) => ({ productId: Number(productId), ...c })),
-    });
     const u = await supabase.from('machines').update(update).eq('id', machine.id).select('id');
     if (u.error || !u.data?.length) { setSaving(false); onError('Could not save this cabinet. Nothing was recorded; try again.'); return; }
     if (observations.length) {
@@ -172,6 +178,13 @@ function Checklist({ machine, products, onSaved, onError }) {
           {ACCESS.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
         </select>
       </label>
+      <label className="audit-field">
+        <span>Hours, campus time (blank = not checked)</span>
+        <input {...field('hours')} maxLength={300} placeholder="Mon-Fri 07:00-23:00; Sat 10:00-18:00; 2026-12-24 closed  or  24/7" />
+      </label>
+      {facts.hours.trim() && !parseHours(facts.hours).ok && (
+        <p className="audit-hint" role="alert">Can&apos;t read the hours yet: {parseHours(facts.hours).error}. Days not listed count as closed.</p>
+      )}
       <label className="audit-field"><span>Service contact shown on the machine</span><input {...field('serviceContact')} maxLength={120} placeholder="Operator name, phone or URL" /></label>
 
       <fieldset className="audit-payments">

@@ -7,7 +7,7 @@ import 'leaflet/dist/leaflet.css';
 import { calculateDistance } from '../utils/distance';
 import { groupProductsByCategory } from '../data/productCategories';
 import { formatFreshness } from '../utils/freshness';
-import { whereLine, accessLine, paymentLine, distanceLabel } from '../../lib/machineFacts';
+import { whereLine, distanceLabel, factsLine } from '../../lib/machineFacts';
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -98,7 +98,7 @@ export default function VendingMap({ visibleMachines, inlineMachine, userLocatio
               {userLocation && (
                 <p>{distanceLabel(calculateDistance(userLocation.latitude, userLocation.longitude, machine.location[0], machine.location[1]))}</p>
               )}
-              <p className="popup-facts">{[accessLine(machine), paymentLine(machine)].filter(Boolean).join(' · ') || 'Access and payment not verified yet'}</p>
+              <p className="popup-facts">{factsLine(machine, Date.now())}</p>
               {stockLines(machine).length
                 ? stockLines(machine).map(line => <p key={line} className="popup-freshness">{line}</p>)
                 : <p className="popup-freshness">{formatFreshness(machine.lastUpdated)}</p>}

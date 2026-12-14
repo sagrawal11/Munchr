@@ -61,6 +61,7 @@ already allowed to touch. Follow the pattern in `20261213000400_explicit_api_gra
 | `20261213000400_explicit_api_grants` | least-privilege Data API grants (Supabase no longer auto-grants new tables) |
 | `20261213000500_event_contract_v2` | event id, schema version, search link, rank, distance band, campaign fields and the test flag on `analytics_events` |
 | `20261213000600_submissions` | student receipts: submission id and session on `observations`, a `withdrawn` state for undo, and the `product_requests` table |
+| `20261213000700_machine_hours` | `machines.hours` (weekly hours and dated exceptions, entered in the field check; null = not verified) |
 
 **Assortment vs. evidence.** `machine_inventory` says what a machine usually carries (`status`:
 planned, previously_seen, confirmed, retired). `available = false` is an operator's listing toggle:
@@ -122,7 +123,13 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>      # client + public reads
 SUPABASE_SERVICE_ROLE_KEY=<service role key>  # server-only (API routes, seed script)
 MUNCHR_ORG_ID=<org id>                        # optional until tenant cutover; scopes the public catalog + analytics
 NEXT_PUBLIC_FALLBACK_CATALOG=duke             # 'duke' (default) or 'none': whether the bundled Duke survey may be shown
+NEXT_PUBLIC_FILTERS=                          # '1' shows the hours / entry / payment filters; leave unset until field checks cover them
 ```
+
+**Hours in the field check** are typed as campus (America/New_York) time, segments separated by `;`:
+`Mon-Fri 07:00-23:00; Sat 10:00-18:00; Sun closed; 2026-12-24 closed`, or `24/7`. Days not listed count as
+closed, a range may run past midnight (`Sat 22:00-02:00`), and a dated line overrides that day. The form
+refuses anything it can't read; leaving it blank keeps whatever was recorded before.
 
 To run the app without touching any hosted project, point it at an unreachable URL (the student app
 falls back to the dated survey and tracking calls fail harmlessly):

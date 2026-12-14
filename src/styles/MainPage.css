@@ -1225,3 +1225,13 @@ button:focus-visible, input:focus-visible {
 .sort-control { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; font-size: 0.85rem; color: #334155; }
 .sort-control select { min-height: 44px; padding: 0 0.5rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-size: 0.9rem; }
 .vm-item-info .stock-label { margin-top: 0.2rem; }
+
+/* U02 filters (behind NEXT_PUBLIC_FILTERS) */
+.filters { margin: 0.5rem 0; font-size: 0.9rem; color: #1e293b; }
+.filters summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.filters fieldset { border: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.filters legend { padding: 0; margin-bottom: 0.25rem; color: #475569; }
+.filter-option { display: flex; align-items: center; gap: 0.4rem; min-height: 44px; }
+.filter-option input { width: 20px; height: 20px; flex-shrink: 0; }
+.filters-hidden { margin: 0.25rem 0 0; color: #475569; }
+.card-unverified { margin: 0 0 0.35rem; font-size: 0.8rem; color: #92400e; }
