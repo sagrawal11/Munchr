@@ -40,6 +40,10 @@ Forward-only migrations in `supabase/migrations/`, applied in filename order. Ne
 been applied; add a new file. `npm run test:db` checks every migration on a disposable local Postgres
 (legacy upgrade and clean install) before it goes anywhere near a hosted project.
 
+**Every new table needs explicit grants in its own migration.** Supabase no longer exposes new `public`
+tables to `anon`/`authenticated`/`service_role` automatically, and RLS only filters rows a role is
+already allowed to touch. Follow the pattern in `20261213000400_explicit_api_grants.sql`.
+
 | Migration | What it adds |
 |---|---|
 | `20260609000109_initial_schema` | `analytics_events` (see [docs/analytics-events.md](docs/analytics-events.md)) |
@@ -50,6 +54,9 @@ been applied; add a new file. `npm run test:db` checks every migration on a disp
 | `20260618000100_audit_log` | `audit_log` + `log_audit()` |
 | `20261213000000_inventory_evidence` | assortment fields on `machine_inventory`; `observations` (evidence history); `public_item_evidence` view; backfill of manual entries as sightings with unknown time |
 | `20261213000100_scope_hardening` | drops the legacy anonymous analytics insert; machine-ownership triggers on inventory and sales |
+| `20261213000200_search_intent` | intent type/source/ids and matcher version on `analytics_events` |
+| `20261213000300_field_audit` | verified machine facts: asset label, equipment type, access, service contact, payment accepted / not accepted, `verified_at` |
+| `20261213000400_explicit_api_grants` | least-privilege Data API grants (Supabase no longer auto-grants new tables) |
 
 **Assortment vs. evidence.** `machine_inventory` says what a machine usually carries (`status`:
 planned, previously_seen, confirmed, retired). `available = false` is an operator's listing toggle:
@@ -128,8 +135,14 @@ falls back to the dated survey and tracking calls fail harmlessly):
   report math, analytics payloads and org resolution. `tests/baseline-defects.test.js` holds `it.fails`
   reproductions of spec defects not fixed yet; each is promoted to a real test when its fix lands.
 - `npm run test:db`: applies the migrations to a throwaway Postgres and runs the SQL assertions in
-  `tests/db/` as anon, a signed-in non-member, and operators in two orgs. It only ever uses its own
-  Unix socket; it cannot reach a hosted database.
+  `tests/db/` as anon, a signed-in non-member, and operators in two orgs: once as an upgrade of an
+  older project (old auto-grant defaults, legacy data) and once as a clean install under today's
+  Supabase defaults. It only ever uses its own Unix socket; it cannot reach a hosted database.
+- Full local stack (optional, for browser checks of the operator console): in a scratch folder run
+  `supabase init`, copy `supabase/migrations/` in, `supabase start`, then start the app with that
+  stack's URL and keys in the shell (shell variables win over `.env.local`). Seed it with
+  `NEXT_PUBLIC_SUPABASE_URL=<local url> SUPABASE_SERVICE_ROLE_KEY=<local key> node scripts/migrate-catalog.mjs`;
+  the script prints its target host before writing. `supabase stop --no-backup` when done.
 
 Progress against the build spec, with evidence per work ID, is in [docs/munchr-progress.md](docs/munchr-progress.md).
 
