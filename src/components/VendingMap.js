@@ -7,6 +7,7 @@ import 'leaflet/dist/leaflet.css';
 import { calculateDistance } from '../utils/distance';
 import { groupProductsByCategory } from '../data/productCategories';
 import { formatFreshness } from '../utils/freshness';
+import { whereLine, accessLine, paymentLine, distanceLabel } from '../../lib/machineFacts';
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -51,10 +52,6 @@ function UserLocationMarker({ position }) {
   );
 }
 
-const formatDistance = (distance) => {
-  if (distance < 0.1) return `${Math.round(distance * 5280)} ft`;
-  return `${distance.toFixed(1)} mi`;
-};
 
 function CategorySummary({ products }) {
   const grouped = groupProductsByCategory(products);
@@ -70,7 +67,8 @@ function CategorySummary({ products }) {
   );
 }
 
-export default function VendingMap({ visibleMachines, inlineMachine, userLocation, onMachineClick, onDirections }) {
+// stockLines(machine): the same per-product stock labels the result cards show for the current search ([] = none).
+export default function VendingMap({ visibleMachines, inlineMachine, userLocation, onMachineClick, onDirections, stockLines = () => [] }) {
   const dukeCenter = [36.0014, -78.9382];
   const markers = inlineMachine ? [inlineMachine] : visibleMachines;
 
@@ -96,18 +94,14 @@ export default function VendingMap({ visibleMachines, inlineMachine, userLocatio
               style={{ cursor: 'pointer' }}
             >
               <h3>{machine.name}</h3>
-              {machine.creditCardOnly && (
-                <p className="credit-card-only-badge">Credit card only</p>
-              )}
-              <p><strong>Building:</strong> {machine.building}</p>
-              <p><strong>Floor:</strong> {machine.floor}</p>
-              <p><strong>Notes:</strong> {machine.notes}</p>
+              <p>{whereLine(machine)}</p>
               {userLocation && (
-                <p><strong>Distance:</strong> {formatDistance(
-                  calculateDistance(userLocation.latitude, userLocation.longitude, machine.location[0], machine.location[1])
-                )}</p>
+                <p>{distanceLabel(calculateDistance(userLocation.latitude, userLocation.longitude, machine.location[0], machine.location[1]))}</p>
               )}
-              <p className="popup-freshness">{formatFreshness(machine.lastUpdated)}</p>
+              <p className="popup-facts">{[accessLine(machine), paymentLine(machine)].filter(Boolean).join(' · ') || 'Access and payment not verified yet'}</p>
+              {stockLines(machine).length
+                ? stockLines(machine).map(line => <p key={line} className="popup-freshness">{line}</p>)
+                : <p className="popup-freshness">{formatFreshness(machine.lastUpdated)}</p>}
               <div className="popup-products">
                 <p><strong>Available Categories:</strong></p>
                 <CategorySummary products={machine.products} />

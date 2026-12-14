@@ -1218,3 +1218,10 @@ button:focus-visible, input:focus-visible {
 .report-alt { margin-top: 0.4rem; min-height: 44px; padding: 0 0.9rem; border-radius: 10px; border: none; background: #00539B; color: #fff; font-weight: 600; cursor: pointer; }
 .trip-prompt { margin: 0 0 1rem; padding: 0.75rem 1rem; border-radius: 12px; background: #eff6ff; border: 1px solid #bfdbfe; }
 .trip-prompt .report-prompt { margin: 0; padding: 0; border: none; }
+
+/* U01 card facts and sort */
+.card-where { margin: 0.25rem 0; font-size: 0.92rem; color: #1e293b; }
+.card-facts { margin: 0 0 0.35rem; font-size: 0.82rem; color: #475569; }
+.sort-control { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; font-size: 0.85rem; color: #334155; }
+.sort-control select { min-height: 44px; padding: 0 0.5rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-size: 0.9rem; }
+.vm-item-info .stock-label { margin-top: 0.2rem; }

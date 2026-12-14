@@ -86,3 +86,29 @@ describe('keepPlaces (C01: a report never moves the card under the thumb)', () =
   });
 });
 
+describe('result sorts (U01)', () => {
+  const now = Date.parse('2026-12-14T09:20:00Z');
+  const near = { latitude: 36.0003, longitude: -78.9393 };
+  const four = vendingMachines.filter(m => m.products.includes('Celsius')).slice(0, 4).map(m => ({ ...m, evidence: {} }));
+  const seen = (iso) => ({ celsius: [{ kind: 'sighting', source: 'student', observed_at: iso }] });
+  four[1].evidence = { celsius: [{ kind: 'sold_out', source: 'student', observed_at: '2026-12-14T09:10:00Z' }] };
+  four[2].evidence = seen('2026-12-14T09:15:00Z');
+  four[3].evidence = seen('2026-12-14T08:00:00Z');
+  const ids = (v) => v.results.map(r => r.machine.id);
+
+  it('nearest: pure straight-line distance, a stockout included where it is', () => {
+    const v = deriveView({ machines: four, query: { term: 'Celsius' }, userLocation: near, now, sort: 'nearest' });
+    const d = v.results.map(r => r.distance);
+    expect(d).toEqual([...d].sort((a, b) => a - b));
+  });
+
+  it('recently checked: newest evidence first, never-checked last', () => {
+    const v = deriveView({ machines: four, query: { term: 'Celsius' }, now, sort: 'recent' });
+    expect(ids(v)).toEqual([four[2].id, four[1].id, four[3].id, four[0].id]);
+  });
+
+  it('best match (default) keeps credible options ahead of a reported stockout', () => {
+    expect(ids(deriveView({ machines: four, query: { term: 'Celsius' }, now })).at(-1)).toBe(four[1].id);
+  });
+});
+

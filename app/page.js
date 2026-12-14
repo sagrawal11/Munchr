@@ -13,7 +13,8 @@ import { VendingMachineSearch, deriveView, keepPlaces } from '../lib/search';
 import { normalizeText, productId } from '../lib/matcher';
 import { getMachineCampus } from '../lib/campus';
 import { initialCatalog, loadCatalog, catalogNotice } from '../lib/catalogClient';
-import { stockLabel } from '../lib/stockState';
+import { stockLabel, itemStock } from '../lib/stockState';
+import { whereLine, accessLine, paymentLine, distanceLabel } from '../lib/machineFacts';
 import { directionsUrl } from '../src/utils/directions';
 import { formatFreshness } from '../src/utils/freshness';
 import { track, locationOutcome, trackAppOpenedOnce, distanceBand, newId } from '../lib/analytics';
@@ -21,10 +22,6 @@ import '../src/styles/MainPage.css';
 
 const VendingMap = dynamic(() => import('../src/components/VendingMap'), { ssr: false });
 
-const formatDistance = (distance) => {
-  if (distance < 0.1) return `${Math.round(distance * 5280)} ft`;
-  return `${distance.toFixed(1)} mi`;
-};
 
 // ============== MAIN COMPONENT ==============
 
@@ -36,6 +33,7 @@ export default function MainPage() {
   const [locationPermission, setLocationPermission] = useState('prompt');
   const [isLoadingLocation, setIsLoadingLocation] = useState(false);
   const [campusFilter, setCampusFilter] = useState('both');
+  const [sort, setSort] = useState('best'); // best | nearest | recent (U01)
   const [clearTrigger, setClearTrigger] = useState(0);
   const searchInputRef = useRef(null);
   const [inlineMachineProducts, setInlineMachineProducts] = useState(null);
@@ -65,17 +63,17 @@ export default function MainPage() {
   // Map and list recompute together whenever the query, catalog, campus filter or location changes,
   // so a late location fix or catalog refresh can never bring back unfiltered results (B03).
   const view = React.useMemo(
-    () => deriveView({ machines, query, campusFilter, userLocation, engine: searchEngine, now }),
-    [machines, query, campusFilter, userLocation, searchEngine, now],
+    () => deriveView({ machines, query, campusFilter, userLocation, engine: searchEngine, now, sort }),
+    [machines, query, campusFilter, userLocation, searchEngine, now, sort],
   );
   // Within one search, cards keep their places while labels update, so a report (or a label expiring) never
   // moves a card from under the student's thumb. The next search, campus or location ranks with the new evidence.
   const placement = useRef({ key: null, ids: [] });
   const searchResults = React.useMemo(() => {
-    const key = `${query?.searchId}|${campusFilter}|${userLocation ? `${userLocation.latitude},${userLocation.longitude}` : ''}`;
+    const key = `${query?.searchId}|${campusFilter}|${sort}|${userLocation ? `${userLocation.latitude},${userLocation.longitude}` : ''}`;
     if (placement.current.key !== key) placement.current = { key, ids: view.results.map(r => r.machine.id) };
     return keepPlaces(view.results, placement.current.ids);
-  }, [view, query, campusFilter, userLocation]);
+  }, [view, query, campusFilter, userLocation, sort]);
   const searchPerformed = view.searched;
   const searchTerm = query?.term || '';
   const searchIntent = view.intent;
@@ -256,14 +254,29 @@ export default function MainPage() {
   }, []);
   const tripMachine = trip && machines.find(m => m.id === trip.machineId);
 
-  // Freshness label + Get Directions row, shown on a machine's detail view.
+  // Where, access and payment, as verified (U01). Unknown is said, never guessed.
+  const factsLine = (machine) => [accessLine(machine), paymentLine(machine)].filter(Boolean).join(' · ') || 'Access and payment not verified yet';
+  const productStock = (machine, product) => {
+    const s = itemStock(machine, product, now);
+    return { state: s.state, text: stockLabel(s, now) };
+  };
+  // The same labels for the map popups: the products this machine matched in the current search.
+  const stockLines = (machine) => {
+    const r = searchResults.find(x => x.machine.id === machine.id && x.searchType === 'product');
+    return r ? r.products.map(p => `${p}: ${stockLabel(r.stock?.[p] || { state: 'unknown' }, now)}`) : [];
+  };
+
+  // Where it is + Get Directions, shown on a machine's detail view.
   const renderMachineActions = (machine) => (
-    <div className="machine-actions">
-      <span className="freshness-label">{formatFreshness(machine.lastUpdated)}</span>
-      <button className="directions-btn" onClick={() => handleDirections(machine)}>
-        Get Directions
-      </button>
-    </div>
+    <>
+      <p className="card-where">{whereLine(machine)}</p>
+      <p className="card-facts">{factsLine(machine)}</p>
+      <div className="machine-actions">
+        <button className="directions-btn" onClick={() => handleDirections(machine)}>
+          Get Directions
+        </button>
+      </div>
+    </>
   );
 
   const renderGroupedProductList = (machine) => {
@@ -286,7 +299,7 @@ export default function MainPage() {
               {isExpanded && (
                 <div className="category-products">
                   {products.map((product, idx) => (
-                    <VendingMachineItemCard key={product + idx} product={product} machine={machine} />
+                    <VendingMachineItemCard key={product + idx} product={product} machine={machine} stock={productStock(machine, product)} />
                   ))}
                 </div>
               )}
@@ -307,9 +320,6 @@ export default function MainPage() {
               <span className="inline-back-chevron">&#8249;</span>
             </button>
             <span className="inline-machine-name">{inlineMachineProducts.machine.name}</span>
-            {inlineMachineProducts.machine.creditCardOnly && (
-              <span className="credit-card-only-badge">Credit card only</span>
-            )}
           </div>
           {renderMachineActions(inlineMachineProducts.machine)}
           {prompt(inlineMachineProducts.machine, matchedProducts(inlineMachineProducts.machine))}
@@ -372,7 +382,6 @@ export default function MainPage() {
                 <span className="inline-back-chevron">&#8249;</span>
               </button>
               <span className="inline-machine-name">{machine.name}</span>
-              {machine.creditCardOnly && <span className="credit-card-only-badge">Credit card only</span>}
             </div>
             {renderMachineActions(machine)}
             {prompt(machine, [])}
@@ -401,12 +410,11 @@ export default function MainPage() {
                 <div className="result-header">
                   <h4>{result.machine.name}</h4>
                   <div className="result-badges">
-                    {result.machine.creditCardOnly && <span className="credit-card-only-badge">Credit card only</span>}
-                    {result.distance !== undefined && <span className="distance-badge">{formatDistance(result.distance)}</span>}
+                    {result.distance !== undefined && <span className="distance-badge">{distanceLabel(result.distance)}</span>}
                   </div>
                 </div>
-                <p><strong>Location:</strong> {result.machine.building}, {result.machine.floor}</p>
-                <p><strong>Notes:</strong> {result.machine.notes}</p>
+                <p className="card-where">{whereLine(result.machine)}</p>
+                <p className="card-facts">{factsLine(result.machine)}</p>
                 {result.searchType === 'product' && (
                   <ul className="found-products" aria-label="Matching products">
                     {result.products.map(p => (
@@ -497,6 +505,16 @@ export default function MainPage() {
                               Found in {searchResults.length} vending machine{searchResults.length !== 1 ? 's' : ''}
                             </p>
                           </div>
+                          {searchResults.length > 1 && (
+                            <label className="sort-control">
+                              <span>Sort</span>
+                              <select value={sort} onChange={e => setSort(e.target.value)}>
+                                <option value="best">Best match</option>
+                                <option value="nearest" disabled={!userLocation}>{userLocation ? 'Nearest' : 'Nearest (turn on location)'}</option>
+                                <option value="recent">Recently checked</option>
+                              </select>
+                            </label>
+                          )}
                         </div>
                       )}
                     </div>
@@ -520,6 +538,7 @@ export default function MainPage() {
                   userLocation={userLocation}
                   onMachineClick={handleMachineClick}
                   onDirections={handleDirections}
+                  stockLines={stockLines}
                 />
               </div>
             </div>
