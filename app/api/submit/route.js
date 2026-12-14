@@ -133,6 +133,7 @@ async function report(db, s) {
   // within the window, so a correction (or a repeat) never adds a second report.
   let older = db.from('observations').update({ superseded_by: s.submission_id })
     .eq('session_id', s.session_id).eq('machine_id', machine.id).neq('id', s.submission_id).is('superseded_by', null)
+    .neq('moderation_state', 'withdrawn') // an undone answer stays undone; only answers that still count get replaced
     .gte('received_at', new Date(now - SUBMISSION_WINDOWS.supersedeMs).toISOString());
   older = product ? older.eq('product_id', product.id) : older.is('product_id', null).eq('kind', rule.kind);
   must(await older);

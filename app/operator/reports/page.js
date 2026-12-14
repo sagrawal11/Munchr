@@ -118,7 +118,8 @@ export default function ReportsReview() {
                       {' · '}{when(r.received_at)}
                     </div>
                     <div className="review-state">
-                      {r.superseded_by ? 'Replaced by a later answer from the same tab' : r.moderation_state}
+                      {r.moderation_state === 'withdrawn' ? 'Withdrawn by the student (Undo)'
+                        : r.superseded_by ? 'Replaced by a later answer from the same tab' : r.moderation_state}
                       {r.expires_at && Date.parse(r.expires_at) <= now && r.moderation_state === 'accepted' ? ' · no longer current' : ''}
                     </div>
                     <div className="audit-results">

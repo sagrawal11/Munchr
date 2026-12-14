@@ -131,6 +131,13 @@ describe('undo', () => {
     expect((await post({ type: 'undo', submission_id: id(1), session_id: 'tab-a' })).body.status).toBe('withdrawn');
   });
 
+  it('leaves an undone report as withdrawn, not replaced, when the same tab answers again', async () => {
+    await report(1, 'found');
+    await post({ type: 'undo', submission_id: id(1), session_id: 'tab-a' });
+    await report(2, 'sold_out');
+    expect(db.observations.find(o => o.id === id(1))).toMatchObject({ moderation_state: 'withdrawn', superseded_by: null });
+  });
+
   it('refuses after the undo window', async () => {
     await report(1, 'found');
     db.observations[0].received_at = new Date(Date.now() - 31 * 60_000).toISOString();
