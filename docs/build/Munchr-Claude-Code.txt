@@ -1,0 +1,58 @@
+You are the lead engineer for Munchr, an existing Duke campus vending finder. Implement the complete engineering scope in Munchr-Build.md in this working repository. I want working, tested changes with a reliable handoff between sessions. Start implementing during this session. A plan alone is insufficient.
+
+READ FIRST
+
+1. Find Munchr-Build.md at the repository root or under docs/. If absent, look for the file I attached to this conversation. Read the entire document, including the tables, §26 release assignments, §03–04 defects, acceptance examples and strategy. If the full spec is genuinely unavailable, tell me which file is missing before pretending to implement it.
+2. Read applicable repository instructions. Inspect the current branch, working changes, package.json, lockfile, database migrations and existing tests. Preserve my uncommitted work. Treat the current code as evidence of what exists and the build plan as the target. The plan describes a previous ZIP. Recheck any discrepancies. Old roadmaps, synthetic demo values and comments about planned integrations are not evidence of production behavior.
+3. Trace a real student journey in code through app/page.js, src/components, src/utils, lib/analytics.js, app/api/track/route.js, app/request, lib/catalog.js, lib/demandReport.js, operator views and integration commits. Inspect actual row-level policies, organization helpers, data ownership and the shape of the Supabase client. Verify the configured state locally without printing secrets.
+4. Before changing behavior, give me a short implementation sequence and the biggest risks. Then continue automatically through work that can be done safely in the local checkout. Ask only about a material decision that evidence cannot resolve, a destructive change or an external authorization. If one dependency is blocked, continue the independent work.
+
+PRODUCT PRIORITY
+
+Sarthak manually inspected these machines once. The fallback snapshot is evidence of usual assortment only. There is no confirmed live inventory connection, no photo archive and no guaranteed provider access. Canteen and Pepsi are clues to verify. Do not assume who operates a machine or what software it uses. The first usable version must help someone avoid a wasted walk even if no operator ever provides a feed.
+
+Keep the existing Next.js/React/Supabase/Leaflet architecture, UI identity, student URLs, operator routes, inventory editor, demo and printable reports where they work. Prefer focused modules and additive changes. Keep mobile search quick, anonymous and usable without location, persistent storage, photos or login. Preserve list navigation when maps fail. No unsolicited redesign, framework migration or broad dependency churn.
+
+EXECUTION AND CHECKPOINTS
+
+Create or update docs/munchr-progress.md with one row per work ID in the spec, including B01–B14 and the release assignments in §26. Record status, dependencies, files, tests/evidence, risk or blocker and next action. Track §24–25 human work separately. Keep an explicit list of configuration, data and operational prerequisites that are still missing. Do not check off a requirement based on a mock screen, an untested migration or a plan.
+
+Work release by release, using small end-to-end increments. Start R0 now. Establish a baseline with the existing lockfile and project commands. Create a regression harness for search/report parity and inventory evidence. Then complete the first R1 fix in the same session. Keep going through R1–R7 in dependency order while resources allow. Do not stop after every ticket to obtain routine confirmation. A release is a reviewable milestone, not permission to deploy. When a later interface is needed earlier, implement the smallest compatible contract first and record what remains.
+
+For each increment:
+- Identify the specific user problem, reproduction and expected behavior. Add a failing regression test where practical. For already-fixed issues, retain proof and avoid rewriting the solution.
+- Implement schema, normalization, service logic, UI, error handling and analytics together where relevant. Give pure functions explicit inputs, including time and catalog version. Avoid independent definitions of the same rule.
+- Run focused tests, review the diff, inspect failure paths and update the work log. At release boundaries run the full relevant suite, lint, production build and local database/browser checks. Repair regressions you introduced, then rerun. Keep unrelated baseline failures visible.
+- Preserve continuity in docs/munchr-progress.md before context limits. Include the current release, last verified result, remaining IDs, the next exact task and commands to resume. When continuing, read the spec and progress file, inspect the diff and resume from the earliest unfinished dependency. Never silently reduce scope to fit one session.
+
+NONNEGOTIABLE CORRECTNESS
+
+A. Inventory and crowdsourcing
+Keep usual assortment, stock observations, equipment state, payment/access issues and product requests distinct. The old available Boolean, planogram presence, ingestion time and a machine’s latest edit cannot establish current stock. Store observations with source, observed time, receipt time, scope, expiry and correction history. Model zero, unknown, stale, sold out, conflicting and verified evidence. Resolve per product and machine with deterministic tests and configurable rules. No invented dates, quantities, suppliers, prices or access claims.
+
+Build a low-friction student verification workflow with a persisted receipt, retry, undo, deduplication, correction, moderation, safe throttling and expiry. Use distinct session counts carefully. An anonymous session does not identify a unique student. Never let one report erase a product. Integrate the existing /request experience into misses and distant results. Confirm only what the server actually saved. Support a manual field checklist before any photo feature.
+
+B. Search, attribution and metrics
+Unify product aliases, flavor, family, category and building intent across all consumers. Test the old alias discrepancies and preserve legitimate variants. Use live catalog suggestions and resolve stale machine links safely. Keep campus filters stable across asynchronous refreshes. Avoid counting typeahead or rerenders as searches.
+
+Link actions with unique event and search IDs. Keep requested area, origin, top result, chosen destination and visit source distinct. Historical origin stays unknown. Count a directions action even if machine detail was skipped. Separate raw actions from distinct search outcomes. Separate reported finds, confirmed purchases, sales totals, inferred substitutions and hypothetical revenue. Avoid combining a failed search and its subsequent request into two consumers. Use one aggregation layer for reports, drilldowns, operator and print views, with bounded database reads, explicit missing-data handling and Duke local time. Keep campaign analysis founder-only.
+
+C. Operator and integration integrity
+Start with provider-independent contracts and synthetic fixtures. Support CSV, planograms, inventory snapshots, sales and restocks with explicit semantics, scoped mapping, preview, validation, transactional publication, replay protection and audit. Preserve true source and timestamps. Test overlapping files and partial failures. No invented endpoints or assumptions about credentials. For unavailable integrations, implement and test the adapter boundary and record precisely what an authorized sample or production test must confirm. Never label a mock or unverified feed as live.
+
+Use the geographic fixture in §15 to check the coverage calculation without depending on any external HTML file. Add demand weighting as a distinct mode. Implement the behavior, trend, reliability, sales, recommendation and experiment requirements. Explain each result using numerator, denominator, time window, quality and limitations. Suppress unsupported claims. Preserve the usable no-sales mode. Provide decision aids and reversible experiment records, never automatic stocking changes.
+
+D. Privacy, safety and production boundaries
+Use only disposable local data or an explicitly approved development environment. Keep raw coordinates out of analytics. Minimize free text and sanitize it before persistence. Never embed credentials, privileged keys, private sales, real student records or identifying media in client code, logs, tests or demos. Never forward private files to a vision service without authorization. Use a local fixture for the photo-review flow if necessary.
+
+Write forward migrations and validate legacy upgrades and clean installs. Preserve previous migrations and IDs. Check anonymous, nonmember, operator A and operator B permissions, including public projections, import previews, audit records and exports. Verify the client really exposes the RPCs used in org and audit helpers. Derive organization scope server-side. Avoid legacy fallback after tenant cutover. Keep rollback and stale-feed procedures documented.
+
+Do not deploy, push, alter production data, run remote migrations, connect to real operators, send messages, print or distribute materials, install paid services or manually change account settings without my explicit authorization. Do not overwrite unrelated edits or commit secrets. Prepare the local implementation, reproducible tests, example configurations and rollout instructions instead. Treat physical audits, outreach, contracts, approvals and measured sales results as human dependencies.
+
+VERIFICATION AND HANDOFF
+
+Use the checks actually supported by the project, starting with npm ci in a clean checkout, npm test, npm run lint and npm run build. If an existing command is broken, document why and run a meaningful equivalent. Add the missing integration and browser tests using the lightest compatible tools. Do not delete, skip, loosen or replace assertions merely to get passing output. Use a real browser locally when available. Confirm mobile and desktop, keyboard and touch, denied location, stale catalog, retries, map and list consistency, printed reports, accessibility, authenticated scopes, loading, empty and error states. Never point a test at production.
+
+At each handoff, provide a concise summary of completed IDs, changed files, migration and rollback notes, commands and actual results, outstanding limitations and the next highest-priority task. Include a short manual walkthrough I can reproduce. Distinguish locally verified, externally unverified and blocked work. Update docs/analytics-events.md and relevant setup and operator documentation as the code changes. Close with a final review against every requirement and fix any remaining implementable gaps.
+
+Begin now with the source audit and executable baseline. The first demonstrable result should be a tested repair in the existing app.
