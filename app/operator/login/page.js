@@ -20,8 +20,11 @@ export default function OperatorLogin() {
 
     if (authError) {
       // Generic message — don't echo provider errors that can distinguish account states
-      // (account enumeration). Full detail is available in Supabase's auth logs.
-      setError('Invalid email or password.');
+      // (account enumeration). Full detail is available in Supabase's auth logs. A network failure says
+      // nothing about the account, so it gets its own message instead of a misleading "wrong password".
+      setError(authError.name === 'AuthRetryableFetchError'
+        ? "Couldn't reach the sign-in service. Check your connection and try again."
+        : 'Invalid email or password.');
       setLoading(false);
     } else {
       router.push('/operator');

@@ -5,16 +5,24 @@ const isDev = process.env.NODE_ENV !== 'production';
 // Content Security Policy scoped to what the app actually loads:
 // - Leaflet map tiles (OpenStreetMap) + marker images (unpkg) → img-src https:
 // - Google Fonts (Quicksand) → style-src/font-src
-// - Supabase REST/Realtime/Auth → connect-src https/wss *.supabase.co
+// - Supabase REST/Realtime/Auth → connect-src https/wss *.supabase.co, plus the configured project origin
+//   (a local, self-hosted or custom-domain Supabase is otherwise blocked in the browser)
 // 'unsafe-inline' is required by Next's inline bootstrap; 'unsafe-eval' only in dev
 // (webpack source maps). Tightening script-src to a nonce-based CSP is a tracked follow-up.
+// Only the exact configured origin is added, never a wildcard.
+const supabaseOrigin = (() => {
+  try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin; } catch { return null; }
+})();
+const supabaseConnect = supabaseOrigin && !supabaseOrigin.endsWith('.supabase.co')
+  ? ` ${supabaseOrigin} ${supabaseOrigin.replace(/^http/, 'ws')}` : '';
+
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: https:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co${supabaseConnect}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
