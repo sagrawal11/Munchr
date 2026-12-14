@@ -12,15 +12,67 @@ migration or a plan. Mocked integrations can be "done (local)" while their produ
 | | |
 |---|---|
 | Branch | `build/r0-r1-baseline` (off `master` @ `ce40609`) |
-| Current release | R2 complete locally → R3 next |
-| Last verified | 2026-12-14 (R2 boundary): `npm test` 548 passed + 11 expected-fail · `npm run test:db` ok (legacy upgrade and clean install, 8 branch migrations) · `npm run lint` 0 errors / 5 pre-existing warnings · `npm run build` ok (23 routes) and `next start` smoke test (filters hidden without the flag; search, report, undo) · end-to-end on the local Supabase stack, see the R2 handoff below |
-| Next exact task | R3 / E04: one set of metric definitions for cards, charts, PDFs, CSV and demo fixtures, binned in America/New_York with the reporting window, coverage, timezone and data cutoff shown; then A01–A04, B07–B11, Q02–Q03 |
+| Current release | R3 complete locally → R4 next |
+| Last verified | 2026-12-14 (R3 boundary): `npm test` 613 passed + 6 expected-fail · `npm run test:db` ok (legacy upgrade and clean install, 11 branch migrations) · `npm run lint` 0 errors / 5 pre-existing warnings · `npm run build` ok (25 routes), and the production build served against the local Supabase stack for the walk in the R3 handoff below |
+| Next exact task | R4 / G01: reimplement the offline coverage prototype as a tested pure function in the operator app, labelled "Geographic coverage"; a demand-weighted mode only once evidence exists. Then G02–G03, H01–H04, O01–O04 |
 | Resume commands | `git switch build/r0-r1-baseline && npm ci && npm test && npm run test:db && npm run lint && npm run build` |
 
 When resuming: read the spec, read this file, `git log --oneline master..HEAD` and `git diff`, then start at the
 earliest unfinished dependency below.
 
 ## Release handoffs
+
+### R3 launch evidence (2026-12-14)
+
+**What works now (local only, nothing deployed):** every report surface (dashboard, printable report, demo)
+counts by the spec's §11 definitions in Duke time, says its window and data cutoff, and reads past 1,000 rows.
+A student can say which building they're in; their searches count as that building's demand rather than the
+first result's, and the report says where those searches led. Each QR variation has its own file and manifest
+entry, and `/operator/sources` shows what each landing source produced and where a building's demand came from.
+The dashboard counts confirmed finds by week, splits search volume by kind, and measures the local gap (nothing
+usable within 250 m, and why). It also checks what a result said against what people then found: self-reports
+on the dashboard, field checks on `/operator/health`. Five switches turn rollout pieces off without new code, a
+script shadow-compares old and new readers, and a restore has been rehearsed (`docs/rollout.md`).
+`/operator/health` shows lost and duplicate events, stock feed age, delay and held share, conflicts and
+unresolved searches. A misbehaving feed can be held out of labels with its rows kept, cards date their item list
+by the last field check, and `docs/incidents.md` says what to do.
+
+**End-to-end walk on the production build, against the local stack:**
+- A flyer landing, "Where are you?" set to Wilkinson, a Celsius search, then directions and "Found it", which
+  came back with a receipt. A machine 4 QR request was recorded.
+- The dashboard, Sources, Health, the printable report and the demo all loaded. Axe was clean on every page
+  except the known Leaflet marker target-size on the map, with no overflow at 320 or 390.
+- With tracking blocked and reports failing, search, the map and directions kept working. With the catalog API
+  down, the dated saved survey took over.
+- With all five switches off, each did what it says. With the import feed held, its row left the labels and
+  stayed stored.
+
+**Found and fixed along the way:**
+- `?test=1` visits lost their test flag when storage was blocked (`2bdce79`).
+- Operator, demo and report text was below AA contrast (`a4725ea`, `b23131e`).
+- The login fields had no accessible names (`0d010bf`).
+- The empty-state text claimed "not enough signal" when recommendations were switched off.
+- The restore first rolled back on Supabase's storage tables; the procedure now leaves them out when empty.
+- Not a defect: a console CSP error about Google Fonts came from axe-core's own stylesheet fetch during
+  checks. The app's font loads fine.
+
+**Kept limited on purpose:**
+- The browser-side switches are rollout controls, not access controls.
+- Sources and Health open to any signed-in operator; gate them to a founder role before outside operators join.
+- Health reads the newest 1,000 stock rows in its period.
+- The field-check rebuild doesn't know which feeds were held at the time.
+- The `HEALTH_LIMITS` thresholds are guesses until there's a baseline.
+- Request failures live only in the host's logs.
+- No CSV download exists yet; O03's must reuse these definitions.
+
+**Needs you before any of this is live:**
+- Apply `20261213000000`–`0700` and `20261214000100`–`0300` to the hosted project, after confirming the
+  org/audit migrations there.
+- Rotate the database password.
+- Check the hosted backups.
+- Add an uptime check and a 5xx alert at the host.
+- Print, do the two-phone scan, place the codes (A03), then fill in copies and dates in
+  `public/qr/manifest.json`.
 
 ### R2 crowd pilot (2026-12-14)
 
@@ -140,9 +192,11 @@ work.
 | Field verification of Perkins, Wilkinson, Fitzpatrick, a gym, one residential area | Sarthak + volunteers | not started |
 | Verify machine #4 identity before printing `/request?machine=4` QR | Sarthak | not started |
 | Confirm Arts Annex (#64) is truly empty vs uninspected | Sarthak | not started |
-| Posting approvals per Duke policy; print + two-phone QR scan check | Sarthak | blocked on A01 + R3 |
+| Posting approvals per Duke policy; print + two-phone QR scan check | Sarthak | not started (A01 and R3 are done locally) |
 | Rotate the hosted database password (it was pasted into a chat session on 2026-12-13) | Sarthak | not started |
 | Field-check hours, entry and payment at enough machines to turn on `NEXT_PUBLIC_FILTERS` | Sarthak + volunteers | not started |
+| Check hosted backups (Supabase dashboard → Database → Backups); add an uptime check and a 5xx log alert at the host (Q03) | Sarthak | not started |
+| Placements: choose boards, print, scan with two phones, then record copies and dates in `public/qr/manifest.json` (A01–A03) | Sarthak | not started |
 | Screen-reader pass on a real phone (VoiceOver, TalkBack) over search, report and request | Sarthak + a tester | not started |
 
 ## Missing prerequisites (config, data, operations)
