@@ -31,6 +31,25 @@ rollout controls, not access controls: anyone can still call the database within
 The migration list and what each adds is in the README. `npm run test:db` checks both an upgrade from the
 legacy schema and a clean install.
 
+## Shadow-compare before switching a reader
+
+`scripts/shadow-compare.mjs` reads one database and prints, side by side:
+
+- the report numbers (searches, sessions, no-result rate, engagement rate, confirmed finds) from the events as
+  stored and from the same events cut to the original shape, which is what `NEXT_PUBLIC_ANALYTICS_V2=0` sends;
+- how many assortment items would change label when `MUNCHR_EVIDENCE_LABELS` goes from off to on, as
+  "from → to" counts.
+
+```
+NEXT_PUBLIC_SUPABASE_URL=… NEXT_PUBLIC_SUPABASE_ANON_KEY=… SUPABASE_SERVICE_ROLE_KEY=… \
+  node scripts/shadow-compare.mjs --days 30
+```
+
+It only reads. It refuses any URL that isn't `127.0.0.1` or `localhost` unless `--remote` is passed, and running it
+against the hosted project needs the owner's go-ahead first. Read a big gap as a question to answer before
+switching, not as a bug in either side: the legacy reader counts every refinement of a search as another search
+and can't link a find to its search.
+
 ## Never
 
 - Point a test or the demo at production.
