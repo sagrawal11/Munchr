@@ -100,6 +100,11 @@ export default function HealthPage() {
                     <td>Students see &ldquo;Recent reports disagree&rdquo;. A field check settles an item. {limits('conflicts')}.</td>
                   </tr>
                   <tr>
+                    <th scope="row">Labels vs field checks</th><td><Status s={h.fieldChecks.status} /></td>
+                    <td>{formatRate(h.fieldChecks.agreementRate)} agreed{h.fieldChecks.checked > 0 && ` (${h.fieldChecks.agreements} agreed, ${h.fieldChecks.contradictions} contradicted, ${h.fieldChecks.noClaim} of ${h.fieldChecks.checked} checked items had no current label)`}</td>
+                    <td>What students were told just before each field check, against what the checker saw. Self-reports are on the dashboard. Contradictions: {limits('fieldContradictions')}.</td>
+                  </tr>
+                  <tr>
                     <th scope="row">Unresolved searches</th><td><Status s={h.unresolved.status} /></td>
                     <td>{formatRate(h.unresolved.rate)}{h.unresolved.searches > 0 && ` (${h.unresolved.unresolved} of ${h.unresolved.searches.toLocaleString()} searches)`}</td>
                     <td>Searches the catalog couldn&apos;t place. Add the names or aliases people use. {limits('unresolved')}.</td>
