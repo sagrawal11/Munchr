@@ -13,6 +13,10 @@ it.
 | null (v1) | launch | original fields; intent fields from 2026-12-13 (S03) |
 | 2 | 2026-12-13 (E01–E03) | every event: `event_id`, `schema_version`, `is_test`; searches: `search_id`, `eligible_count`; clicks and directions: `search_id`, `result_rank`, `distance_band`; `app_opened`: `campaign`, `placement`, `landing_route` |
 
+Requests and reports are the exception to "emitted client-side": `/api/submit` stores the receipt (`product_requests`
+or `observations`) and writes their analytics row itself, keyed by the receipt id, so a retry can't add a second
+row. `/api/track` refuses both event types.
+
 v1 rows stay as they were. Nothing back-fills a `search_id`, so historic clicks stay unlinked rather than guessed.
 Migration: `20261213000500_event_contract_v2.sql`. Columns and validation change together: the API allowlist in
 `app/api/track/route.js`, the database checks, `tests/api-track.test.js` and `tests/db/events.test.sql`.
@@ -64,6 +68,8 @@ Writes go only through `POST /api/track` (service role), which allowlists event 
 | `category_filter_used` | (reserved) category chip used | `query` (chip id), `campus` | `track.categoryFilter(chip, campus)` |
 | `location_permission_enabled` | Geolocation granted | — | `track.locationEnabled()` |
 | `location_permission_denied` | A location request produced no position | `query` = outcome: `denied` \| `timeout` \| `unavailable` \| `unsupported` \| `unknown` (closed set; the API replaces anything else with `unknown`). Rows before 2026-12-13 have no outcome and mean any failure | `track.locationDenied(outcome)` |
+| `product_requested` | A product request is **stored** by `POST /api/submit` (written by the server, never by `/api/track`) | `event_id` = the request's receipt id; `query` = sanitized request text; `product_id` when it matches a catalog product; `machine_id`, `building_id` = `desired_building`, `campus`, `search_id`. Rows before 2026-12-13 came from `/api/track` with no receipt and unsanitized text | `submit({ type: 'request', … })` |
+| `availability_reported` | A student report is **stored** by `POST /api/submit` | `event_id` = the observation's receipt id; `query` = outcome (`found` \| `sold_out` \| `not_carried` \| `cant_get_in` \| `broken` \| `payment`); `product_id`, `machine_id`, `building_id`, `search_id`. Undo and supersede don't add rows: count reports from `observations` (accepted, not superseded), not from this event | `submit({ type: 'report', … })` |
 
 ### Notes on disjoint search streams
 

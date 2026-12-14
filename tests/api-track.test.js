@@ -77,3 +77,12 @@ describe('event contract v2 (E01–E03)', () => {
   });
 });
 
+describe('requests and reports only arrive with a receipt (B05, C02)', () => {
+  it('refuses product_requested and availability_reported posted straight to /api/track', async () => {
+    for (const event_type of ['product_requested', 'availability_reported']) {
+      expect((await post({ event_type, session_id: 's', query: 'Takis' })).status).toBe(400);
+    }
+    expect(insert).not.toHaveBeenCalled();
+  });
+});
+

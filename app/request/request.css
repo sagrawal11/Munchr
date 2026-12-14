@@ -98,3 +98,17 @@
   cursor: pointer; font-family: 'Quicksand', sans-serif;
 }
 .req-again:hover { background: #eff6ff; }
+
+/* Failure, notes and conflict choices (B05, U03) */
+.req-error {
+  margin: 0.75rem 0 0; padding: 0.6rem 0.8rem;
+  font-size: 0.9rem; line-height: 1.4;
+  color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px;
+}
+.req-note { font-size: 0.85rem; color: #92400e; background: #fffbeb; border-radius: 10px; padding: 0.5rem 0.75rem; margin: 0 0 0.75rem; }
+.req-choices { display: flex; flex-direction: column; gap: 0.6rem; }
+.req-choices button { min-height: 44px; width: 100%; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}

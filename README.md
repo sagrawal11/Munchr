@@ -30,7 +30,8 @@ Munchr is a two-sided product:
 - `app/operator/inventory/page.js` — the **inventory editor** (auth-gated CRUD: edit machines, add/remove products, toggle availability, add new machines).
 - `app/operator/login/page.js` — Supabase email/password login.
 - `app/api/track/route.js` — receives analytics events (service-role insert).
-- `app/api/machines/route.js` — public catalog read for the student app.
+- `app/api/machines/route.js` — public catalog read for the student app, with each machine's current public stock evidence.
+- `app/api/submit/route.js` — the acknowledged student write: availability reports, undo and product requests. Returns a receipt; a retry with the same submission id gets the same receipt. Rules live in `lib/submissions.js`.
 
 ---
 
@@ -57,6 +58,8 @@ already allowed to touch. Follow the pattern in `20261213000400_explicit_api_gra
 | `20261213000200_search_intent` | intent type/source/ids and matcher version on `analytics_events` |
 | `20261213000300_field_audit` | verified machine facts: asset label, equipment type, access, service contact, payment accepted / not accepted, `verified_at` |
 | `20261213000400_explicit_api_grants` | least-privilege Data API grants (Supabase no longer auto-grants new tables) |
+| `20261213000500_event_contract_v2` | event id, schema version, search link, rank, distance band, campaign fields and the test flag on `analytics_events` |
+| `20261213000600_submissions` | student receipts: submission id and session on `observations`, a `withdrawn` state for undo, and the `product_requests` table |
 
 **Assortment vs. evidence.** `machine_inventory` says what a machine usually carries (`status`:
 planned, previously_seen, confirmed, retired). `available = false` is an operator's listing toggle:
@@ -84,7 +87,9 @@ node scripts/migrate-catalog.mjs             # upsert into Supabase (uses SERVIC
 
 ## Analytics & the Demand Report
 
-Student actions are tracked client-side via `lib/analytics.js` (`track.*`) → `POST /api/track` → `analytics_events`. Tracking **never throws** — a failed event is swallowed so it can't break the app. (Corollary: if the table is missing, tracking fails silently — verify the table exists.)
+Student actions are tracked client-side via `lib/analytics.js` (`track.*`) → `POST /api/track` → `analytics_events`. Tracking **never throws**: a failed event can't break the app. (Corollary: if the table is missing, tracking fails silently, so verify the table exists.)
+
+Reports ("Sold out", "Found it") and product requests are different: they go through `POST /api/submit`, and the student only sees "Request recorded" (or the report's time and Undo) once the row is stored. The stored row is the receipt; it also writes one `analytics_events` row. `/api/track` refuses those two event types, so they can't be counted without a receipt.
 
 The Demand Report (`lib/demandReport.js`) reads `analytics_events` + the catalog and computes:
 - Top searched products, unmet ("searched but not found") demand, and a transparent **estimated lost revenue** figure.
