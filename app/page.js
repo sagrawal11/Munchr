@@ -13,7 +13,7 @@ import { VendingMachineSearch, deriveView, keepPlaces, localGapFields } from '..
 import { normalizeText, productId } from '../lib/matcher';
 import { getMachineCampus } from '../lib/campus';
 import { initialCatalog, loadCatalog, catalogNotice } from '../lib/catalogClient';
-import { stockLabel, itemStock, shownState } from '../lib/stockState';
+import { stockLabel, itemStock, shownState, assortmentLabel } from '../lib/stockState';
 import { whereLine, distanceLabel, factsLine, FILTERS } from '../lib/machineFacts';
 
 // U02 filters stay hidden until the hours/entry/payment data behind them has been field-verified (R2).
@@ -427,6 +427,7 @@ export default function MainPage() {
                 </div>
                 <p className="card-where">{whereLine(result.machine)}</p>
                 <p className="card-facts">{factsLine(result.machine, now)}</p>
+                <p className="card-facts">{assortmentLabel(result.machine.verifiedAt, now)}</p>
                 {result.unverified?.length > 0 && <p className="card-unverified">Not verified: {result.unverified.join(', ')}</p>}
                 {result.searchType === 'product' && (
                   <ul className="found-products" aria-label="Matching products">
