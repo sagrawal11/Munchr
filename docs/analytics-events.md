@@ -107,8 +107,10 @@ share one `search_id`; all four are v2 and `is_test`. Posting the same `event_id
 | Number | Definition |
 |---|---|
 | Searches | Distinct `search_id`s across `search_performed` + `no_results_returned`. A repeated event for one search counts once; a legacy event without an id counts as one search. Building lookups ("Perkins") are counted apart from product demand. |
+| Search volume by kind | Each search once as a product (or family), category, building lookup or unresolved term, from the intent recorded with it (re-derived for older events). Searches with no `search_id` (before E01) are also shown as their own series. |
 | No-result rate | Zero-result searches ÷ searches. Shown as "Insufficient data" when there are no searches. |
 | Search engagement | Searches with at least one linked `machine_clicked` or `directions_clicked` ÷ searches, with the view and directions rates beside it. v2 actions link by `search_id`; a legacy action counts once for its session if that session searched. Map taps with no search behind them are counted separately and never raise the rate, so it can't pass 100%. |
+| Confirmed finds | Distinct searches with at least one "found" answer, by campus week (from Monday). Answer rate = prompted searches (`outcome_prompt_shown` with a `search_id`) that got an answer ÷ prompted searches. Find rate = "found" ÷ product answers (found, sold out, not carried). "Couldn't get in" is counted apart. Answers are counted as sent; an undo isn't subtracted. |
 | Products | The matcher's product, so "KitKat", "Kit Kat" and "kitkat" are one row. Unknown terms are grouped ignoring case and spacing and keep their first spelling. |
 | Requests | Raw `product_requested` count, plus explicit demand (distinct session × product × place) and combined reach (a miss and a request from one tab for one product count once). Requests never enter search totals or the hour chart. |
 | Hours | Campus time, America/New_York, whatever the viewer's timezone, across daylight saving. |

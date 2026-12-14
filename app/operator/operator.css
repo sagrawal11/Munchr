@@ -374,3 +374,11 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* "Did people find it?" card (FindsCard, also on /demo) */
+.finds-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; margin: 0; }
+.finds-grid dt { font-size: 0.85rem; color: #475569; }
+.finds-grid dd { margin: 0.25rem 0 0; font-size: 1.4rem; font-weight: 700; color: #1e293b; }
+.finds-grid dd span { font-size: 0.8rem; font-weight: 400; color: #475569; }
+.finds-weeks { margin: 1rem 0 0; }
+

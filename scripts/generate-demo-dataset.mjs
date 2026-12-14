@@ -278,7 +278,19 @@ function followUp(eventType) {
 }
 
 for (let i = 0; i < TARGETS.machine; i++) events.push(followUp('machine_clicked'));
-for (let i = 0; i < TARGETS.directions; i++) events.push(followUp('directions_clicked'));
+for (let i = 0; i < TARGETS.directions; i++) {
+  const d = followUp('directions_clicked');
+  events.push(d);
+  // Back from the trip, the tab asks "Did you find it?"; some answer (found, sold out, not carried, couldn't get in).
+  if (!d.search_id) continue;
+  const prompt = { ...d, event_type: 'outcome_prompt_shown' };
+  events.push(prompt);
+  if (rand() < 0.4) {
+    const r = rand();
+    const outcome = r < 0.72 ? 'found' : r < 0.86 ? 'sold_out' : r < 0.92 ? 'not_carried' : 'cant_get_in';
+    events.push({ ...prompt, event_type: 'availability_reported', query: outcome });
+  }
+}
 
 for (let i = 0; i < TARGETS.app; i++) {
   const { iso } = sampleTimestamp();

@@ -7,6 +7,7 @@ import { initialCatalog, loadCatalog, catalogNotice } from '../../lib/catalogCli
 import { computeDemandReport, formatRate, fetchReportEvents } from '../../lib/demandReport';
 import { pct, hourLabel } from '../../lib/chartUtils';
 import ItemDrilldownCard from '../../src/components/ItemDrilldownCard';
+import FindsCard from '../../src/components/FindsCard';
 import './operator.css';
 
 const PERIODS = [
@@ -146,6 +147,8 @@ export default function OperatorDashboard() {
             </div>
 
             <ItemDrilldownCard items={report.itemBreakdowns} />
+
+            <FindsCard finds={report.finds} volume={report.headline.volume} />
 
             <div className="analytics-card callout span-2">
               <h2>Recommended Actions</h2>
