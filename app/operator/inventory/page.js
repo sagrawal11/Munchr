@@ -11,7 +11,7 @@ import {
   addProductToMachine,
   nextMachineId,
 } from '../../../lib/catalogAdmin';
-import { getOperatorOrgId, logAudit } from '../../../lib/org';
+import { resolveOperatorOrg, orgBlockMessage, logAudit } from '../../../lib/org';
 import '../operator.css';
 import './inventory.css';
 
@@ -26,14 +26,15 @@ export default function InventoryEditor() {
   const [selectedId, setSelectedId] = useState(null);
   const [msg, setMsg] = useState(null);
   const [creating, setCreating] = useState(false);
-  // Operator's org (null until the multi-tenancy migration adds the current_org_ids RPC).
-  const [orgId, setOrgId] = useState(null);
+  // Operator's org: null while resolving; see resolveOperatorOrg for the states. Fails closed.
+  const [org, setOrg] = useState(null);
+  const orgId = org?.status === 'ok' ? org.orgId : null;
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) { router.replace('/operator/login'); return; }
       setSession(session); setLoading(false);
-      getOperatorOrgId(supabase).then(setOrgId);
+      resolveOperatorOrg(supabase).then(setOrg);
     });
   }, [router]);
 
@@ -58,9 +59,10 @@ export default function InventoryEditor() {
     if (names.data) setProductNames(names.data.map(p => p.name));
   }, [orgId]);
 
-  useEffect(() => { if (session) reload(); }, [session, reload]);
+  useEffect(() => { if (session && org && !orgBlockMessage(org)) reload(); }, [session, org, reload]);
 
-  if (loading) return <div className="inv-center">Loading…</div>;
+  if (loading || !org) return <div className="inv-center">Loading…</div>;
+  if (orgBlockMessage(org)) return <div className="inv-center" role="alert">{orgBlockMessage(org)}</div>;
 
   const selected = machines.find(m => m.id === selectedId) || null;
   const flash = (type, text) => { setMsg({ type, text }); setTimeout(() => setMsg(null), 3000); };

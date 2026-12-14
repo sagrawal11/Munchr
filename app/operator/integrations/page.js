@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '../../../lib/supabase';
 import { parseCsv, buildCatalogFromCsv, guessMapping, CSV_FIELDS } from '../../../lib/integrations/csv';
 import { commitCatalog } from '../../../lib/integrations/commit';
-import { getOperatorOrgId, logAudit } from '../../../lib/org';
+import { resolveOperatorOrg, orgBlockMessage, logAudit } from '../../../lib/org';
 import '../operator.css';
 import './integrations.css';
 
@@ -80,9 +80,12 @@ export default function IntegrationsPage() {
   const onCommit = async () => {
     if (!catalog) return;
     setCommitting(true); setMsg(null);
-    // Stamp the operator's org on imported rows once multi-tenancy is live (null pre-cutover → unchanged).
-    const orgId = await getOperatorOrgId(supabase);
-    const res = await commitCatalog(supabase, catalog, orgId);
+    // Stamp the operator's org on imported rows once multi-tenancy is live (legacy pre-cutover → unchanged).
+    // After cutover, an unresolved org blocks the import instead of writing unscoped rows.
+    const org = await resolveOperatorOrg(supabase);
+    const blocked = orgBlockMessage(org);
+    if (blocked) { setCommitting(false); flash('error', blocked); return; }
+    const res = await commitCatalog(supabase, catalog, org.status === 'ok' ? org.orgId : null);
     setCommitting(false);
     if (res.error) flash('error', `Import failed: ${res.error.message}`);
     else {

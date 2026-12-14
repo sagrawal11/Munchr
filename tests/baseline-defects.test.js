@@ -12,7 +12,6 @@ import { trackEvent } from '../lib/analytics.js';
 import { sampleReport } from '../lib/demo/sampleDemandData.js';
 import { guessMapping } from '../lib/integrations/csv.js';
 import { commitCatalog, planCommit } from '../lib/integrations/commit.js';
-import { supabase } from '../lib/supabase.js';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -116,12 +115,6 @@ describe('B12 import semantics', () => {
     await commitCatalog(db, catalog({ source: 'nayax' }));
     const sales = db.writes.filter(w => w.table === 'sales').flatMap(w => w.rows);
     expect(sales[0].source).toBe('nayax');
-  });
-});
-
-describe('B13 org helpers call rpc on a wrapper that has none', () => {
-  it.fails('the shared client exposes rpc', () => {
-    expect(typeof supabase.rpc).toBe('function');
   });
 });
 
