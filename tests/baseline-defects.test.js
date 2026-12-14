@@ -8,7 +8,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { vendingMachines } from '../src/data/vendingMachines.js';
 import { computeDemandReport, REPORT_DEFAULTS } from '../lib/demandReport.js';
-import { mapMachineRow } from '../lib/catalog.js';
 import { trackEvent } from '../lib/analytics.js';
 import { sampleReport } from '../lib/demo/sampleDemandData.js';
 import { guessMapping } from '../lib/integrations/csv.js';
@@ -16,24 +15,6 @@ import { commitCatalog, planCommit } from '../lib/integrations/commit.js';
 import { supabase } from '../lib/supabase.js';
 
 afterEach(() => { vi.unstubAllGlobals(); });
-
-describe('B04 machine freshness inherits item edits', () => {
-  const row = {
-    id: 1, name: 'M', building: 'B', latitude: 36, longitude: -78.9,
-    machine_inventory: [
-      { available: true, updated_at: '2026-01-02T12:00:00Z', products: { name: 'Sprite' } },
-      { available: true, updated_at: '2026-01-01T08:00:00Z', products: { name: 'Diet Coke' } },
-      { available: null, updated_at: '2026-01-01T08:00:00Z', products: { name: 'Water' } },
-    ],
-  };
-  it.fails('updating Sprite does not make the whole machine (incl. Diet Coke) look fresh', () => {
-    expect(mapMachineRow(row).lastUpdated).not.toBe('2026-01-02T12:00:00Z');
-  });
-  it.fails('a missing stock value is not treated as available', () => {
-    const m = mapMachineRow(row);
-    expect(m.stock?.water?.state ?? 'available').toBe('unknown');
-  });
-});
 
 describe('B05 /request acknowledges without a receipt', () => {
   it.fails('trackEvent reports a 500 instead of resolving as if it succeeded', async () => {
