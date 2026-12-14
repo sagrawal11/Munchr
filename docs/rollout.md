@@ -50,6 +50,48 @@ against the hosted project needs the owner's go-ahead first. Read a big gap as a
 switching, not as a bug in either side: the legacy reader counts every refinement of a search as another search
 and can't link a find to its search.
 
+## Restore
+
+First check, in the Supabase dashboard (Database → Backups), whether the hosted project has backups and how far
+back they go. That depends on the plan, and it's the fastest way back. The steps below are the logical backup and
+restore that was rehearsed on a disposable local stack, for when a dashboard restore isn't available or a copy is
+needed elsewhere. Running any of them against the hosted project needs the owner's go-ahead.
+
+```
+# 1. Fingerprint and back up the source (both only read it)
+psql "$SOURCE_DB" -X -A -t -F ' ' -f scripts/db-fingerprint.sql > before.txt
+supabase db dump --db-url "$SOURCE_DB" --data-only --use-copy -f data.sql
+
+# 2. Leave out Supabase's storage and function-hook data, which the postgres role may not write.
+#    Only when they're empty (Munchr stores no files): this prints each table and its row count.
+awk '/^COPY "(storage|supabase_functions)"\./{t=$2; n=0; b=1; next} b && /^\\\.$/{print t, n; b=0; next} b{n++}' data.sql
+awk '/^COPY "(storage|supabase_functions)"\./{s=1} !s{print} s && /^\\\.$/{s=0}' data.sql \
+  | grep -v '"supabase_functions"."hooks_id_seq"' > data-app.sql
+
+# 3. Target: a new, empty project with this repo's migrations applied (supabase db push; locally, db reset).
+
+# 4. Load the rows in one transaction with triggers off, replacing the few rows migrations seed.
+#    This empties every public table first: only ever point it at the new target, never a live database.
+psql "$TARGET_DB" -X -v ON_ERROR_STOP=1 --single-transaction \
+  -c "set session_replication_role = replica" \
+  -c "do \$\$ begin execute (select 'truncate ' || string_agg(format('%I.%I', schemaname, tablename), ', ') || ' cascade' from pg_tables where schemaname = 'public'); end \$\$" \
+  -f data-app.sql
+
+# 5. Prove it: same rows and same content in every app table, and the same migration history.
+psql "$TARGET_DB" -X -A -t -F ' ' -f scripts/db-fingerprint.sql > after.txt && diff before.txt after.txt
+```
+
+Then sign in as an operator, check the dashboard numbers match, and make one search and one report.
+
+**Rehearsed 2026-12-14** on the disposable local stack (Postgres 17.6, Supabase CLI 2.109.1). Backed up 43
+tables, cut 10 empty storage and hook tables, reset the database from the 17 migrations and restored. All 13
+fingerprinted tables (12 in `public` plus the operator's `auth.users` and `auth.identities` rows) came back with
+identical row counts and content hashes. The migration history matched the repo, and each sequence matched its
+table's highest id. A new search and a "Found it" report saved (with a receipt), a fresh operator sign-in worked,
+and the dashboard showed the same numbers as before (19 searches, 26 sessions, 16% no-result rate). The first
+attempt rolled back whole because the postgres role can't write `storage.buckets_vectors`, which is why step 2
+exists.
+
 ## Never
 
 - Point a test or the demo at production.
