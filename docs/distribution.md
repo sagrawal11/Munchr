@@ -32,6 +32,23 @@ flyers keep working, but it can't tell placements apart.
 Fill in the entry by hand: `creative` (which headline or design), `approved` (date permission was given, no
 names), `copies`, `posted` and `removed` (dates). A03 needs these to compare placements on equal days.
 
+## Sources page (A02)
+
+`/operator/sources` lists every landing source in the period (7 to 90 days) with what its tabs did. A tab is
+credited to the `src` it opened with (`app_opened`); everything it does after that counts for that source.
+
+| Column | Meaning |
+|---|---|
+| Landing sessions | Tabs that opened with this source |
+| Searching, Directions | Of those, tabs with at least one search, or one directions tap |
+| Requests, Prompted responses, Finds | Raw counts of product requests, "Did you find it?" answers and "found" answers, as sent (an undo isn't subtracted) |
+| Sessions with a find | Share of landing tabs with at least one find, shown with its count |
+| Copies, Days up | From the manifest, counted inside the period only. Missing copies or posting date = no poster-days |
+| Finds per poster-day | Finds ÷ (copies × days each copy was up). "Insufficient data" when there are no poster-days |
+
+Tabs with no recorded landing (before the event contract, or tracking blocked) are counted apart, never guessed.
+A visit is only recorded once the page loads, so scans that never loaded can't be counted.
+
 ## Print check (human, §12)
 
 Put "Created by Sarthak Agrawal" and a readable web address on the piece. Scan every final printed code on two
