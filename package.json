@@ -16,7 +16,8 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:db": "bash tests/db/run.sh"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
