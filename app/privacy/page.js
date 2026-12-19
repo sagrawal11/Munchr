@@ -29,9 +29,10 @@ export default function PrivacyPage() {
         <li><strong>Approximate context</strong> — the campus and building associated with a result, the building you pick under &ldquo;Where are you?&rdquo; if you pick one, and device type (mobile/desktop). No precise location, ever.</li>
       </ul>
 
-      <h2 style={h2}>Saved items and shared links</h2>
+      <h2 style={h2}>Saved items, restock watches and shared links</h2>
       <p>
-        Products, machines and buildings you save are kept <strong>in your browser only</strong> (its local storage).
+        Products, machines and buildings you save, and products you watch for a restock, are kept <strong>in your
+        browser only</strong> (its local storage). A watch is checked when you open Munchr; there are no notifications.
         They&apos;re never sent to us or attached to your searches, and you can remove them one at a time, clear them
         all, or clear your browser&apos;s data. A shared link names only the product, machine or building, never your
         location or session.

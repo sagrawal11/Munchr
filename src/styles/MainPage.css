@@ -1309,3 +1309,5 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .saved-remove { border-color: #94a3b8; color: #334155; }
 .saved-note { font-size: 0.9rem; color: #475569; margin: 0.75rem 0 0.5rem; }
 .saved-reset { border-color: #b91c1c; color: #b91c1c; }
+.watch-btn { margin-left: 0.5rem; padding: 0.25rem 0.75rem; font-size: 0.9rem; }
+.restock-alert { margin: 0 0 0.5rem; padding: 0.6rem 0.75rem; border-left: 4px solid #15803d; background: #f0fdf4; border-radius: 6px; }

@@ -98,6 +98,15 @@ ordinary search with the item's current name (so `intent_source` is `exact`), or
 stay in the browser's localStorage (`munchr_favorites`), apart from the session tag in sessionStorage. A link
 carries one id and nothing else; any other parameter on an arriving link is ignored and dropped from the address.
 
+### Restock watch (F04)
+
+No events are added and nothing is sent. A student can watch a product at a machine while it reads sold out; the
+watch is kept in localStorage (`munchr_watches`) and checked against the catalog whenever the page loads it. It
+alerts in the app only when a credible "in stock" is newer than the known absence: an operator, import or field
+check, or two separate student reports (one report doesn't alert, and an expired or unknown state is never a
+return). Each return alerts once; a newer sold-out re-arms the watch. There are no browser notifications: those
+need explicit consent, revocation, quiet hours, endpoint protection and revised disclosures first.
+
 ### Reserved / not-yet-wired
 
 - `category_filter_used` has a wrapper but isn't fired (category chips were removed).

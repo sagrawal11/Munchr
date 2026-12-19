@@ -18,6 +18,7 @@ import { stockLabel, itemStock, shownState, assortmentLabel } from '../lib/stock
 import { whereLine, distanceLabel, factsLine, accessLine, FILTERS } from '../lib/machineFacts';
 import { alternativesFor } from '../lib/alternatives';
 import { readFavorites, toggleFavorite, resetFavorites, isFavorite, shareUrl, linkTarget, resolveTarget } from '../lib/favorites';
+import { readWatches, toggleWatch, checkWatches, dismissAlert, saveWatches, isWatched } from '../lib/watches';
 
 // U02 filters stay hidden until the hours/entry/payment data behind them has been field-verified (R2).
 const FILTERS_ON = process.env.NEXT_PUBLIC_FILTERS === '1';
@@ -343,6 +344,24 @@ export default function MainPage() {
     if (t.status === 'renamed') setLinkNote(`That link's ${t.kind} is now listed as ${t.label}.`);
   }, [catalogReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // F04: restock watches on this device, checked against the catalog each time it loads (and after a report).
+  const [watches, setWatches] = useState([]);
+  const applyWatches = (list) => {
+    const next = catalogReady ? checkWatches(list, machines, Date.now()).list : list;
+    saveWatches(store(), next);
+    setWatches(next);
+  };
+  useEffect(() => { applyWatches(readWatches(store())); }, [catalogReady, machines]); // eslint-disable-line react-hooks/exhaustive-deps
+  const watchButton = (machine, product, stock) => {
+    const on = isWatched(watches, machine.id, product);
+    return (
+      <button type="button" className="link-action watch-btn" aria-pressed={on}
+        onClick={() => applyWatches(toggleWatch(store(), { machineId: machine.id, product, label: machine.name, absentAsOf: stock.asOf }))}>
+        {on ? 'Watching for a restock' : 'Watch for a restock'}
+      </button>
+    );
+  };
+
   const saveShare = (item) => {
     const saved = isFavorite(favorites, item.kind, item.id);
     const key = `${item.kind}:${item.id}`;
@@ -541,6 +560,7 @@ export default function MainPage() {
                         <span className={`stock-label stock-${result.stock?.[p]?.state || 'unknown'}`}>
                           {stockLabel(result.stock?.[p] || { state: 'unknown' }, now)}
                         </span>
+                        {result.stock?.[p]?.state === 'sold_out' && result.stock[p].asOf && watchButton(result.machine, p, result.stock[p])}
                       </li>
                     ))}
                   </ul>
@@ -679,6 +699,36 @@ export default function MainPage() {
                 )}
                 {!searchPerformed && (
                   <div className="search-results">{renderSearchResults()}</div>
+                )}
+                {!searchPerformed && !inlineMachineProducts && watches.length > 0 && (
+                  <section className="saved-list" aria-labelledby="watch-title">
+                    <h3 id="watch-title">Restock watch</h3>
+                    <div role="status">
+                      {watches.filter(w => catalogReady && w.pending && !w.gone).map(w => {
+                        const machine = machines.find(m => String(m.id) === String(w.machineId));
+                        return (
+                          <p key={`${w.machineId}:${w.product}`} className="restock-alert">
+                            <strong>Back in stock:</strong> {w.product} at {w.label} ({stockLabel(itemStock(machine, w.product, now), now).toLowerCase()}).{' '}
+                            <button type="button" className="link-action" onClick={() => { applyWatches(dismissAlert(watches, w.machineId, w.product)); handleMachineClick(machine); }}>Show</button>{' '}
+                            <button type="button" className="link-action" aria-label={`Dismiss ${w.product} at ${w.label}`} onClick={() => applyWatches(dismissAlert(watches, w.machineId, w.product))}>Dismiss</button>
+                          </p>
+                        );
+                      })}
+                    </div>
+                    <ul>
+                      {watches.map(w => {
+                        const machine = machines.find(m => String(m.id) === String(w.machineId));
+                        return (
+                          <li key={`${w.machineId}:${w.product}`}>
+                            <span className="saved-gone">{w.product} at {w.label}: {w.gone ? 'no longer listed' : !catalogReady ? 'checking…' : stockLabel(itemStock(machine, w.product, now), now)}</span>
+                            <button type="button" className="saved-remove" aria-label={`Stop watching ${w.product} at ${w.label}`}
+                              onClick={() => applyWatches(toggleWatch(store(), w))}>Stop watching</button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <p className="saved-note">Checked each time Munchr opens on this device. It tells you here only when an operator check or two separate reports say it&apos;s back; nothing is sent anywhere and there are no notifications.</p>
+                  </section>
                 )}
                 {!searchPerformed && !inlineMachineProducts && favorites.length > 0 && (
                   <section className="saved-list" aria-labelledby="saved-title">
