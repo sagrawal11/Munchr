@@ -382,6 +382,28 @@ for (const m of misses) {
   if (rand() < 0.5) events.push({ ...pick, event_type: 'directions_clicked', query: null, normalized_query: null, product_id: null, result_rank: null, timestamp: new Date(Date.parse(pick.timestamp) + 15000).toISOString() });
 }
 
+// Distance (H03): searches from a chosen building, and about a quarter of the rest (a shared location), get the
+// feet band to the nearest usable result, consistent with their local gap. Searches that led to directions were
+// nearer more often, so the rate falls with distance. The chosen machine is sometimes further than the nearest.
+const NEAR = ['under_250ft', '250_500ft', '500_1000ft'];
+const FAR = ['1000_2000ft', '2000ft_plus'];
+const directedSearches = new Set(events.filter(e => e.event_type === 'directions_clicked' && e.search_id).map(e => e.search_id));
+const bandOfSearch = new Map();
+for (const e of events.filter(x => x.event_type === 'search_performed')) {
+  e.eligible_count = e.local_gap === 'stockout' ? 0 : e.result_count;
+  if (e.local_gap === 'stockout' || (!e.origin_building && rand() >= 0.25)) continue;
+  const directed = directedSearches.has(e.search_id);
+  const far = e.local_gap === 'distance' || (!e.local_gap && rand() < (directed ? 0.12 : 0.4));
+  const r = rand();
+  e.distance_band = far ? FAR[r < (directed ? 0.8 : 0.5) ? 0 : 1] : NEAR[r < (directed ? 0.55 : 0.3) ? 0 : r < (directed ? 0.85 : 0.65) ? 1 : 2];
+  bandOfSearch.set(e.search_id, e.distance_band);
+}
+const BAND_ORDER = [...NEAR, ...FAR];
+for (const e of events.filter(x => x.event_type === 'directions_clicked' && bandOfSearch.has(x.search_id))) {
+  const i = BAND_ORDER.indexOf(bandOfSearch.get(e.search_id));
+  e.distance_band = BAND_ORDER[Math.min(BAND_ORDER.length - 1, i + (rand() < 0.3 ? 1 : 0))];
+}
+
 // Chronological order, like a real event stream.
 events.sort((a, b) => (a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : 0));
 

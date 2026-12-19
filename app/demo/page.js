@@ -10,6 +10,7 @@ import { formatRate } from '../../lib/demandReport';
 import { pct, hourLabel } from '../../lib/chartUtils';
 import ItemDrilldownCard from '../../src/components/ItemDrilldownCard';
 import FindsCard from '../../src/components/FindsCard';
+import DistanceCard from '../../src/components/DistanceCard';
 import '../operator/operator.css';
 import './demo.css';
 
@@ -115,6 +116,7 @@ export default function DemoDashboard() {
         <ItemDrilldownCard items={report.itemBreakdowns} />
 
         <FindsCard finds={report.finds} volume={report.headline.volume} localGap={report.localGap} reliability={report.reliability} recovery={report.recovery} alternatives={report.alternatives} />
+        <DistanceCard distance={report.distance} />
 
         <div className="analytics-card callout span-2">
           <h2>Recommended Actions</h2>
