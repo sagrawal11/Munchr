@@ -391,7 +391,7 @@ export const vendingMachines = [
       id: 44, 
       name: 'Rubenstein Vending Machine', 
       location: [35.999007, -78.942933], 
-      building: 'Rubenstein Hall',
+      building: 'Sanford School of Public Policy', // Rubenstein Hall is part of Sanford
       floor: 'Main Floor',
       notes: "Enter rubenstein from tower view road  across from the wellness center, straight ahead on the right",
       products: ['Lays Classic', 'Fritos Twists', 'Doritos Nacho Cheese', 'Sun Chips Harvest Cheddar', 'Lays Barbeque', 'Ruffles Cheddar & Sour Cream', 'Cheetos', 'Cheetos Cheddar Jalapeno', 'Popchips Sea Salt', 'Mini Pretzels', 'Pop Tarts', 'Gardettos Snack Mix', 'Bugles Nacho Cheese', 'Cheez It', 'Nature Valley Granola Bar', 'Mini Cookies', 'Black Forest Fruit Snacks', 'Peanut M&Ms', 'Beef Tender Bites', 'Grilled Cheese Crackers', 'Gushers', 'Toasted Cheese Peanut Butter Crackers', 'Peanut Butter Crackers', 'Rice Krispies Treats', "Reese's Peanut Butter Cups", "Reese's Fast Break", 'Kinder Bueno', 'Peanut M&Ms', 'Ghirardelli Milk Chocolate Caramel', 'Snickers', 'KitKat', 'Clif Bar Chocolate Chip', 'Crunch', 'Trail Mix', 'Coca Cola', 'Diet Coke', 'Sprite', 'Mellow Yellow', 'Dr. Pepper', 'Water']
