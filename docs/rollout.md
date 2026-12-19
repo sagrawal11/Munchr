@@ -58,6 +58,11 @@ trials; every other page works.
 with the code is safe: until it's applied, the API returns no popular ids, so the start screen shows no list and no
 search can carry the new tag. The check constraint is re-added, which scans `analytics_events` once.
 
+`20261225000100_analytics_start` makes `popular_products()` count only from 2027-01-06 (midnight, Duke time), the
+same start the dashboard and report use (`ANALYTICS_START` in `lib/demandReport.js`), and keeps a stock report
+from a test session `withdrawn` so it never moves a public label or lands in the review queue. Either order with the
+code is safe. Older events stay in the table and are simply not counted.
+
 ## First go-live
 
 Checked 2026-12-19 (read-only, through the public API): the hosted project has the tables from the first four
