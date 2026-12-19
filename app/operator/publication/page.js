@@ -77,14 +77,18 @@ export default function PublicationPage() {
     const w = monthWindow(month);
     // The month and the same length of time before it, which "Changes" compares against.
     const since = new Date(Date.parse(w.from) - w.days * 86400000).toISOString();
-    const { data, error, incomplete } = await fetchReportEvents(supabase, { since, until: w.to });
-    if (!data) {
+    const [{ data, error, incomplete }, trials] = await Promise.all([
+      fetchReportEvents(supabase, { since, until: w.to }),
+      supabase.from('trials').select('product_added,machine_id,outcome,outcome_at').gte('outcome_at', w.from).lt('outcome_at', w.to).limit(500),
+    ]);
+    if (!data || trials.error) {
       setBusy(false);
-      setMsg({ type: 'error', text: `Couldn't read ${monthName(month)}'s events (${error?.code || 'error'}). Nothing was saved.` });
+      setMsg({ type: 'error', text: `Couldn't read ${monthName(month)}'s ${data ? 'trials' : 'events'} (${(error || trials.error)?.code || 'error'}). Nothing was saved.` });
       return;
     }
     const pub = monthlyPublication(data, catalog.machines, {
       month, generatedAt: new Date().toISOString(), complete: !incomplete, eventsRead: data.length, exams: EXAM_PERIODS, catalogNote: catalogNotice(catalog),
+      trials: trials.data,
     });
     const { data: id, error: saveError } = await supabase.rpc('save_report_snapshot', { p_month: `${month}-01`, p_data: pub });
     setBusy(false);
@@ -228,7 +232,9 @@ function PublicationSheet({ row }) {
         <h3>Suggestions awaiting a decision</h3>
         {p.suggestions.length ? <ul className="report-reco-list">{p.suggestions.map(s => <li key={s}>{s}</li>)}</ul> : <p className="report-empty">None this month.</p>}
         <h3 className="report-subhead">Trial decisions</h3>
-        <p className="report-note">{p.trials.recorded.length ? '' : p.trials.note}</p>
+        {p.trials.recorded.length
+          ? <ul className="report-reco-list">{p.trials.recorded.map((x, i) => <li key={i}>{x.product} at {x.machine}: {x.outcome} ({x.decidedOn})</li>)}</ul>
+          : <p className="report-note">{p.trials.note}</p>}
       </section>
     </article>
   );
