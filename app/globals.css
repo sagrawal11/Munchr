@@ -30,7 +30,14 @@ body {
   -moz-osx-font-smoothing: grayscale;
   background-color: var(--mn-soft);
   min-height: 100vh;
+  min-height: 100dvh;
+  /* A column, so the footer (margin-top: auto in src/styles/pages.css) sits at the bottom of short pages. */
+  display: flex;
+  flex-direction: column;
 }
+
+/* Column items with auto side margins would shrink to their content; keep every section full width. */
+.app > * { width: 100%; }
 
 /* Shown when the live catalog is unavailable (lib/catalogClient.js). */
 .catalog-notice {
