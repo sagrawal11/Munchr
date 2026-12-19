@@ -1,7 +1,7 @@
 // B03: the map and the list come from one derivation, so filters, a late location fix and a delayed
 // catalog refresh can never disagree or restore unfiltered results.
 import { describe, it, expect } from 'vitest';
-import { deriveView, keepPlaces, localGapFields, nearestBand } from '../lib/search.js';
+import { deriveView, keepPlaces, localGapFields, nearestBand, nearestBuilding } from '../lib/search.js';
 import { getMachineCampus } from '../lib/campus.js';
 import { vendingMachines } from '../src/data/vendingMachines.js';
 
@@ -171,5 +171,26 @@ describe('E04 local gap: why a product search from a chosen building has no usab
     expect(gap('Celsius', 'Nowhere Hall')).toEqual({});
     expect(gap('Alpha')).toEqual({}); // a building lookup
     expect(gap('zzqx')).toEqual({}); // unresolved: could be a typo, not a stocking gap
+  });
+});
+
+
+describe('nearest building from a shared location (counts toward demand, disclosed, can be turned off)', () => {
+  const machines = [
+    { id: 1, building: 'Alpha', location: [36.0, -78.94] },
+    { id: 2, building: 'Beta', location: [36.0011, -78.94] }, // ~120 m north of Alpha
+    { id: 3, building: 'Gamma', location: null },
+  ];
+  const at = (lat, accuracy = 20) => ({ latitude: lat, longitude: -78.94, accuracy });
+
+  it('names the closest machine building when the fix is close and precise', () => {
+    expect(nearestBuilding(machines, at(36.0001))).toBe('Alpha');
+    expect(nearestBuilding(machines, at(36.0009))).toBe('Beta');
+  });
+
+  it('names nothing when nobody is near a machine building, the fix is vague, or there is no fix', () => {
+    expect(nearestBuilding(machines, at(36.004))).toBeNull(); // ~330 m from Beta: somewhere else
+    expect(nearestBuilding(machines, at(36.0001, 250))).toBeNull(); // GPS could be off by a building or two
+    expect(nearestBuilding(machines, null)).toBeNull();
   });
 });
