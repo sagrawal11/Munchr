@@ -41,7 +41,7 @@ reset role;
 -- Not even the owner can rewrite history.
 select t.expect_error('update public.action_decisions set decision = ''rejected''', '55000', 'owner edit');
 select t.expect_error('delete from public.action_decisions', '55000', 'owner delete');
-select t.expect_error('truncate public.action_decisions', '55000', 'owner truncate');
+select t.expect_error('truncate public.action_decisions cascade', '55000', 'owner truncate, even cascading');
 
 -- Another org sees none of it; an account with no org can't decide; anon can't read or decide.
 select t.act_as('b@acme.test');
