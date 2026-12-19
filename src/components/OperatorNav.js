@@ -10,7 +10,7 @@ const GROUPS = [
   ['Overview', [['Dashboard', '/operator']]],
   ['Reports', [['Demand report', '/operator/report'], ['Monthly publication', '/operator/publication']]],
   ['Geography', [['Placement', '/operator/placement']]],
-  ['Machine performance', [['Student reports', '/operator/reports'], ['Field check', '/operator/audit'], ['Health', '/operator/health']]],
+  ['Machine performance', [['Student reports', '/operator/reports'], ['Field check', '/operator/audit'], ['Supply and sales', '/operator/supply'], ['Health', '/operator/health']]],
   ['Inventory and integrations', [['Inventory', '/operator/inventory'], ['Sources', '/operator/sources'], ['Integrations', '/operator/integrations']]],
 ];
 // What each scoped view reads from the scope; every other link goes plain.
