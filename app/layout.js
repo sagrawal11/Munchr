@@ -1,6 +1,6 @@
 import './globals.css';
-import Link from 'next/link';
 import Footer from '../src/components/Footer';
+import Hero from '../src/components/Hero';
 
 export const metadata = {
   title: 'Munchr — Duke Campus Vending',
@@ -11,7 +11,7 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: '#00539B',
+  themeColor: '#FFFBF0', // Sunflower cream, the finder's header
   width: 'device-width',
   initialScale: 1,
 };
@@ -28,23 +28,7 @@ export default function RootLayout({ children }) {
           rel="stylesheet"
         />
         <div className="app">
-          <div className="hero-section">
-            <div className="container">
-              <div className="hero-logo">
-                <Link href="/">
-                  <img
-                    src="/munchrlogo.png"
-                    alt="Munchr Logo"
-                    className="hero-logo-image"
-                    width="500"
-                    height="116"
-                    fetchPriority="high"
-                  />
-                </Link>
-              </div>
-              <p className="hero-description">Your Guide to Vending Machines on Campus</p>
-            </div>
-          </div>
+          <Hero />
           {children}
           <Footer />
         </div>

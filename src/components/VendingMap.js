@@ -1,20 +1,18 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap, Circle } from 'react-leaflet';
+import React, { useEffect, useState } from 'react';
+import { MapContainer, TileLayer, Marker, Tooltip, ZoomControl, CircleMarker, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { calculateDistance } from '../utils/distance';
-import { groupProductsByCategory } from '../data/productCategories';
-import { formatFreshness } from '../utils/freshness';
-import { whereLine, distanceLabel, factsLine } from '../../lib/machineFacts';
 
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: '/leaflet/marker-icon-2x.png',
-  iconUrl: '/leaflet/marker-icon.png',
-  shadowUrl: '/leaflet/marker-shadow.png',
-});
+// Sunflower pins: 36×44 artwork with the tip at (18, 42). Smaller when zoomed out to both campuses so 64 machines
+// don't pile up; the selected one larger and yellow, with its building named above it.
+const pin = (url, w) => L.icon({ iconUrl: url, iconSize: [w, Math.round(w * 44 / 36)], iconAnchor: [w / 2, Math.round(w * 42 / 36)] });
+const FAR = pin('/brand/pin-default.svg', 24);
+const NEAR = pin('/brand/pin-default.svg', 34);
+const SELECTED = pin('/brand/pin-selected.svg', 44);
+const SPREAD_ZOOM = 16; // below this the campus is in view and pins shrink
+const pinName = (m) => [m.building, m.floor].filter(Boolean).join(', ');
 
 // Refits when the set of machines shown changes, not when the same list is re-derived (the page clock ticks every
 // minute), so a student panning the map isn't pulled back.
@@ -28,7 +26,7 @@ function MapUpdater({ visibleMachines, userLocation }) {
         const points = [...visibleMachines.map(m => m.location)];
         if (userLocation) points.push([userLocation.latitude, userLocation.longitude]);
         if (points.length > 0 && map._container) {
-          map.fitBounds(L.latLngBounds(points), { padding: [50, 50], maxZoom: 18 });
+          map.fitBounds(L.latLngBounds(points), { paddingTopLeft: [30, 70], paddingBottomRight: [60, 40], maxZoom: 17 });
         }
       }
     }, 200);
@@ -47,88 +45,40 @@ function UserLocationMarker({ position }) {
     } catch {}
   }, [position, map]);
   if (!position) return null;
-  return (
-    <Circle
-      center={position}
-      radius={4}
-      pathOptions={{ color: 'green', fillColor: 'green', fillOpacity: 0.65 }}
-    />
-  );
+  return <CircleMarker center={position} radius={7} interactive={false}
+    pathOptions={{ color: '#FFFFFF', weight: 3, fillColor: '#254F80', fillOpacity: 1 }} />;
 }
 
-
-function CategorySummary({ products }) {
-  const grouped = groupProductsByCategory(products);
-  return (
-    <div className="category-summary">
-      {Object.entries(grouped).map(([category, items]) => (
-        <div key={category} className="category-item">
-          <span className="category-name">{category}</span>
-          <span className="category-count">({items.length})</span>
-        </div>
-      ))}
-    </div>
-  );
+// Tapping a pin opens that machine in the sheet below (no popup in between).
+function Pins({ markers, selectedId, onMachineClick }) {
+  const map = useMap();
+  const [zoom, setZoom] = useState(() => map.getZoom());
+  useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
+  return markers.map(machine => {
+    const selected = machine.id === selectedId;
+    return (
+      <Marker key={machine.id} position={machine.location} keyboard title={pinName(machine)} alt={pinName(machine)}
+        icon={selected ? SELECTED : zoom < SPREAD_ZOOM ? FAR : NEAR} zIndexOffset={selected ? 1000 : 0}
+        eventHandlers={{ click: () => onMachineClick(machine) }}>
+        {selected && <Tooltip permanent direction="top" offset={[0, -52]} className="fd-pin-label">{machine.building}</Tooltip>}
+      </Marker>
+    );
+  });
 }
 
-// stockLines(machine): the same per-product stock labels the result cards show for the current search ([] = none).
-export default function VendingMap({ visibleMachines, inlineMachine, userLocation, onMachineClick, onDirections, stockLines = () => [] }) {
+export default function VendingMap({ visibleMachines, inlineMachine, userLocation, onMachineClick }) {
   const dukeCenter = [36.0014, -78.9382];
   const markers = inlineMachine ? [inlineMachine] : visibleMachines;
 
   return (
-    <MapContainer
-      center={dukeCenter}
-      zoom={16}
-      scrollWheelZoom={true}
-      style={{ height: '100%', width: '100%' }}
-    >
+    <MapContainer center={dukeCenter} zoom={16} scrollWheelZoom={true} zoomControl={false} style={{ height: '100%', width: '100%' }}>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-
-      {markers.map(machine => (
-        <Marker key={machine.id} position={machine.location}>
-          <Popup>
-            <div
-              className="machine-popup clickable-popup"
-              onClick={() => onMachineClick(machine)}
-              style={{ cursor: 'pointer' }}
-            >
-              <h3>{machine.name}</h3>
-              <p>{whereLine(machine)}</p>
-              {userLocation && (
-                <p>{distanceLabel(calculateDistance(userLocation.latitude, userLocation.longitude, machine.location[0], machine.location[1]))}</p>
-              )}
-              <p className="popup-facts">{factsLine(machine, Date.now())}</p>
-              {stockLines(machine).length
-                ? stockLines(machine).map(line => <p key={line} className="popup-freshness">{line}</p>)
-                : <p className="popup-freshness">{formatFreshness(machine.lastUpdated)}</p>}
-              <div className="popup-products">
-                <p><strong>Available Categories:</strong></p>
-                <CategorySummary products={machine.products} />
-              </div>
-              <div className="popup-click-hint">
-                <p><em>Click to view all products →</em></p>
-              </div>
-              {onDirections && (
-                <button
-                  className="popup-directions-btn"
-                  onClick={(e) => { e.stopPropagation(); onDirections(machine); }}
-                >
-                  Get Directions
-                </button>
-              )}
-            </div>
-          </Popup>
-        </Marker>
-      ))}
-
-      {userLocation && (
-        <UserLocationMarker position={[userLocation.latitude, userLocation.longitude]} />
-      )}
-
+      <ZoomControl position="bottomright" />
+      <Pins markers={markers} selectedId={inlineMachine?.id} onMachineClick={onMachineClick} />
+      {userLocation && <UserLocationMarker position={[userLocation.latitude, userLocation.longitude]} />}
       {/* One map for the whole visit: remounting it mid-zoom threw from Leaflet's transition handler. */}
       <MapUpdater visibleMachines={markers} userLocation={userLocation} />
     </MapContainer>

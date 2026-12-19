@@ -62,7 +62,7 @@ function Footer() {
     : `© ${year} Munchr · Find vending machines on campus`;
 
   return (
-    <footer className="footer">
+    <footer className={pathname === '/' ? 'footer mn-footer' : 'footer'}>
       <div className="container">
         <nav className="footer-links" aria-label="Footer">
           {links.map((l) => (

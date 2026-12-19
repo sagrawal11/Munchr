@@ -2,10 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { suggest } from '../../lib/matcher';
 import { getProductLabel } from '../data/productCategories';
 import ProductImage from './ProductImage';
+import Icon from './Icon';
 import { getBuildingImage } from '../utils/productImages';
 import './SearchBar.css';
 
-function SearchBar({ onSearch, inputRef, clearTrigger, machines = [] }) {
+// term: the submitted search, so the box shows what the results are for (a saved item, a correction or a shared link
+// runs a search the student didn't type). onClear: the x button.
+function SearchBar({ onSearch, onClear, term = '', inputRef, clearTrigger, machines = [] }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -22,18 +25,16 @@ function SearchBar({ onSearch, inputRef, clearTrigger, machines = [] }) {
     }
   }, [clearTrigger]);
 
-  // Update suggestions when the term or the catalog changes (a live sync refreshes them without a reload).
   useEffect(() => {
-    if (searchTerm.trim().length >= 2) {
-      const newSuggestions = suggest(searchTerm, machines);
-      setSuggestions(newSuggestions);
-      setShowSuggestions(newSuggestions.length > 0);
-      setSelectedIndex(-1);
-    } else {
-      setSuggestions([]);
-      setShowSuggestions(false);
-      setSelectedIndex(-1);
-    }
+    setSearchTerm(term);
+    setShowSuggestions(false);
+  }, [term]);
+
+  // Update suggestions when the term or the catalog changes (a live sync refreshes them without a reload). They open
+  // only while the student types, never after a search fills the box.
+  useEffect(() => {
+    setSuggestions(searchTerm.trim().length >= 2 ? suggest(searchTerm, machines) : []);
+    setSelectedIndex(-1);
   }, [searchTerm, machines]);
 
   // Handle keyboard navigation
@@ -70,6 +71,7 @@ function SearchBar({ onSearch, inputRef, clearTrigger, machines = [] }) {
 
   const handleInputChange = (e) => {
     setSearchTerm(e.target.value);
+    setShowSuggestions(true);
   };
 
   const handleInputFocus = () => {
@@ -90,6 +92,7 @@ function SearchBar({ onSearch, inputRef, clearTrigger, machines = [] }) {
     setSearchTerm(suggestion.value);
     setShowSuggestions(false);
     setSelectedIndex(-1);
+    inputRef?.current?.blur(); // put the phone keyboard away so the results show
     onSearch(suggestion.value, { type: suggestion.type, id: suggestion.id });
   };
 
@@ -98,14 +101,24 @@ function SearchBar({ onSearch, inputRef, clearTrigger, machines = [] }) {
     onSearch(searchTerm);
     setShowSuggestions(false);
     setSelectedIndex(-1);
+    inputRef?.current?.blur();
+  };
+
+  const clear = () => {
+    setSearchTerm('');
+    setShowSuggestions(false);
+    onClear?.();
+    inputRef?.current?.focus();
   };
 
   return (
     <div className="search-container-wrapper">
-      <form className="search-bar" onSubmit={handleSubmit}>
+      <form className="search-bar" role="search" onSubmit={handleSubmit}>
+        <button type="submit" className="search-icon-btn" aria-label="Search"><Icon name="search" /></button>
         <input
           type="text"
-          placeholder="Search for snacks, drinks, or buildings..."
+          enterKeyHint="search"
+          placeholder="Search snacks, drinks or buildings"
           value={searchTerm}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
@@ -113,7 +126,7 @@ function SearchBar({ onSearch, inputRef, clearTrigger, machines = [] }) {
           onBlur={handleInputBlur}
           className="search-input"
           ref={inputRef}
-          aria-label="Search for snacks, drinks, or buildings"
+          aria-label="Search snacks, drinks or buildings"
           role="combobox"
           aria-autocomplete="list"
           aria-expanded={showSuggestions && suggestions.length > 0}
@@ -121,9 +134,7 @@ function SearchBar({ onSearch, inputRef, clearTrigger, machines = [] }) {
           aria-activedescendant={showSuggestions && selectedIndex >= 0 ? `suggestion-${selectedIndex}` : undefined}
           autoComplete="off"
         />
-        <button type="submit" className="search-button" aria-label="Search">
-          Search
-        </button>
+        {searchTerm && <button type="button" className="search-icon-btn" aria-label="Clear search" onClick={clear}><Icon name="x" /></button>}
       </form>
 
       {showSuggestions && suggestions.length > 0 && (
