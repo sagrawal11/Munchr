@@ -175,7 +175,7 @@ describe('E04 local gap: why a product search from a chosen building has no usab
 });
 
 
-describe('nearest building from a shared location (counts toward demand, disclosed, can be turned off)', () => {
+describe('nearest building from a shared location (counts toward demand; never the coordinates)', () => {
   const machines = [
     { id: 1, building: 'Alpha', location: [36.0, -78.94] },
     { id: 2, building: 'Beta', location: [36.0011, -78.94] }, // ~120 m north of Alpha

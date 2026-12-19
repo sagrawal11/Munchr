@@ -11,9 +11,9 @@ migration or a plan. Mocked integrations can be "done (local)" while their produ
 
 | | |
 |---|---|
-| Branch | `build/r0-r1-baseline` (off `master` @ `ce40609`) |
-| Current release | R7 done locally (handoff below); every engineering release (R0–R7) is done locally, nothing is deployed |
-| Last verified | 2026-12-19 (R7 boundary): `npm test` 792 passed · `npm run test:db` ok (legacy upgrade and clean install, 17 branch migrations; R7 adds none) · `npm run lint` 0 errors / 5 pre-existing warnings · `npm run build` ok, and the production build served against the local Supabase stack for the walk in the R7 handoff below |
+| Branch | `design/sunflower-finder` (off `build/r0-r1-baseline` @ `e76ee78`, itself off `master` @ `ce40609`) |
+| Current release | R7 done locally; Sunflower redesign screen 1 (the mobile finder) built locally, awaiting Sarthak's review. Nothing is deployed |
+| Last verified | 2026-12-19 (Sunflower screen 1): `npm test` 794 passed · `npm run lint` 0 errors / 4 pre-existing warnings · `npm run build` exit 0, no hosted-project references · browser walk at 320/390/768/1280 (below) |
 | Next exact task | Engineering waits on the human work below. First: rotate the database password, then (with authorization) apply `20261213000000` through `20261223000100` to the hosted project, schema before code (`docs/rollout.md`), then deploy. After that, the F02 field test and the first real trial |
 | Resume commands | `git switch build/r0-r1-baseline && npm ci && npm test && npm run test:db && npm run lint && npm run build` |
 
@@ -21,6 +21,37 @@ When resuming: read the spec, read this file, `git log --oneline master..HEAD` a
 earliest unfinished dependency below.
 
 ## Release handoffs
+
+### Sunflower redesign, screen 1: the mobile finder (2026-12-19)
+
+Kit: `Munchr-Redesign-Kit.zip` + style guide (kept outside the repo; only `src/styles/sunflower.css`, its DM Sans
+faces and OFL licence, and `public/brand/` came in). Process: one screen at a time, proposal first, Sarthak approves,
+then build. Styles for this screen are scoped to `.mn-finder` in `src/styles/finder.css`; other pages keep the blue
+hero until their pass (`src/components/Hero.js` skips `/`).
+
+**Approved decisions:** map first under a cream header with an in-flow white sheet (no drag); kit pins, smaller when
+zoomed out, the selected one yellow and labelled; a pin or a result's building opens the machine (no popup);
+Directions is the one yellow action and stays on screen; "Did you find it?" only in the machine view (and after
+directions); one Save for a one-machine building; unknown stock said once under a machine's products; the search
+keeps its query and the clear button replaces Reset; the native campus picker; inline location errors.
+
+**Location (B07/H03):** "Where are you?" folds into the location control ("Use my location", or "No GPS? Choose a
+building"). A shared location sends its nearest machine building as `origin_building` (`nearestBuilding` in
+`lib/search.js`: accuracy ≤ 100 m, within ~160 m; never coordinates). Sarthak decided there is no in-app notice and
+no opt-out; the privacy page keeps one plain sentence. This departs from spec P01's "separate clear disclosure and
+choice" by his decision.
+
+**Walk (dev, then the production build, local stack, `MUNCHR_ORG_ID=1` so only Duke's 64 machines show):** start,
+Celsius results (22), a result's building → Bryan Center with the yellow pin, View all 63, Perkins (one machine,
+building Save), Randolph ("Which machine in Randolph Residence Hall?"), Red Bull (no match; map shows Bryan Center
+and Keohane Quad), East campus + Perkins (campus question, Yes switches to West), saved items, a restock watch, the
+back-from-directions prompt, refused location (inline message, `location_permission_denied` still sent), GPS at
+Perkins (search sent `origin_building: Perkins Library`, no coordinates in any payload). No horizontal scroll at
+320/390/768/1280; axe clean except `target-size` on overlapping map pins at campus zoom (known; the list is the
+alternative). No console errors.
+
+**Not done in this pass:** favicons and app icons (`public/manifest.json` still names the blue theme), the other
+screens, and a real-phone check.
 
 ### R7 handoff (2026-12-19)
 

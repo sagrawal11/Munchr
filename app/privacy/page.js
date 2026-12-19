@@ -26,7 +26,7 @@ export default function PrivacyPage() {
           visit and is discarded the moment you close the tab. It&apos;s not a profile, not an account, and isn&apos;t
           linked to your identity, your device, or anything else.</li>
         <li>Which products and machines are <strong>searched for and tapped</strong>, and whether a search found results.</li>
-        <li><strong>Approximate context</strong> — the campus and building associated with a result, the building you pick under &ldquo;Where are you?&rdquo; if you pick one, and device type (mobile/desktop). No precise location, ever.</li>
+        <li><strong>Approximate context</strong> — the campus and building associated with a result, the building you choose, or, if you share your location, the name of the nearest building with a vending machine, and device type (mobile/desktop). Never your coordinates.</li>
       </ul>
 
       <h2 style={h2}>Saved items, restock watches and shared links</h2>
@@ -40,10 +40,10 @@ export default function PrivacyPage() {
 
       <h2 style={h2}>Location</h2>
       <p>
-        If you choose to enable location, it is used <strong>in your browser only</strong> to sort vending
-        machines by distance and show how far they are. We do <strong>not store your precise coordinates</strong>
-        and we do not track your movement — analytics record at most campus- or building-level context.
-        You can use Munchr without sharing location.
+        If you choose to share your location, it is used <strong>in your browser</strong> to sort vending
+        machines by distance and show how far they are. Your coordinates never leave your browser and we do not
+        track your movement. At most, the name of the nearest building with a vending machine is recorded with a
+        search. You can use Munchr without sharing location.
       </p>
 
       <h2 style={h2}>Why we collect it</h2>
