@@ -12,15 +12,65 @@ migration or a plan. Mocked integrations can be "done (local)" while their produ
 | | |
 |---|---|
 | Branch | `build/r0-r1-baseline` (off `master` @ `ce40609`) |
-| Current release | R5 in progress: B12, B14, D01–D03, D05, V01 and V02 done locally; boundary checks next |
-| Last verified | 2026-12-14 (R3 boundary): `npm test` 613 passed + 6 expected-fail · `npm run test:db` ok (legacy upgrade and clean install, 11 branch migrations) · `npm run lint` 0 errors / 5 pre-existing warnings · `npm run build` ok (25 routes), and the production build served against the local Supabase stack for the walk in the R3 handoff below |
-| Next exact task | R5 boundary: full suite, lint, build, DB tests, a production walk on the local stack and the R5 handoff. Then R6 (R01–R03, X01–X03) |
+| Current release | R5 done locally (handoff below); R6 next |
+| Last verified | 2026-12-18 (R5 boundary): `npm test` 743 passed · `npm run test:db` ok (legacy upgrade and clean install, 15 branch migrations) · `npm run lint` 0 errors / 5 pre-existing warnings · `npm run build` ok, and the production build served against the local Supabase stack for the walk in the R5 handoff below |
+| Next exact task | R6 / R01: replace the fixed request boost and two-machine rule with candidate actions tied to a product, place, time range and reason, beside a simple count-based baseline. Then R02–R03 and X01–X03 |
 | Resume commands | `git switch build/r0-r1-baseline && npm ci && npm test && npm run test:db && npm run lint && npm run build` |
 
 When resuming: read the spec, read this file, `git log --oneline master..HEAD` and `git diff`, then start at the
 earliest unfinished dependency below.
 
 ## Release handoffs
+
+### R5 handoff (2026-12-18)
+
+**What works now (local only, nothing deployed):** an operator imports one kind of data at a time (a planogram,
+a stock count, sales or service records) from a CSV or a Nayax pull. Columns like "Qty" or "Units" are never
+guessed, a machine matched only by name is offered and never assumed, and "Check the import" is the database's own
+dry run. The import then writes all of it or none of it. The same file twice is refused; an overlapping export adds
+only new sales and holds any that changed. Machines get their ids from the database, a pin at 0,0 is refused, and a
+product keeps every slot it's in. A verified feed can run on a schedule, one run at a time, with bounded retries and
+alerts the operator sees on the Integrations page; nothing is scheduled yet because no feed is verified.
+`/operator/supply` shows, per machine and product, how long it was in stock, sold out or unknown, the searches made
+at that building and how many came while it was out, and what sold. A feed that stops shows as unknown, and a
+period without sales data says so, never zero.
+
+**End-to-end walk on the production build, against the local stack:**
+- The cron route refused a missing or wrong secret (401). A due feed imported its counts and held a machine it
+  couldn't match by ID as an alert; called again, it wasn't due. On dev it was also run on an unchanged file
+  (unchanged), a stale one (imported, late-update alert) and a missing one (failed, missing-file alert).
+- A planogram file added two slots to a matched machine; the same file again was refused with its first import time.
+- Supply and sales for the fictional org: Celsius in stock 159 h of 159 h known, 4 searches, none while out, 1
+  refill, 4 units for $10.00; Doritos 1 stockout and its one search counted while out. Duke's operator saw only
+  Duke's rows, and an account with no org was refused with nothing loaded.
+- Every operator page, Supply and sales included, was axe clean with no overflow at 320 or 390, and the nav marked
+  the current page. A student Celsius search still returned 22.
+
+**Found and fixed along the way:**
+- A longitude's minus sign was stripped by the CSV number cleaner, which would have pinned western machines in the
+  wrong hemisphere (`normCoord`).
+- After an import the page kept its old machine list, so it couldn't offer the machine it had just created.
+- "Add product" named a unique key the slot migration replaces, so it would have failed on one side of the deploy.
+  It now finds or adds the slot-less listing.
+- The supply page first cut evidence at the window's end, which hid every file imported within the hour.
+- Two note colours were below AA contrast.
+
+**Kept limited on purpose:**
+- No feed is scheduled and no host cron exists until a feed is verified (D04).
+- A sales row that changed since it was imported is held, not applied; there's no correction review yet.
+- Sales without a transaction ID count as units but not revenue.
+- Sales coverage is each import's first to last sale, so quiet ends of an export count as not covered.
+- Restocking compared with peak demand, and depletion forecasts, wait for real refill histories.
+- Nayax's transaction ID field name is unverified against a live account.
+
+**Needs you before any of this is live:**
+- Apply the migrations from `20261213000000` through `20261221000100` to the hosted project, schema before code. The
+  new ones in R5 are `20261220000100` (import ledger; Postgres 15+; deploy the code right after it, see
+  `docs/rollout.md`) and `20261221000100` (connector runs).
+- Ask Duke Vending for a pilot feed (D04). Once one is verified, set the connector config, its secret and
+  `CRON_SECRET` at the host and add the cron.
+- Rotate the database password, enter the exam periods, check the hosted backups, add uptime and 5xx alerts, and
+  gate Sources, Health and Placement to a founder role (all carried from R4).
 
 ### R4 handoff (2026-12-18)
 
