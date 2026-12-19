@@ -17,6 +17,7 @@ import OperatorNav from '../../../src/components/OperatorNav';
 
 const NONE = '';
 const NAYAX_MODES = ['assortment', 'sales'];
+const RUN_STATUS = { running: 'Running', imported: 'Imported', unchanged: 'No change since the last run', failed: 'Failed; nothing written', abandoned: 'Stopped: took too long' };
 const plural = (n, one, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 export default function IntegrationsPage() {
@@ -30,6 +31,7 @@ export default function IntegrationsPage() {
   const [busy, setBusy] = useState(false);
   const [check, setCheck] = useState(null); // { batch, result } from a dry run of exactly what would be imported
   const [imported, setImported] = useState(0); // bumps after each import, so the machine list includes what it made
+  const [runs, setRuns] = useState([]); // D05: recent scheduled runs and their alerts
 
   const [fileName, setFileName] = useState(null);
   const [csvText, setCsvText] = useState('');
@@ -59,6 +61,9 @@ export default function IntegrationsPage() {
         if (error) setMsg({ type: 'error', text: `Couldn't load your machines (${error.code}). Nothing can be matched until they load.` });
         else setExisting(data || []);
       });
+    // Before the connector migration there's no table; the list just stays hidden.
+    supabase.from('connector_runs').select('id,connector,started_at,status,alerts').eq('org_id', orgId)
+      .order('started_at', { ascending: false }).limit(10).then(({ data }) => setRuns(data || []));
   }, [orgId, imported]);
 
   const records = useMemo(() => {
@@ -345,6 +350,29 @@ export default function IntegrationsPage() {
             {busy ? 'Importing…' : 'Import'}
           </button>
           <p className="integ-hint integ-after">All of it is written or none of it. Rows already imported are skipped, and the same file twice is refused.</p>
+        </div>
+      )}
+
+      {runs.length > 0 && (
+        <div className="integ-card">
+          <h2 className="inv-section-title">Scheduled imports</h2>
+          <p className="integ-hint">The latest runs of your verified feeds. A failed run writes nothing, and the last good data keeps its own time.</p>
+          <div className="finds-table-wrap" tabIndex={0} role="region" aria-label="Scheduled runs (scrolls sideways)">
+            <table className="finds-table">
+              <caption className="sr-only">Recent scheduled import runs</caption>
+              <thead><tr><th scope="col">Feed</th><th scope="col">Started (Duke time)</th><th scope="col">Result</th><th scope="col">Needs a look</th></tr></thead>
+              <tbody>
+                {runs.map(r => (
+                  <tr key={r.id}>
+                    <th scope="row">{r.connector}</th>
+                    <td>{new Date(r.started_at).toLocaleString('en-US', { timeZone: CAMPUS_TZ, dateStyle: 'medium', timeStyle: 'short' })}</td>
+                    <td>{RUN_STATUS[r.status] || r.status}</td>
+                    <td>{r.alerts?.length ? r.alerts.map(a => <div key={a.kind}>{a.detail}</div>) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
