@@ -65,6 +65,11 @@ migrations and none after, so it's at `20260615000000`. That's 20 migrations beh
 `20260618000000_org_isolation` (which puts every existing row in the Duke org) to `20261224000100`. `npm run test:db`
 replays exactly that upgrade over rows in the hosted shape and checks they're all kept and scoped to Duke.
 
+Done on 2026-12-19: the 20 migrations went in as one transaction (dry run with rollback first), the history table
+was created with all 24 versions, and PR #1 was merged minutes later. The hosted project had a Supabase
+`ensure_rls` event trigger that turns on RLS for new public tables; every table here already has RLS, so it changed
+nothing. The steps, for a project in the same state:
+
 Schema first, then code, with nobody running an import in between. From the repo root:
 
 ```
