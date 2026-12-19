@@ -20,7 +20,7 @@ const OPERATOR_ABOUT = { href: '/operator/about', label: 'About' };
 const OPERATOR_BASE = [
   { href: '/operator/privacy', label: 'Privacy' },
   { href: '/operator/terms', label: 'Terms' },
-  { href: '/operator/trust', label: 'Trust & Security' },
+  { href: '/operator/trust', label: <>Trust<span className="footer-long"> &amp; Security</span></> },
   { href: '/operator/dpa', label: 'DPA' },
   CONTACT,
 ];
@@ -39,9 +39,7 @@ function Footer() {
     links = authed ? OPERATOR_BASE : [OPERATOR_ABOUT, ...OPERATOR_BASE];
   }
 
-  const note = isOperator
-    ? `© ${year} Munchr · Demand intelligence for vending`
-    : `© ${year} Munchr · Find vending machines on campus`;
+  const tagline = isOperator ? 'Demand intelligence for vending' : 'Find vending machines on campus';
 
   return (
     <footer className="mn-footer">
@@ -50,7 +48,7 @@ function Footer() {
           <a key={l.href} href={l.href}>{l.label}</a>
         ))}
       </nav>
-      <p className="footer-note">{note}</p>
+      <p className="footer-note">© {year} Munchr<span className="footer-tagline"> · {tagline}</span></p>
     </footer>
   );
 }
