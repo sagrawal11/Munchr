@@ -11,8 +11,8 @@ migration or a plan. Mocked integrations can be "done (local)" while their produ
 
 | | |
 |---|---|
-| Branch | `design/sunflower-finder` (off `build/r0-r1-baseline` @ `e76ee78`, itself off `master` @ `ce40609`) |
-| Current release | Live on munchr.app since 2026-12-19: R0 to R7 and the Sunflower redesign (PR #1, merge `e8c1b79`), with the hosted database migrated through `20261224000100` |
+| Branch | `build/images-analytics-start` (off `master` @ `16a6c74`) |
+| Current release | Live on munchr.app since 2026-12-19: R0 to R7 and the Sunflower redesign (PR #1, merge `e8c1b79`), with the hosted database migrated through `20261224000100`; this branch adds `20261225000100` |
 | Last verified | 2026-12-19 (Sunflower screen 1): `npm test` 794 passed · `npm run lint` 0 errors / 4 pre-existing warnings · `npm run build` exit 0, no hosted-project references · browser walk at 320/390/768/1280 (below) |
 | Next exact task | Engineering waits on the human work below. First: rotate the database password, then (with authorization) apply `20261213000000` through `20261224000100` to the hosted project, schema before code (`docs/rollout.md`), then deploy. After that, the F02 field test and the first real trial |
 | Resume commands | `git switch build/r0-r1-baseline && npm ci && npm test && npm run test:db && npm run lint && npm run build` |
@@ -21,6 +21,22 @@ When resuming: read the spec, read this file, `git log --oneline master..HEAD` a
 earliest unfinished dependency below.
 
 ## Release handoffs
+
+### Pictures, analytics start and a simpler operator dashboard (2026-12-19)
+
+- Analytics count from 2027-01-06, midnight Duke time: dashboard, report and `popular_products()` (migration
+  `20261225000100_analytics_start`). Before that the dashboard says "Counting starts January 6". Older rows stay.
+- Test mode sticks: `?test=1` once per browser keeps it on (localStorage `munchr_test`) until `?test=0`. Test
+  stock reports are stored `withdrawn`, so they never change a public label or reach the review queue.
+- Every product (163) and every building with a machine (51) has a photo; anything new without one gets a Sunflower
+  placeholder instead of a broken image. Building photos were supplied by the owner. Rubenstein Hall is filed under
+  Sanford School of Public Policy (machine 44); `lib/coverage.test.js` keeps the §15 worked example on the spec's
+  52-building snapshot.
+- Operator nav: five sections (Overview, Reports, Decisions, Machines, Data) with tabs inside a section. The dashboard
+  shows the four numbers, Unmet demand, Top searches and Direct requests; the other nine views sit under "More
+  insights", one at a time. Approved from a mockup (`screen4.html`).
+- Verified: `npm test` 798 passed (one fewer per-building case after the merge), lint clean, every operator page at
+  1280 and 390 with axe clean and no overflow.
 
 ### Sunflower redesign, screen 3: the operator pages and /demo (2026-12-19)
 

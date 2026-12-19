@@ -2,9 +2,13 @@
 // This maps product names to their corresponding image files
 // Images should be placed in public/images/products/
 
+// Drawn when a product has no picture yet.
+export const PRODUCT_PLACEHOLDER = '/images/placeholder-product.svg';
+export const BUILDING_PLACEHOLDER = '/images/placeholder-building.svg';
+
 export const getProductImage = (productName) => {
   // Normalize the product name for consistent matching
-  const normalizedName = productName.toLowerCase().trim();
+  const normalizedName = productName.toLowerCase().replace(/[\u2018\u2019]/g, "'").trim();
   
   // Product image mapping - add your image mappings here
   const productImageMap = {
@@ -23,7 +27,7 @@ export const getProductImage = (productName) => {
     
     // Cheetos
     'cheetos': '/images/products/cheetos.png',
-    'cheetos cheddar jalepeno': '/images/products/cheetos-cheddar-jalapeno.jpeg',
+    'cheetos cheddar jalapeno': '/images/products/cheetos-cheddar-jalepeno.jpeg',
     "chester's flamin hot fries": '/images/products/chesters.jpg',
     
     // Drinks
@@ -77,10 +81,10 @@ export const getProductImage = (productName) => {
     'strawberry grape juice': '/images/products/strawberry-grape-juice.jpeg',
     'starry': '/images/products/starry.jpeg',
     'fruit punch': '/images/products/fruit-punch.jpeg',
-    'sunkist strawberry': '/images/products/sunkist-strawberry.jpeg',
-    'starbucks vanilla double shot': '/images/products/vanilladoubleshot.webp',
-    'storm': '/images/products/storm.avif',
-    'kickstart': '/images/products/kickstart.avif',
+    'sunkist strawberry': '/images/products/sunkist_strawberry.jpeg',
+    'starbucks vanilla double shot': '/images/products/starbucks-vanilla-double-shot.webp',
+    'storm': '/images/products/storm.webp',
+    'kickstart': '/images/products/kickstart.webp',
 
 
     // Candy & Sweets
@@ -149,24 +153,40 @@ export const getProductImage = (productName) => {
     'big honey bun': '/images/products/big-honey-bun.jpeg',
     'nature valley peanut butter granola bar': '/images/products/nature-valley-peanut-butter-granola-bar.webp',
     'peanut butter crackers': '/images/products/peanut-butter-crackers.jpeg',
-    'toasted cheese peanut butter crackers': 'images/products/toasted-cheese-peanut-butter-crackers.jpeg',
-    'tubs bar-b-que pork rinds': 'images/products/barbeque-pork-rinds.webp',
-    'think! protein bar': 'images/products/think-protein-bar.webp',
-    'belvita': 'images/products/belvita.webp',
-    'classic cookie': 'images/products/classic-cookie.jpeg',
-    'mini cookies': 'images/products/bite-sized-cookies.jpeg',
-    'grilled cheese crackers': 'images/products/grilled-cheese-crackers.jpeg',
-    'nature valley almond butter biscuits': 'images/products/almond-butter-biscuits.webp',
+    'toasted cheese peanut butter crackers': '/images/products/toasted-cheese-peanut-butter-crackers.jpeg',
+    'tubs bar-b-que pork rinds': '/images/products/barbeque-pork-rinds.webp',
+    'think! protein bar': '/images/products/think-protein-bar.webp',
+    'belvita': '/images/products/belvita.webp',
+    'classic cookie': '/images/products/classic-cookie.jpeg',
+    'mini cookies': '/images/products/bite-sized-cookies.jpeg',
+    'grilled cheese crackers': '/images/products/grilled-cheese-crackers.jpeg',
+    'nature valley almond butter biscuits': '/images/products/almond-butter-biscuits.webp',
     'bugles original': '/images/products/bugles-original.jpeg',
-    'chicken salad and crackers': 'images/products/chicken-salad-and-crackers.webp',
-    'nutra grain': 'images/products/nutra-grain.jpeg',
-    'tuna salad': 'images/products/tuna-salad.jpeg',
+    'chicken salad and crackers': '/images/products/chicken-salad-and-crackers.webp',
+    'nutra grain': '/images/products/nutra-grain.jpeg',
+    'tuna salad': '/images/products/tuna-salad.jpeg',
     'kettle corn popcorners': '/images/products/popcorners_kettle.avif',
-    'popchips bbq': '/images/products/popchipsbbq.jpg',
-    'salted peanuts': '/images/products/peanuts.webp',
-    'seagrams ginger ale': '/images/products/seagrams.webp',
-    'lemon creme crackers': '/images/products/lemon-creme.webp',
-    'popchips sea salt & vinegar': '/images/products/popchips-sea-salt-&-vinegar.webp'
+    'popchips bbq': '/images/products/popchips-bbq.webp',
+    'salted peanuts': '/images/products/salted-peanuts.webp',
+    'seagrams ginger ale': '/images/products/seagrams-ginger-ale.webp',
+    'lemon creme crackers': '/images/products/lemon-creme-crackers.webp',
+    'popchips sea salt & vinegar': '/images/products/popchips-sea-salt-vinegar.webp',
+
+    // Added 2026-12-19
+    'bubly': '/images/products/bubly.webp',
+    'popcorners kettle corn': '/images/products/popcorners-kettle-corn.webp',
+    'spylt': '/images/products/spylt.webp',
+    'starbucks coffee frappuccino': '/images/products/starbucks-coffee-frappuccino.webp',
+    'starbucks oatmilk frappuccino': '/images/products/starbucks-oatmilk-frappuccino.webp',
+    'sunkist orange': '/images/products/sunkist-orange.webp',
+    'sunkist': '/images/products/sunkist-orange.webp',
+    'veggie toasted chips': '/images/products/veggie-toasted-chips.webp',
+    "zapp's voodoo potato chips": '/images/products/zapps-voodoo-potato-chips.webp',
+    'cherry coca cola': '/images/products/cherry-coca-cola.webp',
+    'cherry pepsi': '/images/products/cherry-pepsi.webp',
+    'diet pepsi': '/images/products/diet-pepsi.webp',
+    'pineapple fanta': '/images/products/pineapple-fanta.webp',
+    'grape juice': '/images/products/grape-juice.webp',
   };
   
   // Try to find an exact match first
@@ -182,39 +202,12 @@ export const getProductImage = (productName) => {
   }
   
   // Return a default/placeholder image if no match found
-  return '/images/products/default-product.jpg';
+  return PRODUCT_PLACEHOLDER;
 };
 
-// Check if an image exists (for error handling)
-export const imageExists = (imagePath) => {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve(true);
-    img.onerror = () => resolve(false);
-    img.src = imagePath;
-  });
-};
+// When the picture fails to load.
+export const getFallbackImage = () => PRODUCT_PLACEHOLDER;
 
-// Get a fallback image if the main image doesn't exist
-export const getFallbackImage = (productName) => {
-  // You can add category-based fallback images here
-  const normalizedName = productName.toLowerCase();
-  
-  if (normalizedName.includes('doritos')) return '/images/products/doritos-default.jpg';
-  if (normalizedName.includes('lays')) return '/images/products/lays-default.jpg';
-  if (normalizedName.includes('cheetos')) return '/images/products/cheetos-default.jpg';
-  if (normalizedName.includes('coca') || normalizedName.includes('pepsi') || normalizedName.includes('mountain dew')) {
-    return '/images/products/soda-default.jpg';
-  }
-  if (normalizedName.includes('water') || normalizedName.includes('gatorade') || normalizedName.includes('powerade')) {
-    return '/images/products/drink-default.jpg';
-  }
-  if (normalizedName.includes('snickers') || normalizedName.includes('reese') || normalizedName.includes('kitkat')) {
-    return '/images/products/candy-default.jpg';
-  }
-  
-  return '/images/products/default-product.jpg';
-}; 
 
 // Add building image support
 const buildingImageMap = {
@@ -249,6 +242,27 @@ const buildingImageMap = {
     'wilkinson': '/images/buildings/wilk.jpeg',
     'fewquad': '/images/buildings/few.jpg',
     'cravenquad': '/images/buildings/craven.jpg',
+    'artsannex': '/images/buildings/artsannex.jpg',
+    'marydukebiddlemusicbuilding': '/images/buildings/marydukebiddlemusicbuilding.jpg',
+    'biologicalsciencesbuilding': '/images/buildings/biologicalsciencesbuilding.jpg',
+    'crowellquad': '/images/buildings/crowellquad.jpg',
+    'divinityschool': '/images/buildings/divinityschool.jpg',
+    'edensquad': '/images/buildings/edensquad.jpg',
+    'fitzpatrickcenter': '/images/buildings/fitzpatrickcenter.jpg',
+    'frenchfamilysciencecenter': '/images/buildings/frenchfamilysciencecenter.jpg',
+    'friedlbuilding': '/images/buildings/friedlbuilding.jpg',
+    'fuquaschoolofbusiness': '/images/buildings/fuquaschoolofbusiness.jpg',
+    'paulmgrosshall': '/images/buildings/paulmgrosshall.jpg',
+    'hollowsquad': '/images/buildings/hollowsquad.jpg',
+    'keohanequad': '/images/buildings/keohanequad.jpg',
+    'kilgoquad': '/images/buildings/kilgoquad.jpg',
+    'lawschool': '/images/buildings/lawschool.jpg',
+    'oldchemistrybuilding': '/images/buildings/oldchemistrybuilding.jpg',
+    'rubensteinartscenter': '/images/buildings/rubensteinartscenter.jpg',
+    'sanfordschoolofpublicpolicy': '/images/buildings/sanfordschoolofpublicpolicy.jpg',
+    'telcombuilding': '/images/buildings/telcombuilding.jpg',
+    'officeofundergraduateadmissions': '/images/buildings/officeofundergraduateadmissions.jpg',
+    'wannamakerquad': '/images/buildings/wannamakerquad.jpg',
 };
 
 // Null when there's no picture of the building: callers draw a plain placeholder, never a broken image.

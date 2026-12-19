@@ -15,6 +15,14 @@ begin
   update public.observations set moderation_state = 'withdrawn' where id = '00000000-0000-4000-8000-000000000001';
   assert not exists (select 1 from public.public_item_evidence where source = 'student' and machine_id = 1 and product_id = dc), 'withdrawn report hidden';
   assert exists (select 1 from public.observations where id = '00000000-0000-4000-8000-000000000001'), 'withdrawn report kept';
+  -- A test session's report (?test=1) arrives withdrawn; one for an item the machine doesn't list stays withdrawn
+  -- instead of joining the review queue, while a live one for it is still held for review.
+  insert into public.observations (id, submission_id, session_id, machine_id, product_id, kind, source, observed_at, moderation_state)
+    values ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', 'tab-t', 1, (select id from public.products where name = 'Takis'), 'sighting', 'student', now(), 'withdrawn');
+  assert (select moderation_state from public.observations where id = '00000000-0000-4000-8000-000000000002') = 'withdrawn', 'test report stays withdrawn';
+  insert into public.observations (id, submission_id, session_id, machine_id, product_id, kind, source, observed_at)
+    values ('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000003', 'tab-u', 1, (select id from public.products where name = 'Takis'), 'sighting', 'student', now());
+  assert (select moderation_state from public.observations where id = '00000000-0000-4000-8000-000000000003') = 'pending', 'unlisted live report held for review';
 
   insert into public.product_requests (id, machine_id, product_text, session_id) values ('00000000-0000-4000-8000-0000000000a1', 1, 'Takis', 'tab-a');
   insert into public.product_requests (id, machine_id, product_text, session_id) values ('00000000-0000-4000-8000-0000000000a2', 900, 'Monster', 'tab-b');

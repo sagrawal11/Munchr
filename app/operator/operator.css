@@ -270,20 +270,31 @@
 .health-table tr[aria-current="true"] { outline: 2px solid var(--mn-ink); outline-offset: -2px; } /* selected data: a dark outline */
 
 
-/* O01: one navigation for the operator pages, grouped by the question each answers; the current page marked. */
-.operator-nav { position: relative; display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 8px 12px; margin-bottom: 20px; background: var(--mn-paper); border: 1px solid var(--mn-line); border-radius: 12px; contain: inline-size; font-family: var(--mn-font); }
-.operator-nav-group { display: flex; flex-direction: column; }
-.operator-nav-label { padding: 4px 8px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mn-muted); }
-.operator-nav ul { display: flex; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
-.operator-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--mn-ink); font-weight: 600; font-size: 15px; text-decoration: none; }
-.operator-nav a:hover { background: var(--mn-soft); }
-.operator-nav a[aria-current='page'] { font-weight: 700; box-shadow: inset 0 -4px 0 var(--mn-sun); }
-/* Phones: one row that scrolls sideways (OperatorNav scrolls the current page into view); the group names stay for screen readers. */
+/* O01: five sections in a white bar, the current one underlined in yellow; inside a section, its pages as tabs
+   styled like the period selector. On a phone the sections share the row and the tabs scroll sideways. */
+.operator-nav { margin-bottom: 20px; font-family: var(--mn-font); }
+.operator-nav ul { display: flex; list-style: none; margin: 0; padding: 0; }
+.operator-sections { gap: 4px; padding: 0 8px; background: var(--mn-paper); border: 1px solid var(--mn-line); border-radius: 14px; }
+.operator-sections a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; color: var(--mn-ink); font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; }
+.operator-sections a:hover { background: var(--mn-soft); }
+.operator-sections a[aria-current] { font-weight: 700; box-shadow: inset 0 -4px 0 var(--mn-sun); }
+.operator-tabs { position: relative; width: fit-content; max-width: 100%; margin-top: 12px; gap: 2px; padding: 3px; background: var(--mn-paper); border: 1px solid var(--mn-control); border-radius: 12px; overflow-x: auto; scrollbar-width: none; }
+.operator-tabs a { display: inline-flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 9px; color: var(--mn-ink); font-weight: 500; font-size: 14px; text-decoration: none; white-space: nowrap; }
+.operator-tabs a:hover { background: var(--mn-soft); }
+.operator-tabs a[aria-current='page'] { background: var(--mn-sun); font-weight: 700; }
 @media (max-width: 720px) {
-  .operator-nav { flex-wrap: nowrap; gap: 0; padding: 0 4px; overflow-x: auto; scrollbar-width: none; }
-  .operator-nav-label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .operator-nav ul { flex-wrap: nowrap; }
-  .operator-nav a { padding: 0 10px; white-space: nowrap; }
+  .operator-sections { gap: 0; padding: 0 2px; }
+  .operator-sections li { flex: auto; } /* each word's width plus an even share of what's left */
+  .operator-sections a { justify-content: center; width: 100%; padding: 0 4px; font-size: 14px; }
+}
+/* Dashboard: the views beyond the first three, one at a time, picked like the period. */
+.insights { margin-top: 32px; }
+.insights-title { margin: 0 0 10px; font-size: 20px; font-weight: 700; }
+.insights-picker { flex-wrap: wrap; width: fit-content; max-width: 100%; margin-bottom: 16px; }
+.insight-view > .analytics-card { margin: 0; }
+@media (max-width: 768px) {
+  .operator-dashboard .insights-picker { flex-wrap: nowrap; width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .operator-dashboard .insights-picker .period-btn { flex: none; }
 }
 /* One status line per view: loading, denied, error, partial, empty or stale. */
 .view-status { margin: 0 0 1.5rem; padding: 0.75rem 1rem; border-radius: 10px; background: var(--mn-soft); color: var(--mn-ink); }
