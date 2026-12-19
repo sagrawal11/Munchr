@@ -122,7 +122,7 @@ async function main() {
   const CHUNK = 500;
   for (let i = 0; i < inventoryRows.length; i += CHUNK) {
     const chunk = inventoryRows.slice(i, i + CHUNK);
-    res = await supabase.from('machine_inventory').upsert(chunk, { onConflict: 'machine_id,product_id' });
+    res = await supabase.from('machine_inventory').upsert(chunk, { onConflict: 'machine_id,product_id,slot' });
     if (res.error) throw new Error(`inventory upsert (chunk ${i}): ${res.error.message}`);
   }
   console.log(`✓ upserted ${inventoryRows.length} inventory rows`);

@@ -9,7 +9,6 @@ import {
   setProductAvailability,
   removeInventoryItem,
   addProductToMachine,
-  nextMachineId,
 } from '../../../lib/catalogAdmin';
 import { resolveOperatorOrg, orgBlockMessage, logAudit } from '../../../lib/org';
 import '../operator.css';
@@ -43,7 +42,7 @@ export default function InventoryEditor() {
     // Scope the machine list to the operator's org once multi-tenancy is live (no filter pre-cutover).
     let query = supabase
       .from('machines')
-      .select('id,name,building,floor,notes,latitude,longitude,credit_card_only,status, machine_inventory(id, available, products(id,name,label))')
+      .select('id,name,building,floor,notes,latitude,longitude,credit_card_only,status, machine_inventory(id, available, slot, products(id,name,label))')
       .order('id');
     if (orgId != null) query = query.eq('org_id', orgId);
     const { data, error } = await query;
@@ -52,7 +51,7 @@ export default function InventoryEditor() {
       ...m,
       inventory: (m.machine_inventory || [])
         .filter(inv => inv.products)
-        .map(inv => ({ invId: inv.id, available: inv.available, productId: inv.products.id, name: inv.products.name, label: inv.products.label }))
+        .map(inv => ({ invId: inv.id, available: inv.available, slot: inv.slot, productId: inv.products.id, name: inv.products.name, label: inv.products.label }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     }));
     setMachines(mapped);
@@ -107,15 +106,19 @@ export default function InventoryEditor() {
             <NewMachineForm
               onCancel={() => setCreating(false)}
               onCreate={async fields => {
-                const id = nextMachineId(machines);
+                // The database allocates the id (B14).
                 const payload = {
-                  id, name: fields.name, building: fields.building, floor: fields.floor || null,
+                  name: fields.name, building: fields.building, floor: fields.floor || null,
                   notes: fields.notes || null, latitude: Number(fields.latitude), longitude: Number(fields.longitude),
                   credit_card_only: fields.credit_card_only, status: fields.status,
                 };
                 if (orgId != null) payload.org_id = orgId; // stamp org once multi-tenancy is live
-                const { error } = await addMachine(supabase, payload);
-                if (error) { flash('error', `Create failed: ${error.message}`); return; }
+                const { data: created, error } = await addMachine(supabase, payload);
+                if (error) {
+                  flash('error', error.code === '23514' ? 'Create failed: give the machine its real latitude and longitude.' : `Create failed: ${error.message}`);
+                  return;
+                }
+                const id = created.id;
                 logAudit(supabase, 'catalog.machine.create', String(id), { name: fields.name });
                 await reload(); setCreating(false); setSelectedId(id); flash('success', `Created "${fields.name}"`);
               }}
@@ -201,7 +204,7 @@ function MachineEditor({ machine, productNames, onSaveFields, onToggle, onRemove
       <div className="inv-products">
         {machine.inventory.map(item => (
           <div key={item.invId} className={`inv-product ${item.available === false ? 'off' : ''}`}>
-            <span className="inv-product-name">{item.name}</span>
+            <span className="inv-product-name">{item.name}{item.slot ? ` · slot ${item.slot}` : ''}</span>
             <span className="inv-product-label">{item.label}</span>
             <button className="inv-toggle" onClick={() => onToggle(item)}>
               {item.available === false ? 'Unavailable' : 'Available'}

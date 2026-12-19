@@ -120,6 +120,7 @@ function Checklist({ machine, products, onSaved, onError }) {
   const listed = (machine.machine_inventory || [])
     .filter(i => i.products && i.available !== false && i.status !== 'retired')
     .map(i => ({ productId: i.products.id, name: i.products.name }))
+    .filter((i, k, all) => all.findIndex(j => j.productId === i.productId) === k) // a product in two slots is checked once
     .sort((a, b) => a.name.localeCompare(b.name));
   const [rows, setRows] = useState(listed);
   const [checks, setChecks] = useState({}); // productId → { result, at }
