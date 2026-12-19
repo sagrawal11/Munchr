@@ -49,6 +49,7 @@ db upgrade -f tests/db/events.test.sql
 db upgrade -f tests/db/field-audit.test.sql
 db upgrade -f tests/db/submissions.test.sql
 db upgrade -f tests/db/publication.test.sql
+db upgrade -f tests/db/imports.test.sql
 
 echo "== clean install"
 db postgres -c "create database clean"
@@ -62,4 +63,5 @@ db clean -f tests/db/events.test.sql
 db clean -f tests/db/field-audit.test.sql
 db clean -f tests/db/submissions.test.sql
 db clean -f tests/db/publication.test.sql
+db clean -f tests/db/imports.test.sql
 echo "db tests: ok"
