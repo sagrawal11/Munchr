@@ -1279,3 +1279,33 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 }
 .result-item { overflow-wrap: anywhere; }
 
+
+/* F03: save and share, and the saved list. */
+.link-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
+.link-action, .saved-open, .saved-remove, .saved-reset {
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  border: 2px solid #00539B;
+  border-radius: 999px;
+  background: white;
+  color: #00539B;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.link-action[aria-pressed="true"] { background: #00539B; color: white; }
+.link-action:focus-visible, .saved-open:focus-visible, .saved-remove:focus-visible, .saved-reset:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.link-note { font-size: 0.9rem; color: #475569; overflow-wrap: anywhere; }
+.building-header { text-align: center; }
+.building-header .link-actions { justify-content: center; }
+.saved-list { margin-top: 1rem; text-align: left; }
+.saved-list h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.saved-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.saved-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.saved-open { flex: 1 1 12rem; text-align: left; }
+.saved-open:disabled { opacity: 0.6; cursor: default; }
+.saved-kind { font-weight: 400; font-size: 0.85rem; color: #475569; }
+.saved-gone { flex: 1 1 12rem; color: #475569; }
+.saved-remove { border-color: #94a3b8; color: #334155; }
+.saved-note { font-size: 0.9rem; color: #475569; margin: 0.75rem 0 0.5rem; }
+.saved-reset { border-color: #b91c1c; color: #b91c1c; }

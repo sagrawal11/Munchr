@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <div style={wrap}>
       <h1 style={h1}>Privacy</h1>
-      <p style={muted}>Last updated: June 2026</p>
+      <p style={muted}>Last updated: December 2026</p>
 
       <p style={{ marginTop: '1.25rem' }}>
         Munchr is <strong>anonymous by design</strong>. There is no account and no login. We do not ask for, collect,
@@ -28,6 +28,14 @@ export default function PrivacyPage() {
         <li>Which products and machines are <strong>searched for and tapped</strong>, and whether a search found results.</li>
         <li><strong>Approximate context</strong> — the campus and building associated with a result, the building you pick under &ldquo;Where are you?&rdquo; if you pick one, and device type (mobile/desktop). No precise location, ever.</li>
       </ul>
+
+      <h2 style={h2}>Saved items and shared links</h2>
+      <p>
+        Products, machines and buildings you save are kept <strong>in your browser only</strong> (its local storage).
+        They&apos;re never sent to us or attached to your searches, and you can remove them one at a time, clear them
+        all, or clear your browser&apos;s data. A shared link names only the product, machine or building, never your
+        location or session.
+      </p>
 
       <h2 style={h2}>Location</h2>
       <p>

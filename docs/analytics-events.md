@@ -90,6 +90,14 @@ no-result rate      = count(no_results_returned) / total search demand
 
 `lib/demandReport.js` relies on this when computing demand totals and unmet-demand rate.
 
+### Saved items and shared links (F03)
+
+No events are added. Opening a shared link (`/?product=`, `/?machine=` or `/?building=`) or a saved item runs an
+ordinary search with the item's current name (so `intent_source` is `exact`), or opens the machine
+(`machine_clicked`), counted like one the student typed. Saving, removing and sharing aren't tracked, and favorites
+stay in the browser's localStorage (`munchr_favorites`), apart from the session tag in sessionStorage. A link
+carries one id and nothing else; any other parameter on an arriving link is ignored and dropped from the address.
+
 ### Reserved / not-yet-wired
 
 - `category_filter_used` has a wrapper but isn't fired (category chips were removed).

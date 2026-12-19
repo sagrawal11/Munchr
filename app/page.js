@@ -17,6 +17,7 @@ import { initialCatalog, loadCatalog, catalogNotice } from '../lib/catalogClient
 import { stockLabel, itemStock, shownState, assortmentLabel } from '../lib/stockState';
 import { whereLine, distanceLabel, factsLine, accessLine, FILTERS } from '../lib/machineFacts';
 import { alternativesFor } from '../lib/alternatives';
+import { readFavorites, toggleFavorite, resetFavorites, isFavorite, shareUrl, linkTarget, resolveTarget } from '../lib/favorites';
 
 // U02 filters stay hidden until the hours/entry/payment data behind them has been field-verified (R2).
 const FILTERS_ON = process.env.NEXT_PUBLIC_FILTERS === '1';
@@ -26,6 +27,9 @@ import { track, locationOutcome, trackAppOpenedOnce, distanceBand, newId } from 
 import '../src/styles/MainPage.css';
 
 const VendingMap = dynamic(() => import('../src/components/VendingMap'), { ssr: false });
+const KIND_LABEL = { product: 'Product', machine: 'Machine', building: 'Building' };
+// Saved items (F03) live in this browser's localStorage; a browser that blocks it just keeps nothing.
+const store = () => { try { return window.localStorage; } catch { return null; } };
 
 
 // ============== MAIN COMPONENT ==============
@@ -219,6 +223,7 @@ export default function MainPage() {
   const handleSearch = (term, pick) => {
     if (!term.trim()) { clearSearch(); return; }
     setInlineMachineProducts(null);
+    setLinkNote('');
 
     const next = deriveView({ machines, query: { term, pick }, campusFilter, userLocation, engine: searchEngine });
 
@@ -255,6 +260,7 @@ export default function MainPage() {
   };
 
   const clearSearch = () => {
+    setLinkNote('');
     setQuery(null);
     setInlineMachineProducts(null);
     setClearTrigger(prev => prev + 1);
@@ -316,6 +322,51 @@ export default function MainPage() {
   }, []);
   const tripMachine = trip && machines.find(m => m.id === trip.machineId);
 
+  // F03: what's saved on this device, and a shared link opened once the catalog is in. A link or a saved item runs
+  // an ordinary search (or opens the machine), counted like one the student typed.
+  const [favorites, setFavorites] = useState([]);
+  const [linkNote, setLinkNote] = useState('');
+  const [shareNote, setShareNote] = useState(null);
+  useEffect(() => { setFavorites(readFavorites(store())); }, []);
+  const catalogReady = catalog.source === 'live' || catalog.source === 'fallback';
+  const openTarget = (t) => (t.kind === 'machine' ? handleMachineClick(t.machine) : handleSearch(t.label));
+  const linkHandled = useRef(false);
+  useEffect(() => {
+    if (linkHandled.current || !catalogReady) return;
+    linkHandled.current = true;
+    const target = linkTarget(new URLSearchParams(window.location.search));
+    if (!target) return;
+    window.history.replaceState(null, '', '/');
+    const t = resolveTarget(target, machines);
+    if (t.status === 'retired') { setLinkNote(`That link's ${t.kind} isn't listed any more.`); return; }
+    openTarget(t);
+    if (t.status === 'renamed') setLinkNote(`That link's ${t.kind} is now listed as ${t.label}.`);
+  }, [catalogReady]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const saveShare = (item) => {
+    const saved = isFavorite(favorites, item.kind, item.id);
+    const key = `${item.kind}:${item.id}`;
+    const share = async () => {
+      const url = shareUrl(window.location.origin, item);
+      try {
+        if (navigator.share) { await navigator.share({ title: item.label, url }); return; }
+        await navigator.clipboard.writeText(url);
+        setShareNote({ key, text: 'Link copied.' });
+      } catch (e) {
+        if (e?.name !== 'AbortError') setShareNote({ key, text: `Copy this link: ${url}` });
+      }
+    };
+    return (
+      <div className="link-actions">
+        <button type="button" className="link-action" aria-pressed={saved} onClick={() => setFavorites(toggleFavorite(store(), item))}>
+          <span aria-hidden="true">{saved ? '★' : '☆'}</span> {saved ? 'Saved' : 'Save'}
+        </button>
+        <button type="button" className="link-action" onClick={share}>Share link</button>
+        <span role="status" className="link-note">{shareNote?.key === key ? shareNote.text : ''}</span>
+      </div>
+    );
+  };
+
   const productStock = (machine, product) => {
     const s = itemStock(machine, product, now);
     return { state: s.state, text: stockLabel(s, now) };
@@ -336,6 +387,7 @@ export default function MainPage() {
           Get Directions
         </button>
       </div>
+      {saveShare({ kind: 'machine', id: String(machine.id), label: machine.name })}
     </>
   );
 
@@ -520,6 +572,7 @@ export default function MainPage() {
               <div className="search-section">
                 <h2>Find Snacks & Drinks</h2>
                 {catalogNotice(catalog) && <p className="catalog-notice" role="status">{catalogNotice(catalog)}</p>}
+                {linkNote && <p className="catalog-notice" role="status">{linkNote}</p>}
                 {tripMachine && canReport && (
                   <div className="trip-prompt">
                     {prompt(tripMachine, trip.products, {
@@ -600,6 +653,7 @@ export default function MainPage() {
                             <p className="product-subtitle">
                               Found in {searchResults.length} vending machine{searchResults.length !== 1 ? 's' : ''}
                             </p>
+                            {searchIntent?.type === 'product' && saveShare({ kind: 'product', id: searchIntent.primaryProductId, label: searchIntent.label })}
                           </div>
                           {searchResults.length > 1 && (
                             <label className="sort-control">
@@ -613,12 +667,40 @@ export default function MainPage() {
                           )}
                         </div>
                       )}
+                      {searchIntent?.type === 'building' && searchIntent.buildingIds?.length === 1 && searchResults.length > 0 && (
+                        <div className="building-header">
+                          <h3>{searchResults[0].machine.building}</h3>
+                          {saveShare({ kind: 'building', id: searchIntent.buildingIds[0], label: searchResults[0].machine.building })}
+                        </div>
+                      )}
                     </div>
                     {renderSearchResults()}
                   </div>
                 )}
                 {!searchPerformed && (
                   <div className="search-results">{renderSearchResults()}</div>
+                )}
+                {!searchPerformed && !inlineMachineProducts && favorites.length > 0 && (
+                  <section className="saved-list" aria-labelledby="saved-title">
+                    <h3 id="saved-title">Saved on this device</h3>
+                    <ul>
+                      {favorites.map(f => {
+                        const t = catalogReady ? resolveTarget(f, machines) : { ...f, status: 'ok' };
+                        return (
+                          <li key={f.kind + f.id}>
+                            {t.status === 'retired'
+                              ? <span className="saved-gone">{f.label}: no longer listed</span>
+                              : <button type="button" className="saved-open" disabled={!catalogReady} onClick={() => openTarget(t)}>
+                                  {t.label} <span className="saved-kind">{KIND_LABEL[f.kind]}</span>
+                                </button>}
+                            <button type="button" className="saved-remove" aria-label={`Remove ${f.label} from saved`} onClick={() => setFavorites(toggleFavorite(store(), f))}>Remove</button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <p className="saved-note">Kept in this browser only, never with your searches. Clearing the browser&apos;s data removes them.</p>
+                    <button type="button" className="saved-reset" onClick={() => { if (window.confirm('Remove everything saved on this device?')) setFavorites(resetFavorites(store())); }}>Clear all saved</button>
+                  </section>
                 )}
               </div>
             </div>
