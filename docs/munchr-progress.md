@@ -12,7 +12,7 @@ migration or a plan. Mocked integrations can be "done (local)" while their produ
 | | |
 |---|---|
 | Branch | `design/sunflower-finder` (off `build/r0-r1-baseline` @ `e76ee78`, itself off `master` @ `ce40609`) |
-| Current release | R7 done locally; Sunflower redesign screen 1 (the mobile finder) built locally, awaiting Sarthak's review. Nothing is deployed |
+| Current release | R7 done locally; Sunflower redesign screens 1 (the finder) and 2 (About, Privacy, Terms, request page, app icon) built locally. Nothing is deployed |
 | Last verified | 2026-12-19 (Sunflower screen 1): `npm test` 794 passed · `npm run lint` 0 errors / 4 pre-existing warnings · `npm run build` exit 0, no hosted-project references · browser walk at 320/390/768/1280 (below) |
 | Next exact task | Engineering waits on the human work below. First: rotate the database password, then (with authorization) apply `20261213000000` through `20261224000100` to the hosted project, schema before code (`docs/rollout.md`), then deploy. After that, the F02 field test and the first real trial |
 | Resume commands | `git switch build/r0-r1-baseline && npm ci && npm test && npm run test:db && npm run lint && npm run build` |
@@ -21,6 +21,27 @@ When resuming: read the spec, read this file, `git log --oneline master..HEAD` a
 earliest unfinished dependency below.
 
 ## Release handoffs
+
+### Sunflower redesign, screen 2: About, Privacy, Terms, the request page and the app icon (2026-12-19)
+
+Approved from a mockup (`screen2.html`, real pages with the proposed styles laid over them). The blue band becomes the
+finder's cream header on `/about`, `/privacy`, `/terms` and `/request` (`STUDENT_PAGES` in `src/components/Hero.js`,
+styles in `src/styles/pages.css`): the wordmark and a "Find snacks" button. Text pages are plain `.mn-doc` markup;
+the request page starts at the top, has a visible label, one yellow action, the error under the field, and the
+check only after a receipt. The app icon is the kit's bitten M (`public/brand/bitten-m-*.png`, a rebuilt
+`favicon.ico`, the manifest in cream); the old `favicon.png` was a stock mountains picture. Sunflower's tokens and
+DM Sans now load once from `app/layout.js`; Quicksand loads only with the blue band (operator pages and `/demo`), so
+student pages make no Google Fonts request.
+
+**Copy:** About is rewritten in Sarthak's voice from the facts the old version had (Wilkinson, Science Drive, French
+Family Sciences); Privacy and Terms are short and general by his choice, but every line is true: no "no way to
+identify you", no "we remove names" (only emails, phone numbers and links are stripped), no "rolling" retention
+(nothing deletes old events), and hosting, maps and directions services are named. Terms says Munchr is independent
+of Duke and the machine companies.
+
+**Walk:** the four pages at 390 and 1280 px, the request page's empty, failed (mocked 503, text kept), recorded
+(mocked receipt), conflicting-link and unknown-code states, the operator login still blue with Quicksand, the finder
+footer unchanged. axe clean on all four; no em-dashes on them.
 
 ### Sunflower redesign, screen 1: the mobile finder (2026-12-19)
 

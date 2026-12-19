@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { STUDENT_PAGES } from './Hero';
 import { supabase } from '../../lib/supabase';
 import './Footer.css';
 
@@ -62,7 +63,7 @@ function Footer() {
     : `© ${year} Munchr · Find vending machines on campus`;
 
   return (
-    <footer className={pathname === '/' ? 'footer mn-footer' : 'footer'}>
+    <footer className={pathname === '/' || STUDENT_PAGES.includes(pathname) ? 'footer mn-footer' : 'footer'}>
       <div className="container">
         <nav className="footer-links" aria-label="Footer">
           {links.map((l) => (

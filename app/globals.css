@@ -1,5 +1,5 @@
-/* Quicksand is loaded via <link rel="preconnect"> + stylesheet in app/layout.js (not an
-   @import here) to avoid a render-blocking serialized font chain. */
+/* Quicksand loads with the blue header (src/components/Hero.js) on the operator pages and /demo, until their
+   redesign; student pages use DM Sans from src/styles/sunflower.css and never fetch it. */
 
 * {
   box-sizing: border-box;

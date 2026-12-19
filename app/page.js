@@ -23,7 +23,6 @@ import { readWatches, toggleWatch, checkWatches, dismissAlert, saveWatches, isWa
 import { directionsUrl } from '../src/utils/directions';
 import { formatFreshness } from '../src/utils/freshness';
 import { track, locationOutcome, trackAppOpenedOnce, distanceBand, newId } from '../lib/analytics';
-import '../src/styles/sunflower.css';
 import '../src/styles/finder.css';
 
 // U02 filters stay hidden until the hours/entry/payment data behind them has been field-verified (R2).

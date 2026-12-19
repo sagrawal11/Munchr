@@ -26,7 +26,7 @@ export default function OperatorTrustPage() {
 
       <h2 style={h2}>Data we handle</h2>
       <ul>
-        <li style={li}><strong>No consumer PII.</strong> Consumer searches are keyed to a random, per-session ID — no names, emails, accounts, or student IDs. Location, if enabled, stays in the browser; at most the name of the nearest building is sent with a search.</li>
+        <li style={li}><strong>No consumer PII.</strong> Consumer searches are keyed to a random, per-session ID — no names, emails, accounts, or student IDs. Exact location, if shared, stays in the browser; only approximate context, like the nearest building, is sent with a search.</li>
         <li style={li}><strong>Your operator data is yours.</strong> Catalog, inventory, and optional sales data are used only to deliver your analytics.</li>
         <li style={li}><strong>Per-operator isolation.</strong> One operator can never see another operator&apos;s data.</li>
         <li style={li}><strong>Integration credentials</strong> (e.g., a Nayax token) are used server-side and not stored — or stored encrypted and scoped to your organization.</li>

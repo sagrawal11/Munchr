@@ -200,16 +200,6 @@ p .fd-link { display: inline; min-height: 0; font-size: inherit; line-height: in
 .fd-modal-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .fd-modal-actions > * { flex: 1 1 140px; }
 
-/* Footer on the finder (Footer.js adds .mn-footer on /) */
-.mn-footer { padding: 12px var(--mn-gutter) 28px; background: var(--mn-paper); border-top: 1px solid var(--mn-line); text-align: left; font-family: var(--mn-font); }
-.mn-footer .container { padding: 0; }
-.mn-footer .footer-links { justify-content: space-between; gap: 4px 16px; margin: 0; }
-.mn-footer .footer-links a {
-  display: inline-flex; align-items: center; min-height: 44px; color: var(--mn-ink);
-  font-size: 15px; font-weight: 400; text-decoration: underline; text-underline-offset: 2px;
-}
-.mn-footer .footer-note { margin: 4px 0 0; font-size: 13px; color: var(--mn-muted); }
-
 /* Tablets: keep reading lines short. */
 @media (min-width: 600px) and (max-width: 959px) {
   .fd-sheet { --fd-pad: max(24px, calc((100vw - 640px) / 2)); }

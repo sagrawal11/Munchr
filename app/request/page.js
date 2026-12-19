@@ -70,7 +70,6 @@ function RequestForm() {
     const { machine, building } = ctx.conflict;
     return (
       <div className="req-card">
-        <div className="req-brand">Munchr</div>
         <h1>Where do you want it?</h1>
         <p className="req-sub">This link points to two different places. Pick the one you mean.</p>
         <div className="req-choices">
@@ -87,15 +86,14 @@ function RequestForm() {
 
   return (
     <div className="req-card">
-      <div className="req-brand">Munchr</div>
 
       {status === 'done' ? (
         <div className="req-done" role="status">
           <div className="req-check" aria-hidden="true">✓</div>
           <h1>Request recorded</h1>
           <p>
-            <strong>{sent.text}</strong>{sent.where ? <> at <strong>{sent.where}</strong></> : null}. Operators see requests
-            in their dashboard. The more people ask, the more likely it gets stocked.
+            <strong>{sent.text}</strong>{sent.where ? <> at <strong>{sent.where}</strong></> : null}. Thanks for letting us
+            know.
           </p>
           <button className="req-again" onClick={() => setStatus('idle')}>Request another item</button>
         </div>
@@ -103,32 +101,32 @@ function RequestForm() {
         <>
           <h1>Can&apos;t find what you want?</h1>
           <p className="req-sub">
-            Tell us what you wish {where ? <>was at <strong>{where}</strong></> : 'was on campus'}.
-            It helps the operator stock what people actually want.
+            Tell us what you wish {where ? <>was at <strong>{where}</strong></> : 'was on campus'}. The more people ask
+            for something, the better the case for stocking it.
           </p>
           {(linked.unknownMachine || linked.unknownBuilding) && !choice && (
-            <p className="req-note">That code isn&apos;t in the current catalog, so this goes in as a request for {where || 'anywhere on campus'}.</p>
+            <p className="req-note">We don&apos;t recognize that code, so this will count as a request for {where || 'anywhere on campus'}.</p>
           )}
           <form onSubmit={submitRequest}>
-            <label className="sr-only" htmlFor="req-text">What should it carry?</label>
+            <label className="req-label" htmlFor="req-text">What should it carry?</label>
             <input
               id="req-text"
               className="req-input"
               type="text"
               value={value}
               onChange={e => setValue(e.target.value)}
-              placeholder="e.g. Celsius, Takis, Muscle Milk…"
+              placeholder="e.g. Celsius, Takis, Muscle Milk"
               maxLength={80}
               autoFocus
               enterKeyHint="send"
               aria-describedby={error ? 'req-error' : undefined}
             />
+            {error && <p id="req-error" className="req-error" role="alert">{error}</p>}
             <button className="req-submit" type="submit" disabled={!value.trim() || status === 'sending'}>
               {status === 'sending' ? 'Sending…' : status === 'error' ? 'Try again' : 'Send request'}
             </button>
           </form>
-          {error && <p id="req-error" className="req-error" role="alert">{error}</p>}
-          <p className="req-privacy">Anonymous. Don&apos;t include your name, email or phone number; we remove them.</p>
+          <p className="req-privacy">Please don&apos;t include your name or contact info.</p>
         </>
       )}
     </div>
@@ -138,7 +136,7 @@ function RequestForm() {
 export default function RequestPage() {
   return (
     <div className="req-page">
-      <Suspense fallback={<div className="req-card"><div className="req-brand">Munchr</div></div>}>
+      <Suspense fallback={<div className="req-card" />}>
         <RequestForm />
       </Suspense>
     </div>

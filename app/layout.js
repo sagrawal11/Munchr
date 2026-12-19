@@ -1,9 +1,11 @@
 import './globals.css';
+import '../src/styles/sunflower.css';
+import '../src/styles/pages.css';
 import Footer from '../src/components/Footer';
 import Hero from '../src/components/Hero';
 
 export const metadata = {
-  title: 'Munchr — Duke Campus Vending',
+  title: 'Munchr | Duke Campus Vending',
   description: 'Find snacks and drinks at vending machines across Duke University campus.',
   manifest: '/manifest.json',
   appleWebApp: { capable: true, title: 'Munchr', statusBarStyle: 'default' },
@@ -24,13 +26,6 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body>
-        {/* Fonts via preconnect + <link> (parallel-fetched, not a render-blocking @import). */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
         <div className="app">
           <Hero />
           {children}
