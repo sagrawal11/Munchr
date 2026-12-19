@@ -1,0 +1,93 @@
+/* Munchr • Sunflower | local asset reference. Keep the sibling fonts/ directory.
+   If using next/font/local, remove the two faces and map --mn-font to its variable.
+   Load after legacy styling, then remove the conflicting legacy rules at source. */
+@font-face{font-family:"Munchr DM";src:url("./fonts/DMSans_400Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Munchr DM";src:url("./fonts/DMSans_700Bold.ttf") format("truetype");font-weight:700;font-style:normal;font-display:swap}
+:root {
+  --mn-sun: #FFD333;
+  --mn-sun-hover: #FFCA12;
+  --mn-sun-down: #F1BC08;
+  --mn-tint: #FFF3BB;
+  --mn-cream: #FFFBF0;
+  --mn-paper: #FFFFFF;
+  --mn-ink: #20201D;
+  --mn-muted: #61615B;
+  --mn-line: #E6E5DE;
+  --mn-control: #82827A;
+  --mn-soft: #F5F5F1;
+  --mn-focus: #684D00;
+  --mn-success: #176041;
+  --mn-success-bg: #E7F6ED;
+  --mn-warning: #754700;
+  --mn-warning-bg: #FFF2DC;
+  --mn-error: #932A26;
+  --mn-error-bg: #FFF0EE;
+  --mn-link: #254F80;
+  --mn-font: "Munchr DM", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mn-s1: 4px; --mn-s2: 8px; --mn-s3: 12px; --mn-s4: 16px;
+  --mn-s5: 20px; --mn-s6: 24px; --mn-s8: 32px; --mn-s10: 40px;
+  --mn-tap: 44px; --mn-action: 52px;
+  --mn-r-tile: 12px; --mn-r-field: 16px; --mn-r-menu: 18px; --mn-r-sheet: 24px;
+  --mn-shadow-field: 0 1px 4px rgb(32 32 29 / 8%);
+  --mn-shadow-sheet: 0 -3px 14px rgb(32 32 29 / 8%);
+  --mn-shadow-menu: 0 8px 30px rgb(32 32 29 / 14%);
+  --mn-gutter: clamp(16px, 5vw, 24px);
+  --mn-fast: 140ms; --mn-slide: 220ms; --mn-ease: cubic-bezier(.2,.75,.25,1);
+}
+.mn-ui {font:400 1rem/1.45 var(--mn-font); color:var(--mn-ink);background:var(--mn-paper)}
+.mn-ui :where(button,input,select,textarea){font:inherit;color:inherit}
+.mn-ui :where(button,a,input,select,textarea,[tabindex]):focus-visible{
+  outline:3px solid var(--mn-focus);outline-offset:3px;box-shadow:0 0 0 3px white;
+}
+.mn-wordmark {width:clamp(100px,30vw,136px);height:auto;display:block;filter:brightness(0)}
+.mn-title {font:700 1.5rem/1.2 var(--mn-font);letter-spacing:-.025em;overflow-wrap:anywhere}
+.mn-meta {font:400 .9375rem/1.4 var(--mn-font);color:var(--mn-muted)}
+.mn-primary,.mn-secondary,.mn-icon {
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--mn-s2);
+  min-height:var(--mn-action);min-width:var(--mn-tap);padding:12px 18px;
+  font:700 1rem/1.25 var(--mn-font);text-align:center;white-space:normal;
+  text-decoration:none;cursor:pointer;border:1px solid transparent;border-radius:var(--mn-r-field);
+  transition:background-color var(--mn-fast) var(--mn-ease);color:var(--mn-ink);
+}
+.mn-primary {background:var(--mn-sun)}
+.mn-secondary,.mn-icon {background:var(--mn-paper);border-color:var(--mn-control)}
+.mn-icon {min-height:var(--mn-tap);padding:9px;border-radius:50%}
+@media(hover:hover){
+  .mn-primary:hover {background:var(--mn-sun-hover)}
+  .mn-secondary:hover,.mn-icon:hover {background:var(--mn-soft)}
+}
+.mn-primary:active {background:var(--mn-sun-down)}
+.mn-ui :is(.mn-primary,.mn-secondary,.mn-icon):disabled {
+  background:var(--mn-soft);color:var(--mn-muted);border-color:var(--mn-line);cursor:default
+}
+.mn-search {
+  display:flex;gap:10px;align-items:center;padding:0 14px;min-height:48px;
+  background:white;border:1px solid var(--mn-control);border-radius:var(--mn-r-field);
+  box-shadow:var(--mn-shadow-field)
+}
+.mn-search input {flex:1;min-width:0;font-size:max(1rem,16px);padding:10px 0;
+  background:transparent;border:0;min-height:44px}
+.mn-search input::placeholder {color:var(--mn-muted);opacity:1}
+.mn-search:focus-within {outline:3px solid var(--mn-focus);outline-offset:2px}
+.mn-search input:focus-visible {outline:0;box-shadow:none}
+.mn-sheet {
+  background:var(--mn-paper);border-radius:var(--mn-r-sheet) var(--mn-r-sheet) 0 0;
+  box-shadow:var(--mn-shadow-sheet);min-height:0;display:flex;flex-direction:column
+}
+.mn-scroll {overflow:auto;min-height:0;overscroll-behavior:contain;scroll-padding-block:12px}
+.mn-actions {background:white;padding:12px var(--mn-gutter) max(16px,env(safe-area-inset-bottom,0px))}
+.mn-actions .mn-primary {width:100%}
+.mn-tile {display:grid;place-items:center;min-width:44px;min-height:44px;aspect-ratio:1;
+  background:white;border:1px solid var(--mn-line);border-radius:var(--mn-r-tile)}
+.mn-tile img {width:78%;height:78%;object-fit:contain}
+@media(min-width:960px){
+ .mn-sheet {border-radius:0;box-shadow:none;border-inline-end:1px solid var(--mn-line)}
+}
+@media(prefers-reduced-motion:reduce){
+ .mn-ui {--mn-fast:0ms;--mn-slide:0ms}
+ .mn-ui .mn-scroll {scroll-behavior:auto}
+}
+@media(forced-colors:active){
+ .mn-ui :focus-visible,.mn-search:focus-within {outline-color:Highlight}
+ .mn-primary,.mn-secondary,.mn-icon,.mn-tile {border-color:ButtonText}
+}

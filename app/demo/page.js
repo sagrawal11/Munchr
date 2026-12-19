@@ -6,8 +6,12 @@
 // shareable artifact for outreach ("here's what the demand intelligence looks like").
 
 import { sampleReport, sampleMeta } from '../../lib/demo/sampleDemandData';
+import { formatRate } from '../../lib/demandReport';
 import { pct, hourLabel } from '../../lib/chartUtils';
 import ItemDrilldownCard from '../../src/components/ItemDrilldownCard';
+import FindsCard from '../../src/components/FindsCard';
+import DistanceCard from '../../src/components/DistanceCard';
+import EmergingCard from '../../src/components/EmergingCard';
 import '../operator/operator.css';
 import './demo.css';
 
@@ -19,10 +23,9 @@ export default function DemoDashboard() {
 
   return (
     <div className="operator-dashboard">
-      <div className="demo-banner no-print">
-        <span className="demo-banner-icon">🧪</span>
+      <div className="demo-banner">{/* stays on paper: a printed demo must still say it is synthetic (B10) */}
         <span className="demo-banner-text">
-          <strong>Demo — illustrative sample data.</strong> Figures below are a synthetic
+          <strong>Demo: illustrative sample data.</strong> Figures below are a synthetic
           illustration of Munchr at a fully-deployed fleet scale, shown to demonstrate the
           product and the magnitude of demand it captures. They are not real measured analytics.
         </span>
@@ -30,7 +33,7 @@ export default function DemoDashboard() {
 
       <div className="operator-header">
         <div>
-          <h1>Munchr Analytics</h1>
+          <h1>Munchr analytics</h1>
           <p className="operator-subtitle">
             Student demand intelligence for vending operators · illustrative at-scale example · {sampleMeta.label}
           </p>
@@ -42,42 +45,42 @@ export default function DemoDashboard() {
 
       <p className="demo-lede">
         Sales data shows what students <em>bought</em>. Munchr shows what they{' '}
-        <strong>searched for and couldn&apos;t find</strong> — unmet demand that walked away
+        <strong>searched for and couldn&apos;t find</strong>, the unmet demand that walked away
         from the machines.
       </p>
 
       <div className="stats-grid">
-        <StatCard label="Est. Demand Lost" value={`$${h.estimatedLostRevenue.toLocaleString()}`} icon="💸" highlight={h.estimatedLostRevenue > 0} />
-        <StatCard label="Total Searches" value={h.totalSearches.toLocaleString()} icon="🔍" />
-        <StatCard label="Unique Sessions" value={h.uniqueSessions.toLocaleString()} icon="👤" />
-        <StatCard label="No-Result Rate" value={`${Math.round(h.noResultRate * 100)}%`} icon="⚠️" highlight={h.noResultRate > 0} />
+        <StatCard label="Est. demand lost" value={`$${h.estimatedLostRevenue.toLocaleString()}`} />
+        <StatCard label="Total searches" value={h.totalSearches.toLocaleString()} />
+        <StatCard label="Sessions (browser tabs)" value={h.uniqueSessions.toLocaleString()} />
+        <StatCard label="No-result rate" value={formatRate(h.noResultRate)} />
       </div>
 
       <p className="demo-note">
-        Illustrative figures at a fully-deployed fleet scale — they show the <em>magnitude</em> of
+        Illustrative figures at a fully-deployed fleet scale. They show the <em>magnitude</em> of
         demand Munchr captures (what students searched for, when, and where) as usage grows.
       </p>
 
       <div className="analytics-grid">
         <div className="analytics-card">
-          <h2>Top Product Searches</h2>
+          <h2>Top product searches</h2>
           <p className="card-subtitle">What students are looking for most</p>
           <BarList items={report.topSearches.map(i => ({ label: i.product, value: i.count }))} emptyText="No searches recorded yet" />
         </div>
 
         <div className="analytics-card unmet-demand">
-          <h2>Unmet Demand</h2>
-          <p className="card-subtitle">Searched but not found — lost opportunity</p>
+          <h2>Unmet demand</h2>
+          <p className="card-subtitle">Searched for but not found: a missed sale</p>
           <BarList
             items={report.unmetProducts.map(i => ({ label: i.product, value: i.count, note: i.machinesStocking === 0 ? 'not stocked' : `in ${i.machinesStocking}` }))}
-            emptyText="No zero-result searches — great coverage!"
+            emptyText="No zero-result searches. Great coverage!"
             alert
           />
         </div>
 
         <div className="analytics-card requests-card">
-          <h2>Direct Requests</h2>
-          <p className="card-subtitle">Asked for via the on-machine QR — explicit demand</p>
+          <h2>Direct requests</h2>
+          <p className="card-subtitle">Asked for with the QR code on the machine: explicit demand</p>
           <BarList
             items={report.topRequests.map(i => ({ label: i.product, value: i.count, note: i.machinesStocking === 0 ? 'not stocked' : `in ${i.machinesStocking}` }))}
             emptyText="No direct requests yet"
@@ -85,38 +88,56 @@ export default function DemoDashboard() {
         </div>
 
         <div className="analytics-card">
-          <h2>When Students Search</h2>
-          <p className="card-subtitle">Search volume by hour of day</p>
+          <h2>When people search</h2>
+          <p className="card-subtitle">Searches by hour, Duke time (America/New_York)</p>
           <HourHistogram byHour={report.byHour} />
         </div>
 
         <div className="analytics-card">
-          <h2>Demand by Building</h2>
+          <h2>Demand by building</h2>
           <p className="card-subtitle">Where students look for machines</p>
           <BarList items={report.topBuildings.map(i => ({ label: i.building, value: i.count }))} emptyText="No machine views recorded yet" />
         </div>
 
+        <div className="analytics-card pairs-card">
+          <h2>Searched together</h2>
+          <p className="card-subtitle">
+            Exploratory: products searched in the same session. Lift above 1 means together more often than chance. A pair
+            supports placing them together only with {report.affinity.minSessions}+ sessions on {report.affinity.minDays}+ days.
+          </p>
+          <BarList
+            items={report.affinity.pairs.map(p => ({ label: `${p.a} + ${p.b}`, value: p.sessions, note: `lift ${p.lift.toFixed(1)}${p.supported ? '' : ' · too little support'}` }))}
+            emptyText="No products searched together yet"
+          />
+        </div>
+
         <div className="analytics-card span-2">
-          <h2>Engagement Funnel</h2>
-          <p className="card-subtitle">Search intent → machine interest (true conversion comes from sales via Integrations)</p>
+          <h2>Engagement funnel</h2>
+          <p className="card-subtitle">Each search counts once, however many machines it opened ({h.engagement.mapOnly.toLocaleString()} map taps without a search are left out)</p>
           <div className="funnel">
             <FunnelStep label="Searches" value={h.totalSearches} />
             <span className="funnel-arrow">→</span>
-            <FunnelStep label="Machine Views" value={h.machineViews} />
+            <FunnelStep label="Searches with a view or directions" value={h.engagement.engaged} />
             <div className="funnel-rate">
-              <span className="funnel-rate-value">{h.totalSearches > 0 ? Math.round((h.machineViews / h.totalSearches) * 100) : 0}%</span>
-              <span className="funnel-rate-label">search → view</span>
+              <span className="funnel-rate-value">{formatRate(h.engagement.rate)}</span>
+              <span className="funnel-rate-label">engaged · view {formatRate(h.engagement.viewRate)} · directions {formatRate(h.engagement.directionsRate)}</span>
             </div>
           </div>
         </div>
 
+        <EmergingCard bySlice={report.emerging} />
+
+
         <ItemDrilldownCard items={report.itemBreakdowns} />
 
+        <FindsCard finds={report.finds} volume={report.headline.volume} localGap={report.localGap} reliability={report.reliability} recovery={report.recovery} alternatives={report.alternatives} />
+        <DistanceCard distance={report.distance} />
+
         <div className="analytics-card callout span-2">
-          <h2>Recommended Actions</h2>
-          <p className="card-subtitle">Rule-based stocking suggestions from the data</p>
+          <h2>Most wanted, by count</h2>
+          <p className="card-subtitle">Unmet searches plus requests, ranked by count alone</p>
           {report.recommendations.length === 0 ? (
-            <p className="empty-state">Not enough signal yet for confident recommendations.</p>
+            <p className="empty-state">{report.recommendationsOff ? 'Recommendations are switched off for now.' : 'Not enough signal yet for confident recommendations.'}</p>
           ) : (
             <ul className="reco-list">
               {report.recommendations.map((r, i) => <li key={i}>{r.text}</li>)}
@@ -141,10 +162,9 @@ function FunnelStep({ label, value }) {
   );
 }
 
-function StatCard({ label, value, icon, highlight }) {
+function StatCard({ label, value }) {
   return (
-    <div className={`stat-card ${highlight ? 'highlight' : ''}`}>
-      <span className="stat-icon">{icon}</span>
+    <div className="stat-card">
       <span className="stat-value">{value ?? '—'}</span>
       <span className="stat-label">{label}</span>
     </div>

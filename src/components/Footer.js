@@ -1,9 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { supabase } from '../../lib/supabase';
-import './Footer.css';
+import { isOperatorPath, useSignedIn } from './Hero';
 
 // Operators and students care about different things, so the footer adapts to context.
 // Every context links to both a Terms and a Privacy page (legal basics on every page).
@@ -30,25 +28,9 @@ const OPERATOR_BASE = [
 function Footer() {
   const year = new Date().getFullYear();
   const pathname = usePathname() || '';
-  const isOperator = pathname.startsWith('/operator');
-  const [authed, setAuthed] = useState(false);
-
-  // Only the operator side cares about auth state — the student app is fully anonymous,
-  // so we never touch Supabase there.
-  useEffect(() => {
-    if (!isOperator) return;
-    let active = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (active) setAuthed(!!data?.session);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (active) setAuthed(!!session);
-    });
-    return () => {
-      active = false;
-      sub?.subscription?.unsubscribe();
-    };
-  }, [isOperator]);
+  const isOperator = isOperatorPath(pathname);
+  // Only the operator side cares about auth state; the student app is fully anonymous.
+  const authed = useSignedIn(isOperator);
 
   let links;
   if (!isOperator) {
@@ -62,15 +44,13 @@ function Footer() {
     : `© ${year} Munchr · Find vending machines on campus`;
 
   return (
-    <footer className="footer">
-      <div className="container">
-        <nav className="footer-links" aria-label="Footer">
-          {links.map((l) => (
-            <a key={l.href} href={l.href}>{l.label}</a>
-          ))}
-        </nav>
-        <p className="footer-note">{note}</p>
-      </div>
+    <footer className="mn-footer">
+      <nav className="footer-links" aria-label="Footer">
+        {links.map((l) => (
+          <a key={l.href} href={l.href}>{l.label}</a>
+        ))}
+      </nav>
+      <p className="footer-note">{note}</p>
     </footer>
   );
 }

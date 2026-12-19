@@ -1,0 +1,15 @@
+/* C03 review queue. Reuses the field-check layout (../audit/audit.css). */
+.review-list { list-style: none; padding: 0; margin: 0 0 2rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.review-item { border: 1px solid var(--mn-line); border-radius: 10px; background: white; }
+.review-item.needs { border-color: var(--mn-warning); }
+.review-head {
+  width: 100%; min-height: 44px; display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem;
+  padding: 0.7rem 0.9rem; background: none; border: none; text-align: left; cursor: pointer;
+}
+.review-title { font-weight: 700; color: var(--mn-ink); }
+.review-meta { font-size: 0.82rem; color: var(--mn-muted); }
+.review-flags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.review-flag { font-size: 0.75rem; padding: 1px 8px; border-radius: 10px; background: var(--mn-warning-bg); color: var(--mn-warning); }
+.review-timeline { list-style: none; margin: 0; padding: 0 0.9rem 0.6rem; border-top: 1px solid var(--mn-soft); }
+.review-timeline li { padding: 0.5rem 0; border-bottom: 1px solid var(--mn-soft); font-size: 0.88rem; color: var(--mn-ink); }
+.review-state { font-size: 0.8rem; color: var(--mn-muted); margin-top: 0.15rem; }

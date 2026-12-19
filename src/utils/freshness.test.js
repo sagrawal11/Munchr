@@ -14,8 +14,8 @@ describe('formatFreshness', () => {
   it('says "Updated N days ago" for older', () => {
     expect(formatFreshness(daysAgo(5), NOW)).toBe('Updated 5 days ago');
   });
-  it('says "Inventory unknown" for null/invalid', () => {
-    expect(formatFreshness(null, NOW)).toBe('Inventory unknown');
-    expect(formatFreshness('not-a-date', NOW)).toBe('Inventory unknown');
+  it('says "Current stock unknown" for null/invalid (spec §08 copy)', () => {
+    expect(formatFreshness(null, NOW)).toBe('Current stock unknown');
+    expect(formatFreshness('not-a-date', NOW)).toBe('Current stock unknown');
   });
 });

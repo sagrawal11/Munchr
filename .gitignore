@@ -132,3 +132,6 @@ Thumbs.db
 
 # Business strategies
 business/
+
+# Local browser-test artifacts (Playwright MCP)
+.playwright-mcp/

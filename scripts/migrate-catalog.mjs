@@ -5,7 +5,7 @@
 //   node scripts/migrate-catalog.mjs --dry-run   # validate derivation, no DB writes
 //   node scripts/migrate-catalog.mjs             # upsert into Supabase (uses service role)
 //
-// Reads SUPABASE creds from .env.local (no dependency on dotenv).
+// Reads SUPABASE creds from the shell environment, else .env.local (no dependency on dotenv).
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -13,21 +13,11 @@ import { dirname, join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { vendingMachines } from '../src/data/vendingMachines.js';
 import { categorizeProduct, getProductLabel } from '../src/data/productCategories.js';
+import { campusFromLocation } from '../lib/campus.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 const DRY_RUN = process.argv.includes('--dry-run');
-
-// Campus derivation — mirrors getMachineCampus in app/page.js.
-const campusBuildings = {
-  west: ['LSRC', 'Physics', 'Teer', 'Wilkinson', 'Rueben Cooke', 'Social Sciences', 'Allen', 'Perkins', 'Wu', 'BC', 'Flowers', 'Few', 'Wilson Recreation Center', 'Craven', 'Wannamaker', 'Crowell', 'Kilgo', 'Fitzpatrick', 'Keohane', 'Arts Annex', 'Rubenstein Arts Center'],
-  east: ['Pegram', 'Bassett', 'Brown', 'Alspaugh', 'Giles', 'Wilson Residence', 'West House', 'Eastern Union', 'West Duke', 'Brodie', 'Blackwell', 'Randolph', 'Bell Tower', 'Trinity', 'Southgate', 'Gilbert Addoms', 'Classroom', 'Biddle', 'Friedl'],
-};
-function deriveCampus(building) {
-  if (campusBuildings.west.some(b => building.includes(b))) return 'west';
-  if (campusBuildings.east.some(b => building.includes(b))) return 'east';
-  return 'west';
-}
 
 function loadEnv() {
   const env = {};
@@ -40,9 +30,11 @@ function loadEnv() {
   } catch {
     /* fall through to process.env */
   }
+  // Variables set in the shell win over .env.local (same rule as Next.js), so pointing the seed at a local
+  // or disposable project can't silently write to the project named in .env.local.
   return {
-    url: env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL,
-    serviceKey: env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY,
+    url: process.env.NEXT_PUBLIC_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL,
+    serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_ROLE_KEY,
   };
 }
 
@@ -56,7 +48,7 @@ function deriveRows() {
     notes: m.notes || null,
     latitude: m.location[0],
     longitude: m.location[1],
-    campus: deriveCampus(m.building),
+    campus: campusFromLocation(m.location),
     credit_card_only: !!m.creditCardOnly,
   }));
 
@@ -100,6 +92,7 @@ async function main() {
     console.error('Missing SUPABASE_URL / SERVICE_ROLE_KEY. Aborting.');
     process.exit(1);
   }
+  console.log(`target: ${new URL(url).host}`);
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
 
   // 1) machines
@@ -129,7 +122,7 @@ async function main() {
   const CHUNK = 500;
   for (let i = 0; i < inventoryRows.length; i += CHUNK) {
     const chunk = inventoryRows.slice(i, i + CHUNK);
-    res = await supabase.from('machine_inventory').upsert(chunk, { onConflict: 'machine_id,product_id' });
+    res = await supabase.from('machine_inventory').upsert(chunk, { onConflict: 'machine_id,product_id,slot' });
     if (res.error) throw new Error(`inventory upsert (chunk ${i}): ${res.error.message}`);
   }
   console.log(`✓ upserted ${inventoryRows.length} inventory rows`);

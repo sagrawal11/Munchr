@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { getSuggestions } from '../utils/productUtils';
+import { suggest } from '../../lib/matcher';
 import { getProductLabel } from '../data/productCategories';
-import { track } from '../../lib/analytics';
 import ProductImage from './ProductImage';
+import Icon from './Icon';
 import { getBuildingImage } from '../utils/productImages';
 import './SearchBar.css';
 
-function SearchBar({ onSearch, inputRef, clearTrigger, campus = null }) {
+// term: the submitted search, so the box shows what the results are for (a saved item, a correction or a shared link
+// runs a search the student didn't type). onClear: the x button.
+function SearchBar({ onSearch, onClear, term = '', inputRef, clearTrigger, machines = [] }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -23,19 +25,17 @@ function SearchBar({ onSearch, inputRef, clearTrigger, campus = null }) {
     }
   }, [clearTrigger]);
 
-  // Update suggestions when search term changes
   useEffect(() => {
-    if (searchTerm.trim().length >= 2) {
-      const newSuggestions = getSuggestions(searchTerm);
-      setSuggestions(newSuggestions);
-      setShowSuggestions(newSuggestions.length > 0);
-      setSelectedIndex(-1);
-    } else {
-      setSuggestions([]);
-      setShowSuggestions(false);
-      setSelectedIndex(-1);
-    }
-  }, [searchTerm]);
+    setSearchTerm(term);
+    setShowSuggestions(false);
+  }, [term]);
+
+  // Update suggestions when the term or the catalog changes (a live sync refreshes them without a reload). They open
+  // only while the student types, never after a search fills the box.
+  useEffect(() => {
+    setSuggestions(searchTerm.trim().length >= 2 ? suggest(searchTerm, machines) : []);
+    setSelectedIndex(-1);
+  }, [searchTerm, machines]);
 
   // Handle keyboard navigation
   const handleKeyDown = (e) => {
@@ -55,7 +55,7 @@ function SearchBar({ onSearch, inputRef, clearTrigger, campus = null }) {
       case 'Enter':
         e.preventDefault();
         if (selectedIndex >= 0 && suggestions[selectedIndex]) {
-          selectSuggestion(suggestions[selectedIndex].value, suggestions[selectedIndex].type);
+          selectSuggestion(suggestions[selectedIndex]);
         } else {
           handleSubmit(e);
         }
@@ -71,6 +71,7 @@ function SearchBar({ onSearch, inputRef, clearTrigger, campus = null }) {
 
   const handleInputChange = (e) => {
     setSearchTerm(e.target.value);
+    setShowSuggestions(true);
   };
 
   const handleInputFocus = () => {
@@ -87,12 +88,12 @@ function SearchBar({ onSearch, inputRef, clearTrigger, campus = null }) {
     }, 150);
   };
 
-  const selectSuggestion = (suggestion, type) => {
-    if (type === 'product') track.productClicked(suggestion, campus);
-    setSearchTerm(suggestion);
+  const selectSuggestion = (suggestion) => {
+    setSearchTerm(suggestion.value);
     setShowSuggestions(false);
     setSelectedIndex(-1);
-    onSearch(suggestion);
+    inputRef?.current?.blur(); // put the phone keyboard away so the results show
+    onSearch(suggestion.value, { type: suggestion.type, id: suggestion.id });
   };
 
   const handleSubmit = (e) => {
@@ -100,14 +101,24 @@ function SearchBar({ onSearch, inputRef, clearTrigger, campus = null }) {
     onSearch(searchTerm);
     setShowSuggestions(false);
     setSelectedIndex(-1);
+    inputRef?.current?.blur();
+  };
+
+  const clear = () => {
+    setSearchTerm('');
+    setShowSuggestions(false);
+    onClear?.();
+    inputRef?.current?.focus();
   };
 
   return (
     <div className="search-container-wrapper">
-      <form className="search-bar" onSubmit={handleSubmit}>
+      <form className="search-bar" role="search" onSubmit={handleSubmit}>
+        <button type="submit" className="search-icon-btn" aria-label="Search"><Icon name="search" /></button>
         <input
           type="text"
-          placeholder="Search for snacks, drinks, or buildings..."
+          enterKeyHint="search"
+          placeholder="Search snacks, drinks or buildings"
           value={searchTerm}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
@@ -115,22 +126,28 @@ function SearchBar({ onSearch, inputRef, clearTrigger, campus = null }) {
           onBlur={handleInputBlur}
           className="search-input"
           ref={inputRef}
-          aria-label="Search for snacks, drinks, or buildings"
+          aria-label="Search snacks, drinks or buildings"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={showSuggestions && suggestions.length > 0}
+          aria-controls="search-suggestions"
+          aria-activedescendant={showSuggestions && selectedIndex >= 0 ? `suggestion-${selectedIndex}` : undefined}
           autoComplete="off"
         />
-        <button type="submit" className="search-button" aria-label="Search">
-          Search
-        </button>
+        {searchTerm && <button type="button" className="search-icon-btn" aria-label="Clear search" onClick={clear}><Icon name="x" /></button>}
       </form>
 
       {showSuggestions && suggestions.length > 0 && (
         <div className="suggestions-container" ref={suggestionsRef}>
-          <ul className="suggestions-list">
+          <ul className="suggestions-list" id="search-suggestions" role="listbox" aria-label="Suggestions">
             {suggestions.map((suggestion, index) => (
               <li
-                key={suggestion.type + '-' + suggestion.value}
+                key={suggestion.type + '-' + suggestion.id}
+                id={`suggestion-${index}`}
+                role="option"
+                aria-selected={index === selectedIndex}
                 className={`suggestion-item ${index === selectedIndex ? 'selected' : ''}`}
-                onClick={() => selectSuggestion(suggestion.value, suggestion.type)}
+                onClick={() => selectSuggestion(suggestion)}
                 onMouseEnter={() => setSelectedIndex(index)}
               >
                 <div className="suggestion-content">
@@ -141,16 +158,15 @@ function SearchBar({ onSearch, inputRef, clearTrigger, campus = null }) {
                       className="suggestion-image"
                     />
                   ) : (
-                    <img
-                      src={getBuildingImage(suggestion.value)}
-                      alt={suggestion.value}
-                      className="suggestion-image"
-                      style={{ width: 32, height: 32, borderRadius: 6, objectFit: 'cover', background: '#e5e7eb' }}
-                    />
+                    getBuildingImage(suggestion.value)
+                      ? <img src={getBuildingImage(suggestion.value)} alt="" className="suggestion-image"
+                          style={{ width: 32, height: 32, borderRadius: 6, objectFit: 'cover', background: '#e5e7eb' }} />
+                      : <span className="suggestion-image" aria-hidden="true"
+                          style={{ display: 'inline-block', width: 32, height: 32, borderRadius: 6, background: '#e5e7eb', flexShrink: 0 }} />
                   )}
                   <span className="suggestion-text">
                     {suggestion.value}
-                    {suggestion.type === 'building' && suggestion.alias ? (
+                    {suggestion.alias ? (
                       <span className="suggestion-alias"> ({suggestion.alias})</span>
                     ) : null}
                   </span>

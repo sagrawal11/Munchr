@@ -1,0 +1,18 @@
+[
+  {
+    "id": "flyer",
+    "url": "https://www.munchr.app/?src=flyer",
+    "src": "flyer",
+    "campaign": null,
+    "placement": null,
+    "route": "/",
+    "files": ["munchr-flyer-qr.png", "munchr-flyer-qr.svg"],
+    "note": "The one code on every flyer made before 2026-12-14, so their placements can't be told apart. Make a new id per placement from now on.",
+    "created": null,
+    "creative": null,
+    "approved": null,
+    "copies": null,
+    "posted": null,
+    "removed": null
+  }
+]

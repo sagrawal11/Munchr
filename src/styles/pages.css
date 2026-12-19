@@ -1,0 +1,67 @@
+/* Page chrome outside the finder: the cream student header, the charcoal operator header, text pages, operator sign-in
+   and the footer every page shares. Tokens and the font come from sunflower.css; both load once, in app/layout.js. */
+.app:has(.mn-top) { background: var(--mn-paper); color: var(--mn-ink); font-family: var(--mn-font); }
+
+.mn-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px var(--mn-gutter); background: var(--mn-cream); border-bottom: 1px solid var(--mn-line);
+}
+.mn-top-home { display: inline-flex; align-items: center; min-height: 44px; }
+.mn-top-home img { display: block; width: 118px; height: auto; }
+.mn-top .mn-secondary { min-height: 44px; padding: 8px 14px; font-size: 15px; }
+.mn-top a:focus-visible { outline: 3px solid var(--mn-focus); outline-offset: 2px; }
+
+.mn-doc { max-width: 680px; margin: 0 auto; padding: 28px var(--mn-gutter) 40px; font-size: 16px; line-height: 1.6; }
+.mn-doc h1 { font-size: 30px; line-height: 1.2; margin: 0 0 4px; }
+.mn-doc h2 { font-size: 20px; line-height: 1.3; margin: 32px 0 0; }
+.mn-doc p { margin: 12px 0 0; }
+.mn-doc ul { margin: 12px 0 0; padding-left: 20px; }
+.mn-doc li { margin: 6px 0 0; }
+.mn-doc .mn-doc-date { margin: 0; color: var(--mn-muted); font-size: 14px; }
+.mn-doc a { color: var(--mn-link); text-underline-offset: 2px; }
+
+/* Operator pages and /demo: a slim charcoal bar, so the back office reads differently from the student app. */
+.op-top { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 var(--mn-gutter); background: var(--mn-ink); }
+.op-top-home { display: inline-flex; align-items: center; min-height: 44px; }
+.op-top-home img { display: block; width: 104px; height: auto; }
+.op-top-label { padding: 6px 10px; border: 1px solid #6C6C65; border-radius: 999px; font: 700 13px/1 var(--mn-font); color: #E9E8E1; }
+.op-signout { margin-left: auto; min-height: 44px; padding: 0 16px; border: 1px solid #9A9A92; border-radius: 12px; background: transparent; color: #fff; font: 700 15px var(--mn-font); cursor: pointer; }
+.op-signout:hover { background: #3A3A35; }
+.op-top :focus-visible { outline: 3px solid var(--mn-sun); outline-offset: 2px; }
+@media print { .op-top { display: none; } }
+
+/* Operator sign-in: a card on wide screens, the plain form on phones. */
+.op-login { display: flex; justify-content: center; padding: 56px var(--mn-gutter) 72px; font-family: var(--mn-font); color: var(--mn-ink); }
+.op-login-card { width: 100%; max-width: 420px; padding: 32px; background: var(--mn-paper); border: 1px solid var(--mn-line); border-radius: 16px; }
+.op-login-card h1 { margin: 0; font-size: 28px; line-height: 1.2; }
+.op-login-card > p { margin: 8px 0 24px; color: var(--mn-muted); }
+.op-login-card label { display: block; margin: 0 0 8px; font-size: 15px; font-weight: 700; }
+.op-login-card input { width: 100%; min-height: 52px; margin: 0 0 16px; padding: 0 16px; border: 1px solid var(--mn-control); border-radius: 16px; font: 16px var(--mn-font); color: var(--mn-ink); }
+.op-login-card input:focus-visible, .op-login-card button:focus-visible { outline: 3px solid var(--mn-focus); outline-offset: 2px; }
+.op-login-error { margin: 0 0 16px; padding: 10px 12px; border-radius: 12px; background: var(--mn-error-bg); color: var(--mn-error); font-size: 15px; }
+.op-login-card button { width: 100%; min-height: 52px; border: 0; border-radius: 16px; background: var(--mn-sun); color: var(--mn-ink); font: 700 16px var(--mn-font); cursor: pointer; }
+.op-login-card button:disabled { background: var(--mn-soft); color: var(--mn-muted); cursor: default; }
+@media (max-width: 520px) { .op-login { padding-top: 28px; } .op-login-card { padding: 0; border: 0; background: none; } }
+
+/* A boxed aside on the operator policy pages. */
+.mn-doc .op-note { margin-top: 16px; padding: 4px 20px 16px; background: var(--mn-paper); border: 1px solid var(--mn-line); border-radius: 12px; }
+.mn-doc table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 15px; }
+.mn-doc :is(th, td) { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--mn-line); text-align: left; vertical-align: top; }
+.mn-doc th { color: var(--mn-muted); font-size: 13px; border-bottom-color: var(--mn-control); }
+
+/* The footer on every page. */
+.mn-footer { margin-top: auto; padding: 12px var(--mn-gutter) 28px; background: var(--mn-paper); border-top: 1px solid var(--mn-line); font-family: var(--mn-font); }
+.mn-footer .footer-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 0; }
+.mn-footer .footer-links a {
+  display: inline-flex; align-items: center; min-height: 44px; color: var(--mn-ink);
+  font-size: 15px; font-weight: 400; text-decoration: underline; text-underline-offset: 2px;
+}
+.mn-footer .footer-note { margin: 4px 0 0; font-size: 13px; color: var(--mn-muted); }
+
+@media (min-width: 960px) {
+  .mn-top { padding: 16px 32px; }
+  .mn-top-home img { width: 136px; }
+  .mn-footer { padding-inline: 32px; }
+  .mn-footer .footer-links { justify-content: flex-start; column-gap: 28px; }
+}
+.mn-doc .mn-doc-note { color: var(--mn-muted); }

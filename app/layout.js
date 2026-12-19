@@ -1,16 +1,23 @@
 import './globals.css';
+import '../src/styles/sunflower.css';
+import '../src/styles/pages.css';
 import Footer from '../src/components/Footer';
+import Hero from '../src/components/Hero';
 
 export const metadata = {
-  title: 'Munchr — Duke Campus Vending',
+  title: 'Munchr | Duke Campus Vending',
   description: 'Find snacks and drinks at vending machines across Duke University campus.',
   manifest: '/manifest.json',
   appleWebApp: { capable: true, title: 'Munchr', statusBarStyle: 'default' },
-  icons: { icon: '/favicon.png', apple: '/munchrlogo.png' },
+  // The bitten M on yellow (kit brand/), at the sizes each platform asks for.
+  icons: {
+    icon: [{ url: '/brand/bitten-m-32.png', sizes: '32x32', type: 'image/png' }, { url: '/brand/bitten-m-192.png', sizes: '192x192', type: 'image/png' }],
+    apple: '/brand/bitten-m-180.png',
+  },
 };
 
 export const viewport = {
-  themeColor: '#00539B',
+  themeColor: '#FFFBF0', // Sunflower cream, the finder's header
   width: 'device-width',
   initialScale: 1,
 };
@@ -19,31 +26,8 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body>
-        {/* Fonts via preconnect + <link> (parallel-fetched, not a render-blocking @import). */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
         <div className="app">
-          <div className="hero-section">
-            <div className="container">
-              <div className="hero-logo">
-                <a href="/">
-                  <img
-                    src="/munchrlogo.png"
-                    alt="Munchr Logo"
-                    className="hero-logo-image"
-                    width="500"
-                    height="116"
-                    fetchPriority="high"
-                  />
-                </a>
-              </div>
-              <p className="hero-description">Your Guide to Vending Machines on Campus</p>
-            </div>
-          </div>
+          <Hero />
           {children}
           <Footer />
         </div>

@@ -3,82 +3,130 @@
 // Public, no-auth "request what you want" landing — the capture mechanism for low-traffic
 // sites (offices/breakrooms) where there isn't enough crowd for in-app search to generate
 // signal. Put a QR code on the machine pointing at /request?machine=<id> (optionally
-// &building=&campus=). Each submission becomes a product_requested analytics event — the
-// strongest, building-attributable demand signal an operator can get.
+// &building=&campus=). Each request is stored through POST /api/submit and acknowledged only once it
+// has a receipt (B05); the receipt row also feeds one product_requested analytics event.
 
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { vendingMachines } from '../../src/data/vendingMachines';
-import { track } from '../../lib/analytics';
+import { initialCatalog, loadCatalog } from '../../lib/catalogClient';
+import { submit, newId, trackAppOpenedOnce } from '../../lib/analytics';
+import { resolveRequestContext, submitErrorMessage } from '../../lib/submissions';
 import './request.css';
 
 function RequestForm() {
   const params = useSearchParams();
-  const machineParam = params.get('machine');
-  const buildingParam = params.get('building');
-  const campusParam = params.get('campus');
 
-  // Resolve the machine from the QR param (by id, then by name) so we can show context
-  // and attribute the request to a building.
-  const machine = useMemo(() => {
-    if (!machineParam) return null;
-    return (
-      vendingMachines.find(m => String(m.id) === String(machineParam)) ||
-      vendingMachines.find(m => m.name === machineParam) ||
-      null
-    );
-  }, [machineParam]);
+  // Resolve the link against the ACTIVE catalog, so a machine added or retired in the live feed is reflected
+  // here too. `ready` waits for the live answer before calling an old code unknown.
+  const [catalog, setCatalog] = useState(initialCatalog);
+  const [ready, setReady] = useState(false);
+  useEffect(() => { trackAppOpenedOnce(); }, []);
+  useEffect(() => {
+    let cancelled = false;
+    loadCatalog().then(c => { if (!cancelled) { setCatalog(c); setReady(true); } });
+    return () => { cancelled = true; };
+  }, []);
+  const linked = useMemo(() => resolveRequestContext({
+    machineParam: params.get('machine'), buildingParam: params.get('building'), campusParam: params.get('campus'),
+    machines: catalog.machines, ready,
+  }), [params, catalog, ready]);
 
-  const building = buildingParam || machine?.building || null;
-  const machineId = machine ? String(machine.id) : (machineParam || null);
+  // A conflicting link is resolved by the student: the machine on the code, or the other place it names.
+  const [choice, setChoice] = useState(null);
+  const ctx = choice || linked;
+  const where = ctx.machine ? ctx.machine.building : ctx.building || (ctx.campus ? `${ctx.campus === 'west' ? 'West' : 'East'} Campus` : null);
 
   const [value, setValue] = useState('');
-  const [status, setStatus] = useState('idle'); // idle | sending | done
+  const [status, setStatus] = useState('idle'); // idle | sending | done | error
+  const [error, setError] = useState('');
+  const [sent, setSent] = useState(null);
+  // A retry of the same text reuses its submission id, so the server returns the same receipt (never two rows).
+  const pending = useRef(null);
 
-  const submit = async (e) => {
+  const submitRequest = async (e) => {
     e.preventDefault();
     const q = value.trim();
     if (!q || status === 'sending') return;
+    if (pending.current?.text !== q) pending.current = { text: q, id: newId() };
     setStatus('sending');
-    await track.productRequested(q, building, machineId, campusParam || null);
-    setStatus('done');
-    setValue('');
+    setError('');
+    const res = await submit({
+      type: 'request', submission_id: pending.current.id, text: q,
+      machine_id: ctx.machine ? ctx.machine.id : null, building: ctx.machine ? null : ctx.building, campus: ctx.campus,
+    });
+    if (res.ok) {
+      pending.current = null;
+      setSent({ text: q, where });
+      setValue('');
+      setStatus('done');
+    } else {
+      // Only a recorded request is acknowledged. The text stays put for another try.
+      setError(submitErrorMessage(res.status, res.data?.error));
+      setStatus('error');
+    }
   };
+
+  if (ctx.conflict) {
+    const { machine, building } = ctx.conflict;
+    return (
+      <div className="req-card">
+        <h1>Where do you want it?</h1>
+        <p className="req-sub">This link points to two different places. Pick the one you mean.</p>
+        <div className="req-choices">
+          <button className="req-submit" onClick={() => setChoice({ machine, building: machine.building, campus: null, conflict: null })}>
+            {machine.building}
+          </button>
+          <button className="req-again" onClick={() => setChoice({ machine: null, building, campus: null, conflict: null })}>
+            {building || 'Anywhere on campus'}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="req-card">
-      <div className="req-brand">Munchr</div>
 
       {status === 'done' ? (
-        <div className="req-done">
-          <div className="req-check">✓</div>
-          <h1>Thanks — got it!</h1>
-          <p>Your request was sent to the operator. The more people ask, the more likely it gets stocked.</p>
+        <div className="req-done" role="status">
+          <div className="req-check" aria-hidden="true">✓</div>
+          <h1>Request recorded</h1>
+          <p>
+            <strong>{sent.text}</strong>{sent.where ? <> at <strong>{sent.where}</strong></> : null}. Thanks for letting us
+            know.
+          </p>
           <button className="req-again" onClick={() => setStatus('idle')}>Request another item</button>
         </div>
       ) : (
         <>
           <h1>Can&apos;t find what you want?</h1>
           <p className="req-sub">
-            Tell us what you wish this machine had{building ? <> at <strong>{building}</strong></> : null}.
-            It helps the operator stock what people actually want.
+            Tell us what you wish {where ? <>was at <strong>{where}</strong></> : 'was on campus'}. The more people ask
+            for something, the better the case for stocking it.
           </p>
-          <form onSubmit={submit}>
+          {(linked.unknownMachine || linked.unknownBuilding) && !choice && (
+            <p className="req-note">We don&apos;t recognize that code, so this will count as a request for {where || 'anywhere on campus'}.</p>
+          )}
+          <form onSubmit={submitRequest}>
+            <label className="req-label" htmlFor="req-text">What should it carry?</label>
             <input
+              id="req-text"
               className="req-input"
               type="text"
               value={value}
               onChange={e => setValue(e.target.value)}
-              placeholder="e.g. Celsius, Takis, Muscle Milk…"
+              placeholder="e.g. Celsius, Takis, Muscle Milk"
               maxLength={80}
               autoFocus
               enterKeyHint="send"
+              aria-describedby={error ? 'req-error' : undefined}
             />
+            {error && <p id="req-error" className="req-error" role="alert">{error}</p>}
             <button className="req-submit" type="submit" disabled={!value.trim() || status === 'sending'}>
-              {status === 'sending' ? 'Sending…' : 'Send request'}
+              {status === 'sending' ? 'Sending…' : status === 'error' ? 'Try again' : 'Send request'}
             </button>
           </form>
-          <p className="req-privacy">Anonymous — we never collect your name or personal info.</p>
+          <p className="req-privacy">Please don&apos;t include your name or contact info.</p>
         </>
       )}
     </div>
@@ -88,7 +136,7 @@ function RequestForm() {
 export default function RequestPage() {
   return (
     <div className="req-page">
-      <Suspense fallback={<div className="req-card"><div className="req-brand">Munchr</div></div>}>
+      <Suspense fallback={<div className="req-card" />}>
         <RequestForm />
       </Suspense>
     </div>

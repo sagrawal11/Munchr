@@ -1,0 +1,55 @@
+/* F01 field check: phone-first, 44px touch targets, Duke blue. */
+.audit { max-width: 640px; margin: 0 auto; }
+.audit-center { padding: 3rem 1rem; text-align: center; color: var(--mn-ink); }
+.audit-flash { margin: 0 0 1rem; padding: 0.7rem 0.9rem; border-radius: 8px; font-size: 0.92rem; }
+.audit-flash.success { background: var(--mn-success-bg); color: var(--mn-success); border: 1px solid var(--mn-line); }
+.audit-flash.error { background: var(--mn-error-bg); color: var(--mn-error); border: 1px solid var(--mn-line); }
+.audit-field { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.9rem; font-size: 0.9rem; color: var(--mn-ink); }
+.audit-field span { font-weight: 600; }
+.audit-field input, .audit-field select, .audit-add input {
+  min-height: 44px; padding: 0.5rem 0.7rem; border: 1px solid var(--mn-line); border-radius: 8px; font-size: 1rem; background: white;
+}
+.audit-cabinets { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.2rem; }
+.audit-cabinet {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; min-height: 44px; padding: 0.6rem 0.9rem;
+  border: 1px solid var(--mn-line); border-radius: 10px; background: white; text-align: left; cursor: pointer;
+}
+.audit-cabinet span { font-size: 0.8rem; color: var(--mn-muted); }
+.audit-cabinet.active { border-color: var(--mn-ink); box-shadow: inset 0 0 0 1px var(--mn-ink); }
+.audit-hint { font-size: 0.82rem; color: var(--mn-muted); margin: 0.2rem 0 0.8rem; }
+.audit-checklist { border-top: 1px solid var(--mn-line); padding-top: 1rem; }
+.audit-checklist h2 { font-size: 1.15rem; color: var(--mn-ink); margin: 0 0 0.8rem; }
+.audit-checklist h3 { font-size: 1rem; color: var(--mn-ink); margin: 1.2rem 0 0.5rem; }
+.audit-payments { border: 1px solid var(--mn-line); border-radius: 10px; padding: 0.6rem 0.8rem; margin: 0 0 0.5rem; }
+.audit-payments legend { font-weight: 600; font-size: 0.9rem; padding: 0 0.3rem; }
+.audit-tri, .audit-results { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0.35rem 0; }
+.audit-tri > span { flex: 1 1 100%; font-size: 0.88rem; color: var(--mn-ink); }
+.audit-tri button, .audit-results button, .audit-add button {
+  min-height: 44px; padding: 0.4rem 0.8rem; border: 1px solid var(--mn-line); border-radius: 22px; background: white;
+  font-size: 0.88rem; color: var(--mn-ink); cursor: pointer;
+}
+.audit-tri button.on, .audit-results button.on { background: var(--mn-link); border-color: var(--mn-link); color: white; }
+.audit-products { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.audit-products li { padding: 0.5rem 0; border-bottom: 1px solid var(--mn-soft); }
+.audit-product-name { font-weight: 600; font-size: 0.92rem; color: var(--mn-ink); }
+.audit-add { display: flex; gap: 0.5rem; margin: 0.8rem 0 1.2rem; }
+.audit-add input { flex: 1; }
+.audit-save {
+  width: 100%; min-height: 48px; border: none; border-radius: 10px; background: var(--mn-link); color: white;
+  font-size: 1rem; font-weight: 700; cursor: pointer; margin-bottom: 2rem;
+}
+.audit-save:disabled, .audit-add button:disabled { opacity: 0.6; cursor: default; }
+
+/* F02 photo assist and undo */
+.audit-undo, .audit-accept-all, .audit-photo-table button {
+  min-height: 44px; padding: 0.35rem 0.9rem; border: 2px solid var(--mn-link); border-radius: 8px; background: white;
+  color: var(--mn-link); font: inherit; font-weight: 600; cursor: pointer;
+}
+.audit-photo { margin: 1rem 0; padding: 0.75rem; border: 1px solid var(--mn-line); border-radius: 10px; }
+.audit-photo summary { font-weight: 700; color: var(--mn-ink); cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.audit-photo-preview { display: block; max-width: 100%; max-height: 240px; margin: 0.5rem 0; border-radius: 8px; }
+.audit-photo-table { overflow-x: auto; margin: 0.5rem 0; }
+.audit-photo-table table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+.audit-photo-table caption { text-align: left; font-size: 0.82rem; color: var(--mn-muted); margin-bottom: 0.3rem; }
+.audit-photo-table th, .audit-photo-table td { text-align: left; padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--mn-line); vertical-align: middle; }
+.audit-photo ul.audit-hint { padding-left: 1.1rem; }
