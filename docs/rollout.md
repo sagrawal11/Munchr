@@ -58,6 +58,30 @@ trials; every other page works.
 with the code is safe: until it's applied, the API returns no popular ids, so the start screen shows no list and no
 search can carry the new tag. The check constraint is re-added, which scans `analytics_events` once.
 
+## First go-live
+
+Checked 2026-12-19 (read-only, through the public API): the hosted project has the tables from the first four
+migrations and none after, so it's at `20260615000000`. That's 20 migrations behind this branch, from
+`20260618000000_org_isolation` (which puts every existing row in the Duke org) to `20261224000100`. `npm run test:db`
+replays exactly that upgrade over rows in the hosted shape and checks they're all kept and scoped to Duke.
+
+Schema first, then code, with nobody running an import in between. From the repo root:
+
+```
+supabase login
+supabase link --project-ref lbtddmlaekgmqlpwhoyo        # asks for the database password
+supabase db dump --linked -f ~/munchr-backup-schema.sql
+supabase db dump --linked --data-only --use-copy -f ~/munchr-backup-data.sql
+supabase migration list --linked
+# If Remote is blank for the first four (the tables were made by hand), record them as applied:
+supabase migration repair --linked --status applied 20260609000109 20260614000000 20260614120000 20260615000000
+supabase db push --linked --dry-run                     # should list the 20 migrations, nothing else
+supabase db push --linked
+```
+
+Then merge to `master`; Vercel deploys it. No new environment variables are needed: every switch above is on
+when unset, and `MUNCHR_ORG_ID` stays unset while Duke is the only org. The backups stay outside the repo.
+
 ## Scheduled connectors (D05)
 
 Nothing is scheduled yet, on purpose: a feed runs on a schedule only once it's verified with the operator

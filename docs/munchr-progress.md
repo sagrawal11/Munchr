@@ -516,7 +516,7 @@ work.
 
 ## Missing prerequisites (config, data, operations)
 
-- Hosted Supabase migration state is **unverified** (notes suggest `20260618*` org/audit migrations are not applied). Nothing here assumes it.
+- Hosted Supabase migration state, checked 2026-12-19 through the public API: at `20260615000000`, so the 20 migrations from `20260618000000` on aren't applied (the June org and audit-log ones included). Go-live steps: `docs/rollout.md` → First go-live.
 - No provider credentials, sample exports, telemetry samples or machine photos exist. Integrations stay fixture-only.
 - `MUNCHR_ORG_ID` is not set (tenant cutover not done). A non-Duke deployment must also set `NEXT_PUBLIC_FALLBACK_CATALOG=none` so it never shows the bundled Duke survey.
 - Hosted schema check attempted 2026-12-13: direct Postgres host is IPv6-only (unreachable from this network) and a read-only REST check was declined by the session's permission policy. Applied-migration state remains **unverified**; run the checks in `security/MULTI_TENANCY_ROLLOUT.md` from a machine with access before any cutover.
