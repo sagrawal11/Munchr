@@ -76,6 +76,9 @@ already allowed to touch. Follow the pattern in `20261213000400_explicit_api_gra
 | `20261219000100_report_snapshots` | `report_snapshots`: immutable monthly publication snapshots per org, written only via `save_report_snapshot()` and `review_report_snapshot()` (org and actor stamped server-side; no edit or delete by any role) |
 | `20261220000100_import_ledger` | imports: `import_batch()` checks (dry run) or writes a whole batch in one transaction, org taken from the sign-in; `imports` gains mode, file digest, schema version and counts (an exact replay is refused); `sales` gains import, row identity and price basis; machine ids from a sequence; one inventory row per machine, product and slot; `observations` gain `delta` and a `removal` kind. Needs Postgres 15+ |
 | `20261221000100_connector_runs` | scheduled connectors: `connector_runs` (one running run per connector, outcome, attempts, alerts; org members read, only the server writes); `start_connector_run()` / `finish_connector_run()`; the import moves into server-only `import_batch_for(org, actor, …)`, and `import_batch()` keeps working for operators |
+| `20261222000100_action_decisions` | `action_decisions`: an operator's accept/reject/defer on a suggestion, with the suggestion as it stood, written only via `record_action_decision()` and kept as written |
+| `20261223000100_trials` | `trials`: `plan_trial`, `record_trial_outcome`, `review_trial_case` (plan immutable, outcome and review once each) |
+| `20261224000100_popular_products` | `popular_products(p_org)`: product ids that 3+ sessions searched in 14 days, totals only, for the start screen's "Popular right now" (anon can call it, not read events); `intent_source` accepts `popular` so taps on that list never count toward it |
 
 **Assortment vs. evidence.** `machine_inventory` says what a machine usually carries (`status`:
 planned, previously_seen, confirmed, retired). `available = false` is an operator's listing toggle:

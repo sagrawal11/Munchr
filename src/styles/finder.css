@@ -117,6 +117,7 @@ p .fd-link { display: inline; min-height: 0; font-size: inherit; line-height: in
 .fd-sort { margin-top: 16px; }
 .fd-location { display: grid; justify-items: start; gap: 6px; margin-top: 12px; }
 .fd-location .fd-wide, .fd-location .fd-field { justify-self: stretch; }
+.fd-alternatives + .fd-location { margin-top: 24px; }
 .fd-list { margin-top: 12px; border-top: 1px solid var(--mn-line); }
 .fd-result { padding: 16px 0; border-bottom: 1px solid var(--mn-line); }
 .fd-result:last-child { border-bottom: 0; }

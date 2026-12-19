@@ -12,7 +12,7 @@ export async function GET() {
     // The catalog changes rarely; cache at the edge so a flood hits the CDN, not Supabase
     // (amplification/cost mitigation). Inventory edits become visible within ~60s.
     return Response.json(
-      { source: 'live', machines: result.machines },
+      { source: 'live', machines: result.machines, popular: result.popular || [] },
       { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60' } }
     );
   }

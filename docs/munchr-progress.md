@@ -51,6 +51,12 @@ Perkins (search sent `origin_building: Perkins Library`, no coordinates in any p
 320/390/768/1280; axe clean except `target-size` on overlapping map pins at campus zoom (known; the list is the
 alternative). No console errors.
 
+**Changes after the first review (2026-12-19):** every map pin is yellow (the selected one is bigger and labelled);
+the building picker is gone; the start screen shows "Popular right now" from `popular_products()` (migration
+`20261224000100`: totals only, 3+ sessions in 14 days, never tests or taps on the list), each with where it is, or
+the nearest machine when location is shared. Tapping one is a normal search tagged `intent_source = popular`. Until
+the hosted database has the migration, or before enough people have searched, the list simply doesn't show.
+
 **Not done in this pass:** favicons and app icons (`public/manifest.json` still names the blue theme), the other
 screens, and a real-phone check.
 
@@ -100,7 +106,7 @@ in `docs/adr/0002-stay-on-the-web.md` (F05).
   detection. Its confidence floor (0.8) is a starting value for the field test to check.
 
 **Needs you before any of this is live:**
-- R7 adds no migrations. The hosted project still needs `20261213000000` through `20261223000100`, schema before
+- R7 adds no migrations; the finder redesign adds `20261224000100` (popular products). The hosted project still needs `20261213000000` through `20261224000100`, schema before
   code (`docs/rollout.md`), and the database password rotated first.
 - Before photo assist leaves the fixture: choose and authorize a detector service, agree storage and deletion of the
   photos, and disclose the processing to operators and reviewers. Then run the field test below.

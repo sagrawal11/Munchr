@@ -1,7 +1,7 @@
 // B03: the map and the list come from one derivation, so filters, a late location fix and a delayed
 // catalog refresh can never disagree or restore unfiltered results.
 import { describe, it, expect } from 'vitest';
-import { deriveView, keepPlaces, localGapFields, nearestBand, nearestBuilding } from '../lib/search.js';
+import { deriveView, keepPlaces, localGapFields, nearestBand, nearestBuilding, popularPicks } from '../lib/search.js';
 import { getMachineCampus } from '../lib/campus.js';
 import { vendingMachines } from '../src/data/vendingMachines.js';
 
@@ -192,5 +192,30 @@ describe('nearest building from a shared location (counts toward demand; never t
     expect(nearestBuilding(machines, at(36.004))).toBeNull(); // ~330 m from Beta: somewhere else
     expect(nearestBuilding(machines, at(36.0001, 250))).toBeNull(); // GPS could be off by a building or two
     expect(nearestBuilding(machines, null)).toBeNull();
+  });
+});
+
+describe('popular right now: what people searched lately, and the machines that carry it', () => {
+  const machines = [
+    { id: 1, building: 'Alpha', location: [36.0, -78.94], products: ['Celsius', 'Doritos'] },
+    { id: 2, building: 'Beta', location: [36.01, -78.94], products: ['Celsius'] },
+    { id: 3, building: 'Gamma', location: [36.02, -78.94], products: ['Kit Kat'] },
+  ];
+
+  it('keeps the popular order, names each product as the catalog does, and lists the machines carrying it', () => {
+    const picks = popularPicks(machines, ['celsius', 'kit-kat'], null);
+    expect(picks.map(p => [p.id, p.name, p.machines.map(x => x.machine.building)])).toEqual([
+      ['celsius', 'Celsius', ['Alpha', 'Beta']], ['kit-kat', 'Kit Kat', ['Gamma']]]);
+  });
+
+  it('puts the nearest machine first from a shared location', () => {
+    const [celsius] = popularPicks(machines, ['celsius'], { latitude: 36.011, longitude: -78.94 });
+    expect(celsius.machines.map(x => x.machine.building)).toEqual(['Beta', 'Alpha']);
+    expect(celsius.machines[0].miles).toBeLessThan(0.1);
+  });
+
+  it('drops products no machine in view carries, and stops at the limit', () => {
+    expect(popularPicks(machines, ['twix', 'doritos', 'celsius', 'kit-kat'], null, 2).map(p => p.id)).toEqual(['doritos', 'celsius']);
+    expect(popularPicks(machines, undefined, null)).toEqual([]);
   });
 });

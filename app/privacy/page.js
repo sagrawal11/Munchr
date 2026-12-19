@@ -50,7 +50,9 @@ export default function PrivacyPage() {
       <p>
         Knowing what students look for — and when a search comes up empty — helps the people who stock the machines
         bring in the right products in the right places, so you find what you want more often. These insights are
-        only ever looked at in aggregate; they are never tied to you as an individual.
+        only ever looked at in aggregate; they are never tied to you as an individual. The &ldquo;Popular right
+        now&rdquo; list on the home page comes from the same totals: a product only appears once several different
+        people have searched for it.
       </p>
 
       <h2 style={h2}>What we don&apos;t do</h2>

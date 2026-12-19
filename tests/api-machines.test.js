@@ -9,10 +9,10 @@ beforeEach(() => fetchMachinesFromDb.mockReset());
 
 describe('GET /api/machines', () => {
   it('live (including empty) → 200 source live, cacheable', async () => {
-    fetchMachinesFromDb.mockResolvedValue({ status: 'ok', machines: [] });
+    fetchMachinesFromDb.mockResolvedValue({ status: 'ok', machines: [], popular: ['celsius'] });
     const res = await GET();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ source: 'live', machines: [] });
+    expect(await res.json()).toEqual({ source: 'live', machines: [], popular: ['celsius'] });
     expect(res.headers.get('Cache-Control')).toContain('s-maxage');
   });
   it('unconfigured → 200 source unconfigured', async () => {

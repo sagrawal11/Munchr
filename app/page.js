@@ -9,7 +9,7 @@ import Modal from '../src/components/Modal';
 import ReportPrompt from '../src/components/ReportPrompt';
 import Icon from '../src/components/Icon';
 import { groupProductsByCategory } from '../src/data/productCategories';
-import { VendingMachineSearch, deriveView, keepPlaces, localGapFields, nearestBand, nearestBuilding } from '../lib/search';
+import { VendingMachineSearch, deriveView, keepPlaces, localGapFields, nearestBand, nearestBuilding, popularPicks } from '../lib/search';
 import { calculateDistance } from '../src/utils/distance';
 import { getProductImage } from '../src/utils/productImages';
 import { normalizeText, productId } from '../lib/matcher';
@@ -118,6 +118,7 @@ export default function MainPage() {
   const searchTerm = query?.term || '';
   const searchIntent = view.intent;
   const visibleMachines = view.visibleMachines;
+  const popular = React.useMemo(() => popularPicks(visibleMachines, catalog.popular, from), [visibleMachines, catalog.popular, from]);
 
   useEffect(() => { trackAppOpenedOnce(); }, []);
 
@@ -421,6 +422,31 @@ export default function MainPage() {
       : <div className="fd-tile"><ProductImage productName={name} size="medium" /><span className="sr-only">{name}</span></div>;
   }
 
+  // Where a popular product is: the nearest machine from a shared location, else the first few buildings.
+  const popularWhere = ({ machines: list }) => {
+    if (list[0].miles != null) {
+      return [`Nearest: ${list[0].machine.building}`, distanceLabel(list[0].miles), list.length > 1 && `${list.length} machines`].filter(Boolean).join(' · ');
+    }
+    const names = [...new Set(list.map(x => x.machine.building))];
+    return names.length <= 2 ? names.join(' and ') : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
+  };
+  const renderPopular = () => popular.length > 0 && (
+    <section className="fd-alternatives" aria-labelledby="popular-title">
+      <h3 id="popular-title" className="fd-label">Popular right now</h3>
+      <ul className="fd-plain">
+        {popular.map(p => (
+          <li key={p.id} className="fd-alt">
+            {tile(p.name)}
+            <div>
+              <button type="button" className="fd-alt-name" onClick={() => handleSearch(p.name, { type: 'product', id: p.id, via: 'popular' })}>{p.name}</button>
+              <p className="fd-small">{popularWhere(p)}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
   // A row in a results list: the building leads and opens the machine (the list's way to what a pin does).
   const resultRow = (result, heading = result.machine.building) => {
     const m = result.machine;
@@ -653,6 +679,7 @@ export default function MainPage() {
       <div className="fd-start">
         <h2 className="fd-title fd-title-sm">Find snacks and drinks</h2>
         <p className="fd-where">Search above, or pick a pin on the map.</p>
+        {renderPopular()}
         {locationControl(false)}
         {renderFilters()}
         {watches.length > 0 && (

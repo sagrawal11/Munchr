@@ -47,4 +47,28 @@ do $$ begin
   insert into public.analytics_events (event_type, session_id, timestamp, distance_band) values ('directions_clicked', 's', now(), 'over_1km');
   perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, distance_band) values ('directions_clicked', 's', now(), '312ft')$q$, '23514', 'an exact distance as a band');
 end $$;
+-- Popular right now: only catalog products 3+ different sessions searched in 14 days, never test traffic or older
+-- searches, callable by the public app, which still can't read the events themselves.
+insert into public.analytics_events (event_type, session_id, timestamp, intent_type, product_id, is_test) values
+  ('search_performed', 'p1', now(), 'product', 'kit-kat', false), ('search_performed', 'p2', now(), 'product', 'kit-kat', false),
+  ('search_performed', 'p3', now(), 'product', 'kit-kat', false), ('search_performed', 'p3', now(), 'product', 'kit-kat', false),
+  ('search_performed', 'p1', now(), 'product', 'snickers', false), ('search_performed', 'p2', now(), 'product', 'snickers', false),
+  ('search_performed', 'p1', now() - interval '20 days', 'product', 'twix', false), ('search_performed', 'p2', now() - interval '20 days', 'product', 'twix', false),
+  ('search_performed', 'p3', now() - interval '20 days', 'product', 'twix', false),
+  ('search_performed', 'p1', now(), 'product', 'skittles', true), ('search_performed', 'p2', now(), 'product', 'skittles', true),
+  ('search_performed', 'p3', now(), 'product', 'skittles', true),
+  ('search_performed', 'p1', now(), 'building', 'perkins', false), ('search_performed', 'p2', now(), 'building', 'perkins', false),
+  ('search_performed', 'p3', now(), 'building', 'perkins', false);
+insert into public.analytics_events (event_type, session_id, timestamp, intent_type, intent_source, product_id) values
+  ('search_performed', 'p1', now(), 'product', 'popular', 'm-and-ms'), ('search_performed', 'p2', now(), 'product', 'popular', 'm-and-ms'),
+  ('search_performed', 'p3', now(), 'product', 'popular', 'm-and-ms');
+set role anon;
+do $$ begin
+  assert (select sessions from public.popular_products() where product_id = 'kit-kat') = 3, 'three different sessions count once each';
+  assert not exists (select 1 from public.popular_products() where product_id in ('snickers', 'twix', 'skittles', 'perkins', 'm-and-ms')),
+    'under three sessions, older than 14 days, test traffic, non-product searches and taps on the list itself are left out';
+  assert not exists (select 1 from public.popular_products(-1)), 'scoped to one org';
+  perform t.expect_error($q$select 1 from public.analytics_events$q$, '42501', 'the public app still cannot read events');
+end $$;
+reset role;
 select 'events.test.sql: ok' as result;

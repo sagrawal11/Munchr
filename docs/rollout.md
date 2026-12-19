@@ -54,6 +54,10 @@ apply them in that order (trials reference decisions), before the code. Until th
 Trials show a load error and save nothing, and the Monthly publication won't save a draft without the month's
 trials; every other page works.
 
+`20261224000100_popular_products` adds `popular_products()` and lets `intent_source` hold `popular`. Either order
+with the code is safe: until it's applied, the API returns no popular ids, so the start screen shows no list and no
+search can carry the new tag. The check constraint is re-added, which scans `analytics_events` once.
+
 ## Scheduled connectors (D05)
 
 Nothing is scheduled yet, on purpose: a feed runs on a schedule only once it's verified with the operator
