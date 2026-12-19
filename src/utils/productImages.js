@@ -82,9 +82,9 @@ export const getProductImage = (productName) => {
     'starry': '/images/products/starry.jpeg',
     'fruit punch': '/images/products/fruit-punch.jpeg',
     'sunkist strawberry': '/images/products/sunkist_strawberry.jpeg',
-    'starbucks vanilla double shot': '/images/products/vanilladoubleshot.webp',
-    'storm': '/images/products/storm.avif',
-    'kickstart': '/images/products/kickstart.avif',
+    'starbucks vanilla double shot': '/images/products/starbucks-vanilla-double-shot.webp',
+    'storm': '/images/products/storm.webp',
+    'kickstart': '/images/products/kickstart.webp',
 
 
     // Candy & Sweets
@@ -166,11 +166,27 @@ export const getProductImage = (productName) => {
     'nutra grain': '/images/products/nutra-grain.jpeg',
     'tuna salad': '/images/products/tuna-salad.jpeg',
     'kettle corn popcorners': '/images/products/popcorners_kettle.avif',
-    'popchips bbq': '/images/products/popchipsbbq.jpg',
-    'salted peanuts': '/images/products/peanuts.webp',
-    'seagrams ginger ale': '/images/products/seagrams.webp',
-    'lemon creme crackers': '/images/products/lemon-creme.webp',
-    'popchips sea salt & vinegar': '/images/products/popchips-sea-salt-&-vinegar.webp'
+    'popchips bbq': '/images/products/popchips-bbq.webp',
+    'salted peanuts': '/images/products/salted-peanuts.webp',
+    'seagrams ginger ale': '/images/products/seagrams-ginger-ale.webp',
+    'lemon creme crackers': '/images/products/lemon-creme-crackers.webp',
+    'popchips sea salt & vinegar': '/images/products/popchips-sea-salt-vinegar.webp',
+
+    // Added 2026-12-19
+    'bubly': '/images/products/bubly.webp',
+    'popcorners kettle corn': '/images/products/popcorners-kettle-corn.webp',
+    'spylt': '/images/products/spylt.webp',
+    'starbucks coffee frappuccino': '/images/products/starbucks-coffee-frappuccino.webp',
+    'starbucks oatmilk frappuccino': '/images/products/starbucks-oatmilk-frappuccino.webp',
+    'sunkist orange': '/images/products/sunkist-orange.webp',
+    'sunkist': '/images/products/sunkist-orange.webp',
+    'veggie toasted chips': '/images/products/veggie-toasted-chips.webp',
+    "zapp's voodoo potato chips": '/images/products/zapps-voodoo-potato-chips.webp',
+    'cherry coca cola': '/images/products/cherry-coca-cola.webp',
+    'cherry pepsi': '/images/products/cherry-pepsi.webp',
+    'diet pepsi': '/images/products/diet-pepsi.webp',
+    'pineapple fanta': '/images/products/pineapple-fanta.webp',
+    'grape juice': '/images/products/grape-juice.webp',
   };
   
   // Try to find an exact match first
