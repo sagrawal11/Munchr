@@ -13,6 +13,7 @@ import { getMachineCampus } from '../../../lib/campus';
 import { isOpenAt, campusTimeToUtc } from '../../../lib/hours';
 import '../operator.css';
 import '../sources/sources.css';
+import OperatorNav from '../../../src/components/OperatorNav';
 
 const CoverageMap = dynamic(() => import('../../../src/components/CoverageMap'), { ssr: false });
 const LIMITS = [250, 500, 1000, 2000];
@@ -104,13 +105,13 @@ export default function PlacementPage() {
 
   return (
     <div className="operator-dashboard">
+      <OperatorNav current="/operator/placement" />
       <div className="operator-header">
         <div>
           <h1>Placement</h1>
           <p className="operator-subtitle">Geographic coverage · which buildings have a machine with the product within walking distance</p>
         </div>
         <div className="operator-header-right">
-          <button className="report-link-btn" onClick={() => router.push('/operator')}>← Dashboard</button>
         </div>
       </div>
 

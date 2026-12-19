@@ -10,6 +10,7 @@ import { buildAuditWrites, EQUIPMENT_TYPES, PAYMENT_METHODS, ACCESS } from '../.
 import { parseHours, formatHours } from '../../../lib/hours';
 import '../operator.css';
 import './audit.css';
+import OperatorNav from '../../../src/components/OperatorNav';
 
 const RESULTS = [
   { id: 'seen', label: 'Seen' },
@@ -60,12 +61,12 @@ export default function FieldAudit() {
 
   return (
     <div className="operator-dashboard audit">
+      <OperatorNav current="/operator/audit" />
       <div className="operator-header">
         <div>
           <h1>Field check</h1>
           <p className="operator-subtitle">One cabinet at a time. Record only what you can see.</p>
         </div>
-        <button className="report-link-btn" onClick={() => router.push('/operator')}>← Dashboard</button>
       </div>
 
       {msg && <div className={`audit-flash ${msg.type}`} role="status">{msg.text}</div>}

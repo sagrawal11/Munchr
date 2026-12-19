@@ -29,6 +29,7 @@ Munchr is a two-sided product:
 - `app/operator/report/page.js` — the **Demand Report** (printable one-pager).
 - `app/operator/inventory/page.js` — the **inventory editor** (auth-gated CRUD: edit machines, add/remove products, toggle availability, add new machines).
 - `app/operator/login/page.js` — Supabase email/password login.
+- `src/components/OperatorNav.js` — the operator pages' shared navigation (grouped by view) and status line. Each view shows one state at a time (loading, no access, couldn't load, partial, empty, stale), decided by `viewState` in `lib/operatorView.js`. The dashboard's period and the report's building ride in the URL (`?days=7&building=…`), so links, reloads and prints keep them.
 - `app/operator/reports/page.js` — **student reports** review: items needing a decision first, evidence timeline, accept / reject / resolve (reversible, audit-logged). Field check is `app/operator/audit/page.js`.
 - `app/api/track/route.js` — receives analytics events (service-role insert).
 - `app/api/machines/route.js` — public catalog read for the student app, with each machine's current public stock evidence.

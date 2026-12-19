@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
 import { initialCatalog, loadCatalog, catalogNotice } from '../../lib/catalogClient';
@@ -9,6 +9,9 @@ import { pct, hourLabel } from '../../lib/chartUtils';
 import ItemDrilldownCard from '../../src/components/ItemDrilldownCard';
 import FindsCard from '../../src/components/FindsCard';
 import DistanceCard from '../../src/components/DistanceCard';
+import OperatorNav, { ViewStatus, useNow } from '../../src/components/OperatorNav';
+import { resolveOperatorOrg } from '../../lib/org';
+import { viewState, readScope, scopeHref } from '../../lib/operatorView';
 import './operator.css';
 
 const PERIODS = [
@@ -21,18 +24,27 @@ export default function OperatorDashboard() {
   const router = useRouter();
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [period, setPeriod] = useState(14);
-  const [report, setReport] = useState(null);
+  // The period comes from the URL (?days=7), so a link or reload keeps it. Safe to read here: the first render is
+  // the loading line either way, so the server and browser markup still match.
+  const [period, setPeriod] = useState(() => typeof window === 'undefined' ? 14 : readScope(new URLSearchParams(window.location.search), 14).days);
+  const [events, setEvents] = useState(null);
   const [statsLoading, setStatsLoading] = useState(false);
+  const [org, setOrg] = useState(null);
+  const [fetched, setFetched] = useState(null); // { error, incomplete, count, at } of the last read
+  const now = useNow();
+  const latest = useRef(0); // only the newest read may set the page: a slow 7-day answer mustn't land under "30 days"
   const [catalog, setCatalog] = useState(initialCatalog);
   const machines = catalog.machines;
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) router.replace('/operator/login');
-      else { setSession(session); setLoading(false); }
+      if (!session) { router.replace('/operator/login'); return; }
+      setSession(session); setLoading(false);
+      resolveOperatorOrg(supabase).then(setOrg);
     });
   }, [router]);
+
+  useEffect(() => { window.history.replaceState(null, '', scopeHref('/operator', { days: period })); }, [period]);
 
   // Live catalog (for unmet-demand cross-reference), static fallback.
   useEffect(() => {
@@ -42,21 +54,35 @@ export default function OperatorDashboard() {
   }, []);
 
   const fetchStats = useCallback(async () => {
+    const mine = ++latest.current;
     setStatsLoading(true);
     const since = new Date(Date.now() - period * 24 * 60 * 60 * 1000).toISOString();
-    const { data: events, error } = await fetchReportEvents(supabase, { since });
-    if (error) { console.error('Error fetching analytics:', error); setStatsLoading(false); return; }
-    setReport(computeDemandReport(events || [], machines));
+    const { data: events, error, incomplete } = await fetchReportEvents(supabase, { since });
+    if (mine !== latest.current) return;
+    if (error) console.error('Error fetching analytics:', error.code);
+    setEvents(events);
+    setFetched({ error, incomplete, count: events?.length || 0, at: Date.now() });
     setStatsLoading(false);
-  }, [period, machines]);
+  }, [period]);
+  // The live catalog arriving recomputes from the events already read; it doesn't read them again.
+  const report = useMemo(() => (events ? computeDemandReport(events, machines) : null), [events, machines]);
 
-  useEffect(() => { if (session) fetchStats(); }, [session, fetchStats]);
+  // A member of no organization, or an org lookup that failed, reads nothing: RLS would return zero rows and the
+  // page would pass for "no demand".
+  const allowed = org && (org.status === 'ok' || org.status === 'legacy');
+  const signedIn = !!session; // not the session object: a re-read session must not start another read
+  useEffect(() => { if (signedIn && allowed) fetchStats(); }, [signedIn, allowed, fetchStats]);
+  const retry = () => (org?.status === 'error' ? resolveOperatorOrg(supabase).then(setOrg) : fetchStats());
 
   const handleSignOut = async () => { await supabase.auth.signOut(); router.push('/operator/login'); };
 
   if (loading) return <div className="stats-loading">Loading…</div>;
 
   const h = report?.headline;
+  const state = viewState({
+    org, loading: statsLoading || (allowed && !fetched), error: fetched?.error, data: report,
+    incomplete: fetched?.incomplete, empty: fetched?.count === 0, fetchedAt: fetched?.at, now,
+  });
 
   return (
     <div className="operator-dashboard">
@@ -69,26 +95,18 @@ export default function OperatorDashboard() {
         <div className="operator-header-right">
           <div className="period-selector">
             {PERIODS.map(p => (
-              <button key={p.value} className={`period-btn ${period === p.value ? 'active' : ''}`} onClick={() => setPeriod(p.value)}>
+              <button key={p.value} className={`period-btn ${period === p.value ? 'active' : ''}`} aria-pressed={period === p.value} onClick={() => setPeriod(p.value)}>
                 {p.label}
               </button>
             ))}
           </div>
-          <button className="report-link-btn" onClick={() => router.push('/operator/report')}>📄 Demand Report</button>
-          <button className="report-link-btn" onClick={() => router.push('/operator/inventory')}>✏️ Edit Inventory</button>
-          <button className="report-link-btn" onClick={() => router.push('/operator/audit')}>📋 Field check</button>
-          <button className="report-link-btn" onClick={() => router.push('/operator/reports')}>🗳 Student reports</button>
-          <button className="report-link-btn" onClick={() => router.push('/operator/sources')}>📍 Sources</button>
-          <button className="report-link-btn" onClick={() => router.push('/operator/health')}>🩺 Health</button>
-          <button className="report-link-btn" onClick={() => router.push('/operator/placement')}>🗺️ Placement</button>
-          <button className="report-link-btn" onClick={() => router.push('/operator/integrations')}>🔌 Integrations</button>
           <button className="sign-out-btn" onClick={handleSignOut}>Sign Out</button>
         </div>
       </div>
 
-      {statsLoading || !report ? (
-        <div className="stats-loading">Loading analytics data...</div>
-      ) : (
+      <OperatorNav current="/operator" scope={{ days: period }} />
+      <ViewStatus state={state} what="events" count={fetched?.count} fetchedAt={fetched?.at} now={now} onRetry={retry} />
+      {!report || ['loading', 'denied', 'error'].includes(state) ? null : (
         <>
           <div className="stats-grid">
             <StatCard label="Est. Demand Lost" value={`$${h.estimatedLostRevenue.toLocaleString()}`} icon="💸" highlight={h.estimatedLostRevenue > 0} />

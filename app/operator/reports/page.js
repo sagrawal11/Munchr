@@ -12,6 +12,7 @@ import { DETAIL_LABELS } from '../../../lib/submissions';
 import '../operator.css';
 import '../audit/audit.css';
 import './reports.css';
+import OperatorNav from '../../../src/components/OperatorNav';
 
 const FLAG_LABELS = {
   pending: 'Held for review', not_carried: "Says it isn't carried", machine_problem: 'Machine problem',
@@ -82,6 +83,7 @@ export default function ReportsReview() {
 
   return (
     <div className="operator-dashboard audit">
+      <OperatorNav current="/operator/reports" />
       <div className="operator-header">
         <div>
           <h1>Student reports</h1>
@@ -89,7 +91,6 @@ export default function ReportsReview() {
             Last 7 days. {toReview.length ? `${toReview.length} need${toReview.length === 1 ? 's' : ''} a decision.` : 'Nothing needs a decision.'}
           </p>
         </div>
-        <button className="report-link-btn" onClick={() => router.push('/operator')}>← Dashboard</button>
       </div>
 
       {msg && <div className={`audit-flash ${msg.type}`} role="status">{msg.text}</div>}

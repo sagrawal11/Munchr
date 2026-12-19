@@ -8,6 +8,7 @@ import { commitCatalog } from '../../../lib/integrations/commit';
 import { resolveOperatorOrg, orgBlockMessage, logAudit } from '../../../lib/org';
 import '../operator.css';
 import './integrations.css';
+import OperatorNav from '../../../src/components/OperatorNav';
 
 const NONE = '';
 
@@ -96,13 +97,13 @@ export default function IntegrationsPage() {
 
   return (
     <div className="operator-dashboard">
+      <OperatorNav current="/operator/integrations" />
       <div className="operator-header">
         <div>
           <h1>Integrations</h1>
           <p className="operator-subtitle">Connect your vending stack — import via CSV or the Nayax API</p>
         </div>
         <div className="operator-header-right">
-          <button className="report-link-btn" onClick={() => router.push('/operator')}>← Dashboard</button>
         </div>
       </div>
 

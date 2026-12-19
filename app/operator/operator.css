@@ -411,3 +411,19 @@
 .link-btn { background: none; border: 0; padding: 0.25rem 0; min-height: 24px; font: inherit; color: #1d4ed8; text-decoration: underline; cursor: pointer; text-align: left; }
 .health-table tr[aria-current="true"] { background: #eff6ff; }
 
+
+/* O01: one navigation for the operator pages, grouped by the question each answers; the current page marked. */
+.operator-nav { display: flex; flex-wrap: wrap; gap: 0.75rem 1.75rem; padding: 0.75rem 1rem; margin-bottom: 1.5rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; font-family: 'Quicksand', sans-serif; }
+.operator-nav-group { display: flex; flex-direction: column; gap: 0.15rem; }
+.operator-nav-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; }
+.operator-nav ul { display: flex; flex-wrap: wrap; gap: 0.1rem 0.9rem; list-style: none; margin: 0; padding: 0; }
+.operator-nav a { display: inline-flex; align-items: center; min-height: 24px; color: #00539B; font-weight: 600; font-size: 0.9rem; text-decoration: none; }
+.operator-nav a:hover { text-decoration: underline; }
+.operator-nav a[aria-current='page'] { color: #001d4a; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+/* One status line per view: loading, denied, error, partial, empty or stale. */
+.view-status { margin: 0 0 1.5rem; padding: 0.75rem 1rem; border-radius: 10px; background: #f1f5f9; color: #334155; }
+.view-status-loading { text-align: center; padding: 3rem 1rem; background: none; color: #475569; }
+.view-status-denied, .view-status-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.view-status-partial { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+.view-status .link-btn { color: inherit; font-weight: 700; }
+@media print { .operator-nav, .view-status button { display: none; } }

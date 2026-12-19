@@ -14,6 +14,7 @@ import {
 import { resolveOperatorOrg, orgBlockMessage, logAudit } from '../../../lib/org';
 import '../operator.css';
 import './inventory.css';
+import OperatorNav from '../../../src/components/OperatorNav';
 
 const BLANK_MACHINE = { name: '', building: '', floor: '', notes: '', latitude: '', longitude: '', credit_card_only: false, status: 'active' };
 
@@ -69,13 +70,13 @@ export default function InventoryEditor() {
 
   return (
     <div className="operator-dashboard">
+      <OperatorNav current="/operator/inventory" />
       <div className="operator-header">
         <div>
           <h1>Inventory Editor</h1>
           <p className="operator-subtitle">Edit machines and product availability — changes go live immediately</p>
         </div>
         <div className="operator-header-right">
-          <button className="report-link-btn" onClick={() => router.push('/operator')}>← Dashboard</button>
         </div>
       </div>
 

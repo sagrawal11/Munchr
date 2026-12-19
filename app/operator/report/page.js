@@ -1,12 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../../lib/supabase';
 import { initialCatalog, loadCatalog, catalogNotice } from '../../../lib/catalogClient';
 import { computeDemandReport, formatRate, fetchReportEvents, scopeToBuilding } from '../../../lib/demandReport';
 import { CAMPUS_TZ } from '../../../lib/hours';
 import { sourceMix, MIN_GROUP_TABS } from '../../../lib/sourceReport';
+import OperatorNav, { ViewStatus, useNow } from '../../../src/components/OperatorNav';
+import { resolveOperatorOrg } from '../../../lib/org';
+import { viewState, readScope, scopeHref } from '../../../lib/operatorView';
 import '../operator.css';
 import './report.css';
 
@@ -20,12 +23,19 @@ export default function DemandReportPage() {
   const router = useRouter();
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [period, setPeriod] = useState(30);
+  // Scope comes from the URL (?days=7&building=…), so the dashboard's period, a reload and a shared link all keep
+  // it. Safe to read here: the first render is the loading line either way.
+  const [scope] = useState(() => typeof window === 'undefined' ? { days: 30, building: 'all' } : readScope(new URLSearchParams(window.location.search), 30));
+  const [period, setPeriod] = useState(scope.days);
   const [report, setReport] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
   const [events, setEvents] = useState(null);
   // Account scope: 'all' fleet-wide, or a single building (for a per-account report).
-  const [building, setBuilding] = useState('all');
+  const [building, setBuilding] = useState(scope.building);
+  const [org, setOrg] = useState(null);
+  const [fetched, setFetched] = useState(null); // { error, incomplete, count, at } of the last read
+  const now = useNow();
+  const latest = useRef(0); // only the newest read may set the page: a slow 7-day answer mustn't land under "30 days"
   // Catalog: static fallback, swapped for live Supabase data once loaded.
   const [catalog, setCatalog] = useState(initialCatalog);
   const machines = catalog.machines;
@@ -43,28 +53,34 @@ export default function DemandReportPage() {
       } else {
         setSession(session);
         setLoading(false);
+        resolveOperatorOrg(supabase).then(setOrg);
       }
     });
   }, [router]);
 
+  useEffect(() => { window.history.replaceState(null, '', scopeHref('/operator/report', { days: period, building })); }, [period, building]);
+
+  // A member of no organization reads nothing: RLS would return zero rows and the report would pass for "no demand".
+  const allowed = org && (org.status === 'ok' || org.status === 'legacy');
+  const signedIn = !!session; // not the session object: a re-read session must not start another read
   useEffect(() => {
-    if (!session) return;
+    if (!signedIn || !allowed) return;
     fetchEvents();
-  }, [session, period]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [signedIn, allowed, period]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchEvents = async () => {
+    const mine = ++latest.current;
     setReportLoading(true);
     const since = new Date(Date.now() - period * 24 * 60 * 60 * 1000).toISOString();
-    const { data, error } = await fetchReportEvents(supabase, { since });
-
-    if (error) {
-      console.error('Error fetching analytics:', error);
-      setReportLoading(false);
-      return;
-    }
-    setEvents(data || []);
+    const { data, error, incomplete } = await fetchReportEvents(supabase, { since });
+    if (mine !== latest.current) return;
+    if (error) console.error('Error fetching analytics:', error.code);
+    setEvents(data);
+    if (!data) setReport(null);
+    setFetched({ error, incomplete, count: data?.length || 0, at: Date.now() });
     setReportLoading(false);
   };
+  const retry = () => (org?.status === 'error' ? resolveOperatorOrg(supabase).then(setOrg) : fetchEvents());
 
   // Recompute whenever the events, account scope, or catalog change. Scoping to a building
   // filters both the events (by building_id) and the catalog, so machinesStocking and the
@@ -88,17 +104,22 @@ export default function DemandReportPage() {
   const periodLabel = PERIODS.find(p => p.value === period)?.label || `${period} days`;
   const buildings = [...new Set(machines.map(m => m.building).filter(Boolean))].sort();
   const scopedMachineCount = building === 'all' ? machines.length : machines.filter(m => m.building === building).length;
+  const state = viewState({
+    org, loading: reportLoading || (allowed && !fetched), error: fetched?.error, data: events,
+    incomplete: fetched?.incomplete, empty: fetched?.count === 0, fetchedAt: fetched?.at, now,
+  });
 
   return (
     <div className="report-page">
+      <OperatorNav current="/operator/report" scope={{ days: period, building }} />
       {/* Toolbar — hidden when printing */}
       <div className="report-toolbar no-print">
-        <button className="report-back" onClick={() => router.push('/operator')}>← Dashboard</button>
         <div className="period-selector">
           {PERIODS.map(p => (
             <button
               key={p.value}
               className={`period-btn ${period === p.value ? 'active' : ''}`}
+              aria-pressed={period === p.value}
               onClick={() => setPeriod(p.value)}
             >
               {p.label}
@@ -113,17 +134,19 @@ export default function DemandReportPage() {
         >
           <option value="all">All locations (fleet)</option>
           {buildings.map(b => <option key={b} value={b}>{b}</option>)}
+          {building !== 'all' && !buildings.includes(building) && <option value={building}>{building} (not in the catalog)</option>}
         </select>
         <button className="report-print" onClick={() => window.print()}>Print / Save as PDF</button>
       </div>
       {/* Printed too: a report built on the fallback catalog must say so. */}
       {catalogNotice(catalog) && <p className="catalog-notice" role="status">Catalog: {catalogNotice(catalog)}</p>}
 
-      {reportLoading || !report ? (
-        <div className="report-center">Building report…</div>
-      ) : (
+      {/* Printed when partial: a report built on part of the period must say so. */}
+      <ViewStatus state={state} what="events" count={fetched?.count} fetchedAt={fetched?.at} now={now} onRetry={retry} />
+      {!report || ['loading', 'denied', 'error'].includes(state) ? null : (
         <ReportBody
           report={report}
+          fetchedAt={fetched.at}
           periodLabel={periodLabel}
           machineCount={scopedMachineCount}
           accountName={building === 'all' ? null : building}
@@ -133,13 +156,13 @@ export default function DemandReportPage() {
   );
 }
 
-function ReportBody({ report, periodLabel, machineCount, accountName }) {
+function ReportBody({ report, fetchedAt, periodLabel, machineCount, accountName }) {
   const { headline, topSearches, unmetProducts, topRequests, byHour, recommendations, config } = report;
   // A building's report shows where its searches led (views or directions); the fleet shows machine views.
   const topBuildings = accountName ? report.destinations : report.topBuildings;
   const hasData = headline.totalSearches > 0 || headline.totalRequests > 0;
   const peakHour = byHour.reduce((a, b) => (b.count > a.count ? b : a), byHour[0]);
-  const cutoff = new Date().toLocaleString('en-US', { timeZone: CAMPUS_TZ, dateStyle: 'medium', timeStyle: 'short' });
+  const cutoff = new Date(fetchedAt).toLocaleString('en-US', { timeZone: CAMPUS_TZ, dateStyle: 'medium', timeStyle: 'short' });
 
   return (
     <div className="report-sheet">

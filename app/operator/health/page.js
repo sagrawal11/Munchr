@@ -9,6 +9,9 @@ import { fetchReportEvents, formatRate } from '../../../lib/demandReport';
 import { computeHealth, HEALTH_LIMITS } from '../../../lib/health';
 import '../operator.css';
 import '../sources/sources.css';
+import OperatorNav, { ViewStatus, useNow } from '../../../src/components/OperatorNav';
+import { resolveOperatorOrg } from '../../../lib/org';
+import { viewState } from '../../../lib/operatorView';
 
 const PERIODS = [1, 7, 30];
 const STATUS = { ok: 'OK', watch: 'Watch', act: 'Act now', insufficient: 'Not enough data' };
@@ -24,16 +27,24 @@ export default function HealthPage() {
   const [session, setSession] = useState(null);
   const [period, setPeriod] = useState(7);
   const [state, setState] = useState({ loading: true });
+  const [org, setOrg] = useState(null);
+  const [tries, setTries] = useState(0);
+  const now = useNow();
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) router.replace('/operator/login');
-      else setSession(session);
+      if (!session) { router.replace('/operator/login'); return; }
+      setSession(session);
+      resolveOperatorOrg(supabase).then(setOrg);
     });
   }, [router]);
+  // A member of no organization reads nothing: RLS would return zero rows and pass for a quiet week.
+  const allowed = org && (org.status === 'ok' || org.status === 'legacy');
+  const signedIn = !!session;
+  const retry = () => (org?.status === 'error' ? resolveOperatorOrg(supabase).then(setOrg) : setTries(n => n + 1));
 
   useEffect(() => {
-    if (!session) return;
+    if (!signedIn || !allowed) return;
     let cancelled = false;
     setState({ loading: true });
     const since = new Date(Date.now() - period * 86400000).toISOString();
@@ -48,16 +59,19 @@ export default function HealthPage() {
     ]).then(([ev, ob, cat]) => {
       if (cancelled) return;
       if (ev.error || ob.error || !Array.isArray(cat.machines)) { setState({ error: true }); return; }
-      setState({ health: computeHealth({ events: ev.data, observations: ob.data, machines: cat.machines, now: Date.now() }), capped: ob.data.length === 1000 });
+      // A part-read counts as an error here: a gap in events would read as a drop in traffic.
+      setState({ health: computeHealth({ events: ev.data, observations: ob.data, machines: cat.machines, now: Date.now() }), capped: ob.data.length === 1000, at: Date.now() });
     });
     return () => { cancelled = true; };
-  }, [session, period]);
+  }, [signedIn, allowed, period, tries]);
 
   if (!session) return <div className="stats-loading">Loading…</div>;
-  const { health: h } = state;
+  const view = viewState({ org, loading: state.loading, error: state.error, data: state.health, fetchedAt: state.at, now });
+  const h = ['loading', 'denied', 'error'].includes(view) ? null : state.health;
 
   return (
     <div className="operator-dashboard">
+      <OperatorNav current="/operator/health" />
       <div className="operator-header">
         <div>
           <h1>Health</h1>
@@ -67,12 +81,10 @@ export default function HealthPage() {
           <select value={period} onChange={e => setPeriod(Number(e.target.value))} aria-label="Period" className="sources-period">
             {PERIODS.map(p => <option key={p} value={p}>{p === 1 ? '1 day' : `${p} days`}</option>)}
           </select>
-          <button className="report-link-btn" onClick={() => router.push('/operator')}>← Dashboard</button>
         </div>
       </div>
 
-      {state.loading && <div className="stats-loading">Loading health…</div>}
-      {state.error && <div className="stats-loading" role="alert">Couldn&apos;t load events, stock rows or the catalog. Try again.</div>}
+      <ViewStatus state={view} what="events, stock rows or catalog" fetchedAt={state.at} now={now} onRetry={retry} />
       {h && (
         <>
           <div className="analytics-card span-2">
