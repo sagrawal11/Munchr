@@ -4,19 +4,11 @@
 // raw counts, for all searches or one weekday or time-of-day slice. Used by /operator and /demo; bySlice maps each
 // DEMAND_SLICES key to emergingDemand()'s result.
 import { useState } from 'react';
-import { DEMAND_SLICES } from '../../lib/demandReport';
-import { CAMPUS_TZ } from '../../lib/hours';
+import { DEMAND_SLICES, explainEvidence } from '../../lib/demandReport';
 
 const per100 = (v) => (v == null ? '—' : `${v.toFixed(1)} per 100`);
 const signed = (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
-const day = (iso) => new Date(iso).toLocaleDateString('en-US', { timeZone: CAMPUS_TZ, month: 'short', day: 'numeric' });
 const WINDOW = { current: 'this period', prior: 'the period before', both: 'both periods' };
-
-function reason(r) {
-  if (r.kind === 'incomplete') return 'part of the data failed to load';
-  if (r.kind === 'thin') return `${r.window === 'prior' ? 'the period before' : 'this period'} has ${r.count} qualifying searches, under the ${r.min} a comparison needs`;
-  return `nothing at all was recorded for ${r.hours} hours, ${day(r.from)} to ${day(r.to)} (a launch or an outage)`;
-}
 
 export default function EmergingCard({ bySlice }) {
   const [slice, setSlice] = useState('all');
@@ -35,7 +27,7 @@ export default function EmergingCard({ bySlice }) {
       </label>
       {!e.evidence.adequate && (
         <p className="view-status view-status-partial">
-          Not enough evidence to compare: {e.evidence.reasons.map(reason).join('; ')}. Counts are shown, changes aren&apos;t.
+          Not enough evidence to compare: {e.evidence.reasons.map(explainEvidence).join('; ')}. Counts are shown, changes aren&apos;t.
         </p>
       )}
       {e.exams.map(x => (
