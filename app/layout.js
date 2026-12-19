@@ -7,7 +7,11 @@ export const metadata = {
   description: 'Find snacks and drinks at vending machines across Duke University campus.',
   manifest: '/manifest.json',
   appleWebApp: { capable: true, title: 'Munchr', statusBarStyle: 'default' },
-  icons: { icon: '/favicon.png', apple: '/munchrlogo.png' },
+  // The bitten M on yellow (kit brand/), at the sizes each platform asks for.
+  icons: {
+    icon: [{ url: '/brand/bitten-m-32.png', sizes: '32x32', type: 'image/png' }, { url: '/brand/bitten-m-192.png', sizes: '192x192', type: 'image/png' }],
+    apple: '/brand/bitten-m-180.png',
+  },
 };
 
 export const viewport = {
