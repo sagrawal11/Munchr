@@ -12,7 +12,7 @@ migration or a plan. Mocked integrations can be "done (local)" while their produ
 | | |
 |---|---|
 | Branch | `design/sunflower-finder` (off `build/r0-r1-baseline` @ `e76ee78`, itself off `master` @ `ce40609`) |
-| Current release | R7 done locally; Sunflower redesign screens 1 (the finder) and 2 (About, Privacy, Terms, request page, app icon) built locally. Nothing is deployed |
+| Current release | R7 done locally; Sunflower redesign screens 1 (the finder), 2 (student info pages, request page, app icon) and 3 (operator pages and /demo) built locally. Nothing is deployed |
 | Last verified | 2026-12-19 (Sunflower screen 1): `npm test` 794 passed · `npm run lint` 0 errors / 4 pre-existing warnings · `npm run build` exit 0, no hosted-project references · browser walk at 320/390/768/1280 (below) |
 | Next exact task | Engineering waits on the human work below. First: rotate the database password, then (with authorization) apply `20261213000000` through `20261224000100` to the hosted project, schema before code (`docs/rollout.md`), then deploy. After that, the F02 field test and the first real trial |
 | Resume commands | `git switch build/r0-r1-baseline && npm ci && npm test && npm run test:db && npm run lint && npm run build` |
@@ -21,6 +21,32 @@ When resuming: read the spec, read this file, `git log --oneline master..HEAD` a
 earliest unfinished dependency below.
 
 ## Release handoffs
+
+### Sunflower redesign, screen 3: the operator pages and /demo (2026-12-19)
+
+Approved from a mockup (`screen3.html`, real pages and local data with the proposed styles laid over them). The blue
+band is gone: operator pages and `/demo` get a slim charcoal bar (white wordmark, an "Operators" or "Sample dashboard"
+tag, and Sign out on every signed-in page, where before only the dashboard had it); other pages keep the cream bar
+(`src/components/Hero.js`, styles in `src/styles/pages.css`). Every page now uses DM Sans and the Sunflower tokens:
+the operator stylesheets' hard-coded navy and blues were mapped to tokens, Quicksand, `Footer.css`, the `.container`
+and hero rules and `public/munchrlogo.png` are deleted, and the footer is the Sunflower one everywhere.
+
+**Views:** white cards on a soft background with thin rules; charcoal bars, unmet demand yellow with an outline; the
+selected period yellow. The nav keeps its groups and links in a white bar with the current page underlined in yellow;
+on phones it's one row that scrolls sideways and opens on the current page (`OperatorNav.js`). Tables of a label then
+figures right-align the figures in tabular numerals (`.num-cols`, `.num-cols-3`). `.report-print` is the yellow main
+action and `.secondary` marks Print and CSV where the view's main task is something else. Sign-in and the five operator
+policy pages use the shared form and text-page layouts; sign-in now has a visible focus ring (the fields had
+`outline: none`) and its error under the fields.
+
+**Copy:** sentence case on the dashboard, `/demo` and shared cards, em-dashes in their sentences replaced (missing-value
+dashes in table cells stay). "How far people go" no longer refers to the removed building picker. The Trust page was
+softened to what the code backs: no "no personal information" or "can never see", no multi-factor authentication
+(sign-in is password-only; MFA moved to the roadmap, and the DPA's "managed authentication with MFA" line was fixed
+too), no "17-category audit, all pass", no 72-hour promise.
+
+Correction to the screen 3 proposal: the operator tables were already in sideways-scrolling boxes, so no data was
+hidden on phones; nothing showed that they scroll.
 
 ### Sunflower redesign, screen 2: About, Privacy, Terms, the request page and the app icon (2026-12-19)
 
