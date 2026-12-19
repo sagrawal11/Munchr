@@ -69,6 +69,7 @@ already allowed to touch. Follow the pattern in `20261213000400_explicit_api_gra
 | `20261214000300_shown_state` | `analytics_events.shown_state` (the stock state a result showed before a view or trip; closed set) |
 | `20261218000100_distance_feet_bands` | `analytics_events.distance_band` accepts feet bands (250 / 500 / 1,000 / 2,000 ft boundaries) besides the older metre ones. Apply before the code; until then `/api/track` keeps events but drops a feet band |
 | `20261219000100_report_snapshots` | `report_snapshots`: immutable monthly publication snapshots per org, written only via `save_report_snapshot()` and `review_report_snapshot()` (org and actor stamped server-side; no edit or delete by any role) |
+| `20261220000100_import_ledger` | imports: `import_batch()` checks (dry run) or writes a whole batch in one transaction, org taken from the sign-in; `imports` gains mode, file digest, schema version and counts (an exact replay is refused); `sales` gains import, row identity and price basis; machine ids from a sequence; one inventory row per machine, product and slot; `observations` gain `delta` and a `removal` kind. Needs Postgres 15+ |
 
 **Assortment vs. evidence.** `machine_inventory` says what a machine usually carries (`status`:
 planned, previously_seen, confirmed, retired). `available = false` is an operator's listing toggle:
@@ -165,8 +166,8 @@ falls back to the dated survey and tracking calls fail harmlessly):
   (`lib/matcher.test.js`), search/report parity over every product, building and legacy alias
   (`tests/search-report-parity.test.js`), campus and the student view (`lib/campus.test.js`,
   `tests/student-view.test.js`), catalog fallback (`lib/catalogClient.test.js`, `tests/api-machines.test.js`),
-  report math, analytics payloads and org resolution. `tests/baseline-defects.test.js` holds `it.fails`
-  reproductions of spec defects not fixed yet; each is promoted to a real test when its fix lands.
+  report math, analytics payloads and org resolution. The R0 `it.fails` reproductions of the spec's defects
+  (B01–B14) have all been promoted to real tests beside the code they fixed.
 - `npm run test:db`: applies the migrations to a throwaway Postgres and runs the SQL assertions in
   `tests/db/` as anon, a signed-in non-member, and operators in two orgs: once as an upgrade of an
   older project (old auto-grant defaults, legacy data) and once as a clean install under today's

@@ -35,6 +35,16 @@ applied, `/api/track` stores the event without the band rather than losing it.
 `20261219000100_report_snapshots` adds a table and two functions and changes nothing existing. Until it's
 applied, the Monthly publication page says it couldn't load snapshots and saves nothing; every other page works.
 
+`20261220000100_import_ledger` changes existing rules, so its window needs care:
+
+- It replaces inventory's unique (machine, product) with (machine, product, slot). The current inventory editor
+  works on both. The editor on `master` names the old key, so "Add product" errors (and writes nothing) until
+  this branch's code is live. Deploy the code right after the migration.
+- It stops signed-in users writing `sales` and `imports` directly. Don't run an import between applying it and
+  deploying the code: the old page would create machines and then fail. Set `NEXT_PUBLIC_IMPORTS=0` on the new
+  code if imports should stay off a little longer.
+- `nulls not distinct` needs Postgres 15 or newer (hosted Supabase projects are 15+; check before applying).
+
 The migration list and what each adds is in the README. `npm run test:db` checks both an upgrade from the
 legacy schema and a clean install.
 
