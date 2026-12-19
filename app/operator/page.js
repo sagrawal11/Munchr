@@ -135,6 +135,18 @@ export default function OperatorDashboard() {
               <BarList items={report.topBuildings.map(i => ({ label: i.building, value: i.count }))} emptyText="No machine views recorded yet" />
             </div>
 
+            <div className="analytics-card pairs-card">
+              <h2>Searched Together</h2>
+              <p className="card-subtitle">
+                Exploratory: products searched in the same session. Lift above 1 means together more often than chance. A pair
+                supports placing them together only with {report.affinity.minSessions}+ sessions on {report.affinity.minDays}+ days.
+              </p>
+              <BarList
+                items={report.affinity.pairs.map(p => ({ label: `${p.a} + ${p.b}`, value: p.sessions, note: `lift ${p.lift.toFixed(1)}${p.supported ? '' : ' · too little support'}` }))}
+                emptyText="No products searched together yet"
+              />
+            </div>
+
             <div className="analytics-card span-2">
               <h2>Engagement Funnel</h2>
               <p className="card-subtitle">Each search counts once, however many machines it opened ({h.engagement.mapOnly.toLocaleString()} map taps without a search are left out)</p>

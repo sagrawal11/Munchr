@@ -281,7 +281,10 @@
 }
 .bar-fill.alert { background: linear-gradient(90deg, #f59e0b, #f97316); }
 .bar-value { font-size: 0.8rem; font-weight: 700; color: #475569; white-space: nowrap; }
-.bar-value em { font-weight: 500; color: #94a3b8; font-style: normal; }
+.bar-value em { font-weight: 500; color: #64748b; font-style: normal; } /* AA on white */
+/* H04 pairs: two product names, so the label wraps instead of cutting off the second. */
+.pairs-card .bar-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; }
+.pairs-card .bar-label { white-space: normal; text-transform: none; }
 
 /* Hour-of-day histogram */
 .hour-histogram {
