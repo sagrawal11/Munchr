@@ -12,7 +12,7 @@ migration or a plan. Mocked integrations can be "done (local)" while their produ
 | | |
 |---|---|
 | Branch | `design/sunflower-finder` (off `build/r0-r1-baseline` @ `e76ee78`, itself off `master` @ `ce40609`) |
-| Current release | R7 done locally; Sunflower redesign screens 1 (the finder), 2 (student info pages, request page, app icon) and 3 (operator pages and /demo) built locally. Nothing is deployed |
+| Current release | Live on munchr.app since 2026-12-19: R0 to R7 and the Sunflower redesign (PR #1, merge `e8c1b79`), with the hosted database migrated through `20261224000100` |
 | Last verified | 2026-12-19 (Sunflower screen 1): `npm test` 794 passed · `npm run lint` 0 errors / 4 pre-existing warnings · `npm run build` exit 0, no hosted-project references · browser walk at 320/390/768/1280 (below) |
 | Next exact task | Engineering waits on the human work below. First: rotate the database password, then (with authorization) apply `20261213000000` through `20261224000100` to the hosted project, schema before code (`docs/rollout.md`), then deploy. After that, the F02 field test and the first real trial |
 | Resume commands | `git switch build/r0-r1-baseline && npm ci && npm test && npm run test:db && npm run lint && npm run build` |
@@ -516,7 +516,7 @@ work.
 
 ## Missing prerequisites (config, data, operations)
 
-- Hosted Supabase migration state, checked 2026-12-19 through the public API: at `20260615000000`, so the 20 migrations from `20260618000000` on aren't applied (the June org and audit-log ones included). Go-live steps: `docs/rollout.md` → First go-live.
+- Hosted Supabase migrations: all 24 applied and recorded in `supabase_migrations.schema_migrations` on 2026-12-19 (the 20 from `20260618000000` in one transaction, after a rolled-back dry run on the real data). Row counts before and after matched (64 machines, 163 products, 2,504 inventory rows, 2,219 events, 1 operator), all in the Duke org. Backup and fingerprint from just before: `~/munchr-backups/2026-12-19-before-go-live/` on Sarthak's machine.
 - No provider credentials, sample exports, telemetry samples or machine photos exist. Integrations stay fixture-only.
 - `MUNCHR_ORG_ID` is not set (tenant cutover not done). A non-Duke deployment must also set `NEXT_PUBLIC_FALLBACK_CATALOG=none` so it never shows the bundled Duke survey.
 - Hosted schema check attempted 2026-12-13: direct Postgres host is IPv6-only (unreachable from this network) and a read-only REST check was declined by the session's permission policy. Applied-migration state remains **unverified**; run the checks in `security/MULTI_TENANCY_ROLLOUT.md` from a machine with access before any cutover.
