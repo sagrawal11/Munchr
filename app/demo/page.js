@@ -135,8 +135,8 @@ export default function DemoDashboard() {
         <DistanceCard distance={report.distance} />
 
         <div className="analytics-card callout span-2">
-          <h2>Recommended Actions</h2>
-          <p className="card-subtitle">Rule-based stocking suggestions from the data</p>
+          <h2>Most Wanted, by Count</h2>
+          <p className="card-subtitle">Unmet searches plus requests, ranked by count alone</p>
           {report.recommendations.length === 0 ? (
             <p className="empty-state">{report.recommendationsOff ? 'Recommendations are switched off for now.' : 'Not enough signal yet for confident recommendations.'}</p>
           ) : (

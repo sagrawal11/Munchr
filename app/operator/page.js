@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
 import { initialCatalog, loadCatalog, catalogNotice } from '../../lib/catalogClient';
 import { computeDemandReport, formatRate, fetchReportEvents, emergingDemand, DEMAND_SLICES } from '../../lib/demandReport';
@@ -201,8 +202,8 @@ export default function OperatorDashboard() {
             <DistanceCard distance={report.distance} />
 
             <div className="analytics-card callout span-2">
-              <h2>Recommended Actions</h2>
-              <p className="card-subtitle">Rule-based stocking suggestions from the data</p>
+              <h2>Most Wanted, by Count</h2>
+              <p className="card-subtitle">Unmet searches plus requests, by count alone: the baseline. Suggestions tied to a building, with their evidence and score, are on <Link href="/operator/suggestions">Suggestions</Link>.</p>
               {report.recommendations.length === 0 ? (
                 <p className="empty-state">{report.recommendationsOff ? 'Recommendations are switched off for now.' : 'Not enough signal yet for confident recommendations.'}</p>
               ) : (
