@@ -12,15 +12,68 @@ migration or a plan. Mocked integrations can be "done (local)" while their produ
 | | |
 |---|---|
 | Branch | `build/r0-r1-baseline` (off `master` @ `ce40609`) |
-| Current release | R4 in progress (G01–G03, H01–H04, O01–O04 done locally; release checks next) |
+| Current release | R4 done locally (handoff below); R5 next |
 | Last verified | 2026-12-14 (R3 boundary): `npm test` 613 passed + 6 expected-fail · `npm run test:db` ok (legacy upgrade and clean install, 11 branch migrations) · `npm run lint` 0 errors / 5 pre-existing warnings · `npm run build` ok (25 routes), and the production build served against the local Supabase stack for the walk in the R3 handoff below |
-| Next exact task | R4 boundary: full suite, lint, build, `npm run test:db`, a production-build walk against the local stack, then the R4 handoff below |
+| Next exact task | R5 / B12: the CSV import maps "qty" to units sold, appends sales again on replay, keeps the first of duplicate slots and hardcodes `source: 'csv'`. Then B14 (server-side machine ids, org-scoped matching), D01–D05 and V01–V02, all on fixtures |
 | Resume commands | `git switch build/r0-r1-baseline && npm ci && npm test && npm run test:db && npm run lint && npm run build` |
 
 When resuming: read the spec, read this file, `git log --oneline master..HEAD` and `git diff`, then start at the
 earliest unfinished dependency below.
 
 ## Release handoffs
+
+### R4 handoff (2026-12-18)
+
+**What works now (local only, nothing deployed):** operators can ask where a product should go.
+`/operator/placement` shows which buildings a product reaches within a chosen distance and ranks new sites by
+buildings newly reached. It can also weigh them by product-seeking sessions or local requests, and it says what it
+can't know (doors, hours, a free slot, the operator's agreement). After a search that finds nothing, a student sees
+similar items nearest first, and the dashboard says what people did next within five minutes: corrected the
+spelling, picked an alternative, asked for it, or gave up. "How Far People Go" counts searches by the distance to
+the nearest usable machine, in feet. "Searched Together" lists pairs but won't call one a placement case without
+5+ sessions on 3+ days. "What's Growing" compares a period with the one before only when both have enough
+searches and no gap. Every operator page shares one nav, carries the period and building where it applies, and
+says plainly when it's loading, denied, failed, partial, empty or stale. The demand report downloads as an
+aggregate CSV with its scope. `/operator/publication` turns a finished month into an immutable draft that a named
+person has to review before it can be downloaded.
+
+**End-to-end walk on the production build, against the local stack:**
+- A student at Wilkinson searched Red Bull, saw Celsius here, Monster at Kilgo and Rockstar, and picked Celsius.
+  The stored events were one no-result search with its origin and id, three offers with feet bands, and the
+  selection. A Celsius search returned 22, and the directions click stored its band.
+- With tracking blocked, the same search still returned 22 results.
+- The dashboard at 7 days carried `?days=7` and said why it couldn't compare periods (no earlier searches, a
+  218-hour gap). The report's CSV read 41 searches, complete. Placement, Health, Sources, Inventory,
+  Integrations, Student reports and Field check each loaded with their nav entry marked.
+- An October draft showed Changes as not compared, with why. The CSV stayed locked until it was reviewed, then
+  downloaded. A non-member was refused and nothing loaded.
+- Axe was clean on every operator page and the demo, with no overflow at 320 or 390. The home page has the known
+  Leaflet marker target-size. The only console errors were axe-core's own font fetch, one per check.
+
+**Found and fixed along the way:**
+- A feet band refused by an older database would have lost the whole event (`821875c`).
+- The report and dashboard read events twice in development, and the dashboard re-read when the catalog
+  arrived. A newer read now always wins over a slower older one (O01).
+- Text on several new cards was below AA contrast (H04, O04).
+- A scrolling table's hidden header text widened the page on phones (O04).
+
+**Kept limited on purpose:**
+- Exam periods are empty until someone enters them from the registrar's calendar, so What's Growing can't flag them.
+- Trial decisions have nowhere to be recorded until X01; the publication says none are recorded.
+- The CSV covers the printed report's sections, not every dashboard card.
+- Placement doesn't know doors, hours, free slots or what an operator will agree to, and says so.
+- Pairs are exploratory: lift from a few sessions means little, and the card says so.
+- The main results keep the "best" sort when a student picks a building. The "nearest" sort is an option (U01),
+  and alternatives always sort by distance.
+- Sources, Health and Placement still open to any signed-in operator.
+
+**Needs you before any of this is live:**
+- Apply the migrations from `20261213000000` through `20261219000100` (listed under "Missing prerequisites" below) to the hosted project, schema
+  before code. The new ones in R4 are `20261218000100` (feet bands) and `20261219000100` (snapshots).
+- Rotate the database password.
+- Enter the exam periods in `lib/hours.js`.
+- Check the hosted backups. Add an uptime check and a 5xx alert at the host.
+- Gate Sources, Health and Placement to a founder role before outside operators join.
 
 ### R3 launch evidence (2026-12-14)
 
