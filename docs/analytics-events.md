@@ -151,6 +151,23 @@ object and the same scope (period, building, the time the data was read), one ro
 - Checked past the API's 1,000-row page: 2,500 events read through `fetchReportEvents` give 2,500 searches in the
   CSV (`lib/demandReport.test.js`).
 
+## Monthly publication (O04)
+
+`/operator/publication` makes a dated draft of one finished campus month (midnight on the 1st to midnight on the
+next 1st, Duke time) with `monthlyPublication` in `lib/publication.js`, from the same `computeDemandReport` and
+`emergingDemand` as the dashboard.
+
+- Contents: top searches, unmet local requests (QR requests, with whether anything stocks them), high-interest sites
+  (machine views by building), the three peak hours, changes against the same number of days before (or why they
+  aren't compared), limitations, up to three suggestions awaiting a decision, and trial decisions (none are recorded
+  until experiments arrive with X01, and the draft says so).
+- Saved as an immutable aggregate in `report_snapshots`: no session ids, sources, placements or campaigns, and
+  unresolved terms typed under 3 times folded into one row before saving. A later draft of the same month is a new
+  row; nothing is edited or removed.
+- A draft prints with "Draft, not reviewed. Don't share it." Its CSV stays locked until a member of the org ticks
+  that they've read every section and marks it reviewed, which records their name and time.
+- Print and CSV come from the stored snapshot, so a month exports the same way every time, however events change.
+
 ## Placement: geographic coverage and demand weighting (spec §15, G01–G03)
 
 `/operator/placement` reads only the catalog, so it works before there's any traffic. `lib/coverage.js` is the one

@@ -8,7 +8,7 @@ import { scopeHref } from '../../lib/operatorView';
 
 const GROUPS = [
   ['Overview', [['Dashboard', '/operator']]],
-  ['Reports', [['Demand report', '/operator/report']]],
+  ['Reports', [['Demand report', '/operator/report'], ['Monthly publication', '/operator/publication']]],
   ['Geography', [['Placement', '/operator/placement']]],
   ['Machine performance', [['Student reports', '/operator/reports'], ['Field check', '/operator/audit'], ['Health', '/operator/health']]],
   ['Inventory and integrations', [['Inventory', '/operator/inventory'], ['Sources', '/operator/sources'], ['Integrations', '/operator/integrations']]],
@@ -49,7 +49,7 @@ export function useNow() {
 
 const ALERT = new Set(['denied', 'error', 'partial']);
 // state: viewState()'s answer. what: the view's noun ("events"). count: rows read before a partial failure.
-export function ViewStatus({ state, what = 'data', count = 0, fetchedAt, now, onRetry }) {
+export function ViewStatus({ state, what = 'data', count = 0, fetchedAt, now, onRetry, emptyText }) {
   if (state === 'ready') return null;
   const mins = Math.max(1, Math.round((now - fetchedAt) / 60000));
   const text = {
@@ -57,7 +57,7 @@ export function ViewStatus({ state, what = 'data', count = 0, fetchedAt, now, on
     denied: `This account can't see this organization's ${what}. Nothing was loaded. Ask an admin to add you, or sign in with another account.`,
     error: `Couldn't load the ${what}. Nothing is shown rather than a guess.`,
     partial: `Only part of the period loaded: ${count.toLocaleString()} ${what} before a read failed. Every figure below undercounts.`,
-    empty: `No ${what} in this period yet.`,
+    empty: emptyText || `No ${what} in this period yet.`,
     stale: `Last loaded ${mins} minute${mins === 1 ? '' : 's'} ago.`,
   }[state];
   const action = { error: 'Try again', partial: 'Try again', stale: 'Refresh' }[state];

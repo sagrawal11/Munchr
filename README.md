@@ -27,6 +27,7 @@ Munchr is a two-sided product:
 - `app/page.js` — student app (search, map, nearest machine, campus filter).
 - `app/operator/page.js` — operator analytics dashboard (auth-gated). Uses `computeDemandReport` for all aggregation and renders dependency-free CSS/SVG charts (`lib/chartUtils.js`).
 - `app/operator/report/page.js` — the **Demand Report** (printable one-pager), with an aggregate CSV download (`lib/reportCsv.js`).
+- `app/operator/publication/page.js` — the **monthly publication**: a dated draft of a finished month (`lib/publication.js`) saved as an immutable snapshot, marked reviewed by a named person before it's printed or downloaded for sharing.
 - `app/operator/inventory/page.js` — the **inventory editor** (auth-gated CRUD: edit machines, add/remove products, toggle availability, add new machines).
 - `app/operator/login/page.js` — Supabase email/password login.
 - `src/components/OperatorNav.js` — the operator pages' shared navigation (grouped by view) and status line. Each view shows one state at a time (loading, no access, couldn't load, partial, empty, stale), decided by `viewState` in `lib/operatorView.js`. The dashboard's period and the report's building ride in the URL (`?days=7&building=…`), so links, reloads and prints keep them.
@@ -67,6 +68,7 @@ already allowed to touch. Follow the pattern in `20261213000400_explicit_api_gra
 | `20261214000200_local_gap` | `analytics_events.local_gap` (why a product search from a chosen building had no usable match nearby; closed set) |
 | `20261214000300_shown_state` | `analytics_events.shown_state` (the stock state a result showed before a view or trip; closed set) |
 | `20261218000100_distance_feet_bands` | `analytics_events.distance_band` accepts feet bands (250 / 500 / 1,000 / 2,000 ft boundaries) besides the older metre ones. Apply before the code; until then `/api/track` keeps events but drops a feet band |
+| `20261219000100_report_snapshots` | `report_snapshots`: immutable monthly publication snapshots per org, written only via `save_report_snapshot()` and `review_report_snapshot()` (org and actor stamped server-side; no edit or delete by any role) |
 
 **Assortment vs. evidence.** `machine_inventory` says what a machine usually carries (`status`:
 planned, previously_seen, confirmed, retired). `available = false` is an operator's listing toggle:

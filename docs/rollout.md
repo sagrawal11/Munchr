@@ -32,6 +32,9 @@ rollout controls, not access controls: anyone can still call the database within
 A changed check (like `20261218000100`, which widens `distance_band` to feet bands) goes first too. Until it's
 applied, `/api/track` stores the event without the band rather than losing it.
 
+`20261219000100_report_snapshots` adds a table and two functions and changes nothing existing. Until it's
+applied, the Monthly publication page says it couldn't load snapshots and saves nothing; every other page works.
+
 The migration list and what each adds is in the README. `npm run test:db` checks both an upgrade from the
 legacy schema and a clean install.
 

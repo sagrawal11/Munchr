@@ -384,7 +384,7 @@
 .finds-grid dd { margin: 0.25rem 0 0; font-size: 1.4rem; font-weight: 700; color: #1e293b; }
 .finds-grid dd span { font-size: 0.8rem; font-weight: 400; color: #475569; }
 .finds-weeks { margin: 1rem 0 0; }
-.finds-table-wrap { overflow-x: auto; margin-top: 1rem; }
+.finds-table-wrap { position: relative; overflow-x: auto; margin-top: 1rem; } /* relative: keeps hidden header text inside the scroll box */
 .distance-filter { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; color: #334155; margin-top: 0.5rem; }
 .distance-filter select { min-height: 44px; padding: 0.4rem; border: 1px solid #94a3b8; border-radius: 8px; font: inherit; font-weight: 400; }
 .finds-table { border-collapse: collapse; width: 100%; font-size: 0.9rem; color: #1e293b; }
@@ -429,3 +429,19 @@
 @media print { .operator-nav, .view-status button { display: none; } }
 /* O02: a product with no searches in the period before. */
 .new-badge { display: inline-block; margin-left: 0.4rem; padding: 0 0.4rem; border-radius: 999px; background: #d1fae5; color: #065f46; font-size: 0.72rem; font-weight: 700; vertical-align: middle; }
+/* O04: monthly publication. The sheet reuses the printed report's layout; a draft says so on screen and on paper. */
+.publication-title { font-size: 1.6rem; font-weight: 700; color: #001d4a; margin: 0 0 0.25rem; }
+.publication-make { justify-content: flex-start; margin-top: 1rem; }
+.publication-make label, .publication-review label { font-weight: 600; color: #334155; }
+.publication-sheet .report-head h2 { font-size: 1.6rem; font-weight: 700; color: #001d4a; margin: 0; }
+.publication-sheet .report-section h3 { font-size: 1.05rem; font-weight: 700; color: #001d4a; margin: 0 0 0.9rem; }
+.publication-draft { margin: 0 0 1rem; padding: 0.6rem 1rem; border: 2px dashed #b45309; border-radius: 8px; background: #fffbeb; color: #92400e; font-weight: 700; text-align: center; }
+.publication-reviewed { margin: 0 0 1rem; color: #065f46; font-weight: 600; }
+.publication-actions { margin-top: 1rem; }
+.publication-review { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; max-width: 40rem; }
+.publication-review input { width: 20px; height: 20px; vertical-align: middle; }
+.publication-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.publication-buttons .report-note { margin: 0; color: #475569; } /* AA on the page background */
+.publication-sheet .ri-label { min-width: 0; text-transform: none; }
+.publication-sheet .ri-count { white-space: normal; text-align: right; } /* change lines are long; wrap at 320 px */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
