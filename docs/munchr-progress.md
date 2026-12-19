@@ -12,15 +12,68 @@ migration or a plan. Mocked integrations can be "done (local)" while their produ
 | | |
 |---|---|
 | Branch | `build/r0-r1-baseline` (off `master` @ `ce40609`) |
-| Current release | R6 done locally (handoff below); R7 next |
-| Last verified | 2026-12-19 (R6 boundary): `npm test` 773 passed · `npm run test:db` ok (legacy upgrade and clean install, 17 branch migrations) · `npm run lint` 0 errors / 5 pre-existing warnings · `npm run build` ok, and the production build served against the local Supabase stack for the walk in the R6 handoff below |
-| Next exact task | R7 / F03: favorites saved locally with remove and reset, kept apart from analytics identity, and stable product, machine and building URLs without location or session parameters. Then F04 (in-app restock watch list), F02 (assisted photography against a local fixture only) and the F05 decision record |
+| Current release | R7 done locally (handoff below); every engineering release (R0–R7) is done locally, nothing is deployed |
+| Last verified | 2026-12-19 (R7 boundary): `npm test` 792 passed · `npm run test:db` ok (legacy upgrade and clean install, 17 branch migrations; R7 adds none) · `npm run lint` 0 errors / 5 pre-existing warnings · `npm run build` ok, and the production build served against the local Supabase stack for the walk in the R7 handoff below |
+| Next exact task | Engineering waits on the human work below. First: rotate the database password, then (with authorization) apply `20261213000000` through `20261223000100` to the hosted project, schema before code (`docs/rollout.md`), then deploy. After that, the F02 field test and the first real trial |
 | Resume commands | `git switch build/r0-r1-baseline && npm ci && npm test && npm run test:db && npm run lint && npm run build` |
 
 When resuming: read the spec, read this file, `git log --oneline master..HEAD` and `git diff`, then start at the
 earliest unfinished dependency below.
 
 ## Release handoffs
+
+### R7 handoff (2026-12-19)
+
+**What works now (local only, nothing deployed):** students can save a product, building or machine on their own
+device (localStorage, never sent), reopen or remove each one, and clear them all. Share links are stable
+(`/?product=`, `/?machine=`, `/?building=`), carry one id and nothing else, follow a rename and say so, and say
+plainly when the item is no longer listed. A product that reads sold out at a machine can be watched; the app shows
+"Back in stock" once, in the app, when an operator, import or field check, or two separate student reports, say so
+after the absence. There are no notifications. The field check can undo its last save, and has an optional photo
+assist behind `NEXT_PUBLIC_PHOTO_ASSIST=fixture`, which only a test detector drives. Staying on the web is recorded
+in `docs/adr/0002-stay-on-the-web.md` (F05).
+
+**End-to-end walk (dev, then the production build, against the local stack with disposable seeds):**
+- Saved Celsius, a building and machine 4, shared Celsius (`/?product=celsius` on the clipboard), then opened, removed
+  and cleared them (cancelling the confirm kept the list). localStorage held only `munchr_favorites` and
+  `munchr_watches`; nothing about saving reached analytics. Old links followed renames (`purple-doritos`,
+  `west-dining-hall`); `/?machine=999` and a retired product said they're no longer listed. Extra parameters on an
+  arriving link were dropped from the address.
+- With an operator count of 0 for Butterfinger at Wilkinson, only that item offered "Watch for a restock". After a
+  seeded operator refill, the home page said "Back in stock: Butterfinger at Wilkinson Vending Machine (operator
+  confirmed 2 minutes ago)". It stayed until dismissed, then didn't come back on reload.
+- Photo assist (dev, switch on): a JPEG carrying EXIF with GPS text came back re-encoded at 1600px with neither, as a
+  blob on the page. The review showed listed beside suggested, one glare-flagged item, one unreadable wrapper and an
+  empty slot with no product guessed. Accepting both suggestions marked them Seen; the saved sightings carry
+  `detail = 'photo_assist'`; the review metrics and the undo reached the audit log; undo set both to `withdrawn` and
+  left an earlier check alone. With the switch unset (production build) the panel doesn't render, and save and undo
+  work the same.
+- All 13 operator pages and the field-check review were axe clean with no overflow at 320 or 390. No console or page
+  errors apart from the Google Fonts stylesheet the policy has always blocked.
+
+**Found and fixed along the way:**
+- 22 of 52 buildings pointed at photos that were never in the repo, so their cards showed a broken image (a defect
+  from before this work). They now show a plain placeholder, with a test that every building's image exists or is
+  none.
+- The content security policy blocked the photo preview's blob URL. Images may now come from `blob:`; fetching blobs
+  stays blocked (`tests/csp.test.js`).
+- A note on machine cards was under AA contrast.
+
+**Kept limited on purpose:**
+- Map markers fail axe target-size at phone widths. Every machine is also a full-size card in the results list,
+  which WCAG 2.5.8 accepts as the equivalent control; bigger markers would hide neighbors on the map.
+- Restock alerts only show when the student opens Munchr. Browser notifications need consent, revocation, quiet
+  hours, endpoint protection and revised disclosures first.
+- No detector service reads the photos. The fixture proves the review, the provenance and the metrics, not
+  detection. Its confidence floor (0.8) is a starting value for the field test to check.
+
+**Needs you before any of this is live:**
+- R7 adds no migrations. The hosted project still needs `20261213000000` through `20261223000100`, schema before
+  code (`docs/rollout.md`), and the database password rotated first.
+- Before photo assist leaves the fixture: choose and authorize a detector service, agree storage and deletion of the
+  photos, and disclose the processing to operators and reviewers. Then run the field test below.
+- Carried from R6: the first real trial, the pilot feed (D04), the exam periods, hosted backups, uptime and 5xx
+  alerts, and gating Sources, Health, Placement, Suggestions and Trials to a founder role.
 
 ### R6 handoff (2026-12-19)
 
@@ -348,7 +401,10 @@ work.
 | V02 | R5 | done (local) | V01 | `demandVsSales` in `lib/supply.js` (per org, machine, product and explicit window; units, revenue only with a transaction id, currency and basis, in-stock hours, local intent, unavailable searches, refills, stockouts, sales coverage); `/operator/supply` (in Machine performance); `docs/analytics-events.md` | `lib/supply.test.js` (join by machine, product and window; the same search twice is one; another building's and another product's searches left out; family searches count; a machine with no sales data shows no units, not zero) and the browser walk above | Sales coverage is each import's first to last sale, so quiet ends of an export aren't counted as covered. No building rollup is shown (rows share one window, so any later rollup is at a compatible grain) | — |
 | R01–R03 | R6 | done (local) | E04, G01 | `lib/actions.js` (`candidateActions`, `FACTORS`, `scoreFactors`, `scaleCohort`, `distanceSensitivity`, `revenueScenarios`, `REVIEW`, `LIMIT_FT`), `lib/demandReport.js` (count-only baseline replaces the request boost and two-machine rule), `lib/catalog.js` (`readCatalog`), `lib/supply.js` (`fetchSupplyEvidence`), `supabase/migrations/20261222000100_action_decisions.sql` (`record_action_decision`; rows never edited or removed), `app/operator/suggestions/page.js` | `lib/actions.test.js` (spec score 71 on 55% of the weights; the 1,277 ft reason; checked that removing the request exclusion, the day threshold, the stock check, the sales grouping, the local-only rule or uncarried products each breaks a test), `lib/demandReport.test.js` (count-only baseline), `tests/db/decisions.test.sql` (org and actor stamped, another org's machine refused, reason cleaned, no edit, delete or truncate, other org and anon), legacy upgrade and clean install. Browser: see the R6 handoff | Weights and threshold are starting values; no distance, trend or sales evidence locally, so coverage shows 70% | validate against trial outcomes |
 | X01–X03 | R6 | done (local) | R01 | `supabase/migrations/20261223000100_trials.sql` (`trials`, `plan_trial`, `record_trial_outcome`, `review_trial_case`, `clean_note`; plan immutable, outcome and review once each), `lib/trials.js` (`trialResult`, `measure`, `adjustedChange`, `evidenceWindow`, `trialTally`), `app/operator/trials/page.js`, `lib/publication.js` (month's trial decisions) | `lib/trials.test.js` (spec worked example +$4; revenue only with full coverage, transaction ids and one currency; raw change without a comparison; running and not-started trials; local gap and find rates with the 5-response floor; evidence window covers the last day; checked that a flipped sign, an unconditional revenue claim, no search dedupe, counting untracked sales, no thin floor or measuring a running trial to its end each breaks a test), `lib/publication.test.js` (only the month's outcomes, no reason or name), `tests/db/trials.test.sql` (plan checks, start not before today, accepted decision only, outcome after the start and once, review after the outcome and once, no edit or removal, other org, no org, anon), legacy upgrade and clean install. Browser: see the R6 handoff | No sales feed yet, so real trials use service outcomes; one comparison machine per trial | first real trial needs a partner (handoff) |
-| F02–F05 | R7 | todo | F01 | | | F02 photo flow uses a local fixture only | |
+| F02 | R7 | done (local, fixture) | F01 | `lib/photoAssist.js` (`proposeChecks`, `reviewMetrics`, `fixtureDetection`, `preparePhoto`), `lib/fieldAudit.js` (`detail = 'photo_assist'`), `app/operator/audit/page.js` (+ `audit.css`; photo panel behind `NEXT_PUBLIC_PHOTO_ASSIST=fixture`, undo of the last save), `next.config.js` (`img-src blob:`) | `lib/photoAssist.test.js` (only clear exact or alias matches proposed; never a count, removal or one flavor of several; glare, low confidence and partial names held back; opaque proposes nothing; metrics; mutations verified), `lib/fieldAudit.test.js`, `tests/csp.test.js`; browser walk in the R7 handoff (EXIF and GPS stripped, provenance, metrics and undo read back from the DB) | No detector service is authorized; the fixture doesn't read the photo | field test once a detector is authorized |
+| F03 | R7 | done (local) | S01 | `lib/favorites.js` (`toggleFavorite`, `resetFavorites`, `shareUrl`, `linkTarget`, `resolveTarget`), `app/page.js`, `app/privacy/page.js` | `lib/favorites.test.js` (alias-only rename guard verified by mutation); browser walk in the R7 handoff | Saved items live on one device and browser | — |
+| F04 | R7 | done (local) | C04, F03 | `lib/watches.js` (`toggleWatch`, `credibleReturn`, `checkWatches`, `dismissAlert`), `app/page.js` | `lib/watches.test.js` (one report isn't credible, once per return, older positives ignored, re-arm; each verified by mutation); browser walk in the R7 handoff | In-app only until consented notifications exist | browser notifications later, with consent |
+| F05 | R7 | done | — | `docs/adr/0002-stay-on-the-web.md` | Decision record: keep the responsive website; reconsider native only with evidence of repeat need and a capability the website can't provide adequately | — | revisit when a condition is met |
 
 ## Human work (§24–25) — not engineering, tracked separately
 
@@ -369,6 +425,8 @@ work.
 | Placements: choose boards, print, scan with two phones, then record copies and dates in `public/qr/manifest.json` (A01–A03) | Sarthak | not started |
 | Screen-reader pass on a real phone (VoiceOver, TalkBack) over search, report and request | Sarthak + a tester | not started |
 | Enter Duke's exam periods for the pilot terms in `EXAM_PERIODS` (`lib/hours.js`) from the registrar's published calendar (O02) | Sarthak | not started |
+| F02 field test: time one route with the manual checklist and a comparable route with photo assist, have another person check discrepancies, and keep it only if it saves reviewer time without more incorrect listings (needs an authorized detector first) | Sarthak + a second reviewer | not started |
+| Decide on a detector service for photo assist: authorization, where photos go and when they're deleted, and the disclosure to reviewers | Sarthak | not started |
 | First real trial (X01–X03): pick the trial and comparison machines with the operator, agree how the partner's name and numbers may appear, and have the partner review the case study before it's shared | Sarthak + operator | not started |
 
 ## Missing prerequisites (config, data, operations)
