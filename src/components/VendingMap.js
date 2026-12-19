@@ -6,11 +6,11 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
 // Sunflower pins: 36×44 artwork with the tip at (18, 42). Smaller when zoomed out to both campuses so 64 machines
-// don't pile up; the selected one larger and yellow, with its building named above it.
+// don't pile up; the selected one larger, with its building named above it.
 const pin = (url, w) => L.icon({ iconUrl: url, iconSize: [w, Math.round(w * 44 / 36)], iconAnchor: [w / 2, Math.round(w * 42 / 36)] });
-const FAR = pin('/brand/pin-default.svg', 24);
-const NEAR = pin('/brand/pin-default.svg', 34);
-const SELECTED = pin('/brand/pin-selected.svg', 44);
+const FAR = pin('/brand/pin.svg', 24);
+const NEAR = pin('/brand/pin.svg', 34);
+const SELECTED = pin('/brand/pin.svg', 44);
 const SPREAD_ZOOM = 16; // below this the campus is in view and pins shrink
 const pinName = (m) => [m.building, m.floor].filter(Boolean).join(', ');
 
