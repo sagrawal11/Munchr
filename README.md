@@ -70,6 +70,7 @@ already allowed to touch. Follow the pattern in `20261213000400_explicit_api_gra
 | `20261218000100_distance_feet_bands` | `analytics_events.distance_band` accepts feet bands (250 / 500 / 1,000 / 2,000 ft boundaries) besides the older metre ones. Apply before the code; until then `/api/track` keeps events but drops a feet band |
 | `20261219000100_report_snapshots` | `report_snapshots`: immutable monthly publication snapshots per org, written only via `save_report_snapshot()` and `review_report_snapshot()` (org and actor stamped server-side; no edit or delete by any role) |
 | `20261220000100_import_ledger` | imports: `import_batch()` checks (dry run) or writes a whole batch in one transaction, org taken from the sign-in; `imports` gains mode, file digest, schema version and counts (an exact replay is refused); `sales` gains import, row identity and price basis; machine ids from a sequence; one inventory row per machine, product and slot; `observations` gain `delta` and a `removal` kind. Needs Postgres 15+ |
+| `20261221000100_connector_runs` | scheduled connectors: `connector_runs` (one running run per connector, outcome, attempts, alerts; org members read, only the server writes); `start_connector_run()` / `finish_connector_run()`; the import moves into server-only `import_batch_for(org, actor, …)`, and `import_batch()` keeps working for operators |
 
 **Assortment vs. evidence.** `machine_inventory` says what a machine usually carries (`status`:
 planned, previously_seen, confirmed, retired). `available = false` is an operator's listing toggle:

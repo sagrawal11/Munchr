@@ -13,7 +13,7 @@ piece off. Nothing is deleted either way, so switching back on is the same step 
 | `MUNCHR_CROWD_WRITES` | server, `/api/submit` | Reports, undos and requests answer 503 `paused` and store nothing. Students see "Reports are paused for now, so this isn't saved. Try again later." |
 | `MUNCHR_EVIDENCE_LABELS` | server, `/api/machines` | No public stock evidence is served, so every item reads "current stock unknown" (or "previously seen" from the assortment). The evidence stays in the database. |
 | `NEXT_PUBLIC_ANALYTICS_V2` | browser, `lib/analytics.js` | Events go out in the original shape (no event id, search id, bands, origin, gap or shown state). `is_test` is still sent so test traffic stays out of reports. Reports read these as legacy events. |
-| `NEXT_PUBLIC_IMPORTS` | browser, `commitCatalog` | CSV and Nayax imports stop before writing anything and say "Imports are paused". |
+| `NEXT_PUBLIC_IMPORTS` | browser, `importBatch`; server, `/api/cron/connectors` | CSV and Nayax imports stop before writing anything and say "Imports are paused". Scheduled connectors don't run. |
 | `NEXT_PUBLIC_RECOMMENDATIONS` | browser, `computeDemandReport` | The rule-based suggestions are hidden on the dashboard, printable report and demo, which say they're switched off. The numbers stay. |
 | `MUNCHR_HELD_SOURCES` | server, `/api/machines` | Not on/off: a comma list of stock sources (`student`, `operator`, `import`, `field_audit`) to leave out of public labels while one is misbehaving. Their rows stay; labels fall back to the other sources on the next read. |
 
@@ -44,6 +44,25 @@ applied, the Monthly publication page says it couldn't load snapshots and saves 
   deploying the code: the old page would create machines and then fail. Set `NEXT_PUBLIC_IMPORTS=0` on the new
   code if imports should stay off a little longer.
 - `nulls not distinct` needs Postgres 15 or newer (hosted Supabase projects are 15+; check before applying).
+
+`20261221000100_connector_runs` moves the import into `import_batch_for()` and keeps `import_batch()` working the
+same way for operators, so either order with the code is safe. Until it's applied, the integrations page just
+doesn't list scheduled runs.
+
+## Scheduled connectors (D05)
+
+Nothing is scheduled yet, on purpose: a feed runs on a schedule only once it's verified with the operator
+(scope, IDs, freshness, slot meanings, cadence, terms; see spec §14). To turn one on:
+
+1. Add it to `MUNCHR_CONNECTORS` (a JSON array; the fields are at the top of `lib/integrations/schedule.js`) with
+   `"verified": true`, its org id, mode, mapping and the source's permitted `cadenceMinutes` (15 at least).
+2. Put its token or key in a `MUNCHR_SECRET_*` variable and name that variable in `secretEnv`. No other variable
+   can be named, so a config can't send a server secret to a feed URL. Feed URLs must be https.
+3. Set `CRON_SECRET`, then add a cron at the host that calls `GET /api/cron/connectors` (Vercel sends
+   `Authorization: Bearer $CRON_SECRET` itself). Every 15 minutes is enough: the route runs only what's due.
+
+A config line with a problem is skipped and logged as `connector config:`. Alerts are logged as
+`connector alert:` (point the host's log alert at it) and listed on the integrations page.
 
 The migration list and what each adds is in the README. `npm run test:db` checks both an upgrade from the
 legacy schema and a clean install.
