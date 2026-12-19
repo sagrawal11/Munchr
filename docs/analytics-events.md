@@ -107,6 +107,16 @@ check, or two separate student reports (one report doesn't alert, and an expired
 return). Each return alerts once; a newer sold-out re-arms the watch. There are no browser notifications: those
 need explicit consent, revocation, quiet hours, endpoint protection and revised disclosures first.
 
+### Photo assist (F02)
+
+No student events are added. The field check's optional photo assist (`NEXT_PUBLIC_PHOTO_ASSIST=fixture`, off by
+default) writes the same `field_audit` observations as the manual checklist; a sighting the reviewer accepted from a
+proposal carries `detail = 'photo_assist'`. Two operator audit-log actions record the review, with counts only:
+`field_audit.photo_review` (`proposed`, `confirmed`, `falseAdditions`, `falseRemovals`, `missed`, `uncertain`,
+`unrecognized`, `reviewMs`), compared with what the reviewer saved, and `field_audit.undo` (`products`), when the last
+save's product checks are withdrawn. The photo is re-encoded on the phone without its metadata and is never sent
+anywhere; no detector service is connected, so the only detector is a test fixture that doesn't read the photo.
+
 ### Reserved / not-yet-wired
 
 - `category_filter_used` has a wrapper but isn't fired (category chips were removed).
