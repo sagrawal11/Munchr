@@ -144,6 +144,7 @@ SUPABASE_SERVICE_ROLE_KEY=<service role key>  # server-only (API routes, seed sc
 MUNCHR_ORG_ID=<org id>                        # optional until tenant cutover; scopes the public catalog + analytics
 NEXT_PUBLIC_FALLBACK_CATALOG=duke             # 'duke' (default) or 'none': whether the bundled Duke survey may be shown
 NEXT_PUBLIC_FILTERS=                          # '1' shows the hours / entry / payment filters; leave unset until field checks cover them
+NEXT_PUBLIC_PHOTO_ASSIST=                     # 'fixture' shows the F02 photo assist on the field check with its test detector only; leave unset
 # Rollout switches (docs/rollout.md): unset = on, '0' = off
 MUNCHR_CROWD_WRITES=                          # '0' pauses reports, undos and requests
 MUNCHR_EVIDENCE_LABELS=                       # '0' serves no public stock evidence

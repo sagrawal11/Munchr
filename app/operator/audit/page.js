@@ -1,17 +1,20 @@
 'use client';
 
-// F01 field audit: a phone checklist for one stop at a time. No photos. Each cabinet at a stop is checked
-// separately; each product records its own check time; opaque slots stay unknown.
+// F01 field audit: a phone checklist for one stop at a time. Each cabinet at a stop is checked separately; each
+// product records its own check time; opaque slots stay unknown. F02 adds an optional photo assist, off unless
+// NEXT_PUBLIC_PHOTO_ASSIST=fixture: the photo stays on the phone, and only a test detector exists so far.
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../../lib/supabase';
 import { resolveOperatorOrg, orgBlockMessage, logAudit } from '../../../lib/org';
 import { buildAuditWrites, EQUIPMENT_TYPES, PAYMENT_METHODS, ACCESS } from '../../../lib/fieldAudit';
 import { parseHours, formatHours } from '../../../lib/hours';
+import { proposeChecks, reviewMetrics, fixtureDetection, preparePhoto } from '../../../lib/photoAssist';
 import '../operator.css';
 import './audit.css';
 import OperatorNav from '../../../src/components/OperatorNav';
 
+const PHOTO_ASSIST = process.env.NEXT_PUBLIC_PHOTO_ASSIST === 'fixture';
 const RESULTS = [
   { id: 'seen', label: 'Seen' },
   { id: 'empty', label: 'Empty slot' },
@@ -29,6 +32,7 @@ export default function FieldAudit() {
   const [machineId, setMachineId] = useState(null);
   const [done, setDone] = useState({});
   const [msg, setMsg] = useState(null);
+  const [lastSave, setLastSave] = useState(null); // { machineId, name, ids } of the last save, for undo
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -56,6 +60,18 @@ export default function FieldAudit() {
   const cabinets = machines.filter(m => m.building === building);
   const machine = machines.find(m => m.id === machineId) || null;
 
+  // Undo withdraws that save's product checks: they stay in history but stop counting, so earlier evidence
+  // stands again. Machine facts (floor, payment, hours) stay as saved.
+  const undo = async () => {
+    const { machineId: id, name, ids } = lastSave;
+    setLastSave(null);
+    const { data, error } = await supabase.from('observations').update({ moderation_state: 'withdrawn' }).in('id', ids).select('id');
+    if (error || data?.length !== ids.length) { setMsg({ type: 'error', text: `Couldn't undo every product check for ${name}. Check them on the Reports page.` }); return; }
+    await logAudit(supabase, 'field_audit.undo', String(id), { products: ids.length });
+    setMsg({ type: 'success', text: `Undid ${name}: ${ids.length} product check${ids.length === 1 ? '' : 's'} withdrawn. Its machine facts stay as saved.` });
+    load();
+  };
+
   if (!session || !org) return <div className="audit-center">Loading…</div>;
   if (orgBlockMessage(org)) return <div className="audit-center" role="alert">{orgBlockMessage(org)}</div>;
 
@@ -69,7 +85,12 @@ export default function FieldAudit() {
         </div>
       </div>
 
-      {msg && <div className={`audit-flash ${msg.type}`} role="status">{msg.text}</div>}
+      {msg && (
+        <div className={`audit-flash ${msg.type}`} role="status">
+          {msg.text}{' '}
+          {lastSave?.ids.length > 0 && <button type="button" className="audit-undo" onClick={undo}>Undo this save</button>}
+        </div>
+      )}
 
       <label className="audit-field">
         <span>Stop (building)</span>
@@ -96,13 +117,14 @@ export default function FieldAudit() {
           key={machine.id}
           machine={machine}
           products={products}
-          onSaved={(summary) => {
+          onSaved={(summary, ids) => {
+            setLastSave({ machineId: machine.id, name: machine.name, ids });
             setDone(d => ({ ...d, [machine.id]: true }));
             setMsg({ type: 'success', text: `Saved ${machine.name}: ${summary}.` });
             setMachineId(null);
             load();
           }}
-          onError={(text) => setMsg({ type: 'error', text })}
+          onError={(text) => { setLastSave(null); setMsg({ type: 'error', text }); }}
         />
       )}
     </div>
@@ -128,7 +150,28 @@ function Checklist({ machine, products, onSaved, onError }) {
   const [saving, setSaving] = useState(false);
 
   const field = (key) => ({ value: facts[key], onChange: e => setFacts(f => ({ ...f, [key]: e.target.value })) });
-  const mark = (productId, result) => setChecks(c => ({ ...c, [productId]: { result, at: new Date() } }));
+  const mark = (productId, result, assisted = false) => setChecks(c => ({ ...c, [productId]: { result, at: new Date(), assisted } }));
+
+  // F02 photo assist: proposals the reviewer accepts or edits here, at the machine.
+  const [photo, setPhoto] = useState(null); // an object URL, in memory only
+  const [proposal, setProposal] = useState(null);
+  const [startedAt, setStartedAt] = useState(null);
+  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
+  const onPhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      setPhoto(URL.createObjectURL(await preparePhoto(file)));
+    } catch { onError("Couldn't read that photo. Use the checklist instead."); return; }
+    setProposal(proposeChecks(fixtureDetection(rows), rows, products));
+    setStartedAt(Date.now());
+  };
+  const accept = (s) => {
+    if (!rows.some(r => r.productId === s.productId)) setRows(r => [...r, { productId: s.productId, name: s.name, added: true }]);
+    mark(s.productId, 'seen', true);
+  };
+  const nameOf = (id) => rows.find(r => r.productId === id)?.name || products.find(p => p.id === id)?.name;
 
   const addSeen = () => {
     const p = products.find(x => x.name.toLowerCase() === extra.trim().toLowerCase());
@@ -151,13 +194,16 @@ function Checklist({ machine, products, onSaved, onError }) {
     setSaving(true);
     const u = await supabase.from('machines').update(update).eq('id', machine.id).select('id');
     if (u.error || !u.data?.length) { setSaving(false); onError('Could not save this cabinet. Nothing was recorded; try again.'); return; }
+    let ids = [];
     if (observations.length) {
-      const o = await supabase.from('observations').insert(observations);
+      const o = await supabase.from('observations').insert(observations).select('id');
       if (o.error) { setSaving(false); onError('Machine facts saved, but the product checks failed. Re-check the products and save again.'); return; }
+      ids = o.data.map(r => r.id);
     }
     await logAudit(supabase, 'field_audit.submit', String(machine.id), { products: observations.length });
+    if (proposal) await logAudit(supabase, 'field_audit.photo_review', String(machine.id), reviewMetrics(proposal, checks, Date.now() - startedAt));
     setSaving(false);
-    onSaved(`${observations.length} product check${observations.length === 1 ? '' : 's'}`);
+    onSaved(`${observations.length} product check${observations.length === 1 ? '' : 's'}`, ids);
   };
 
   return (
@@ -204,6 +250,44 @@ function Checklist({ machine, products, onSaved, onError }) {
           </div>
         ))}
       </fieldset>
+
+      {PHOTO_ASSIST && (
+        <details className="audit-photo">
+          <summary>Photo assist (optional, test detector)</summary>
+          <p className="audit-hint">Photograph only the machine face: keep people, ID cards and payment screens out of the frame. The photo stays on this phone. Its location data is removed, it isn&apos;t uploaded, and it&apos;s gone when you leave this cabinet. No detector service is connected: this test detector doesn&apos;t read the photo.</p>
+          <label className="audit-field"><span>Photo of the machine face</span><input type="file" accept="image/*" capture="environment" onChange={onPhoto} /></label>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL, never served or optimised */}
+          {photo && <img src={photo} alt={`Your photo of ${machine.name}`} className="audit-photo-preview" />}
+          {proposal?.opaque && <p className="audit-hint">The front is opaque, so nothing is proposed. Use the checklist.</p>}
+          {proposal && !proposal.opaque && (
+            <>
+              <div className="audit-photo-table" tabIndex={0} role="region" aria-label="Listed and proposed">
+                <table>
+                  <caption>Listed now beside what the photo suggests. Accept or change each one in the checklist below.</caption>
+                  <thead><tr><th scope="col">Product</th><th scope="col">Listed now</th><th scope="col">Photo suggests</th><th scope="col"><span className="sr-only">Accept</span></th></tr></thead>
+                  <tbody>
+                    {proposal.seen.map(s => (
+                      <tr key={s.productId}>
+                        <th scope="row">{s.name}</th><td>{s.listed ? 'Listed' : 'Not listed'}</td><td>Seen (slot {s.slot})</td>
+                        <td>{checks[s.productId]?.assisted ? 'Accepted' : <button type="button" onClick={() => accept(s)} aria-label={`Accept ${s.name} as seen`}>Accept</button>}</td>
+                      </tr>
+                    ))}
+                    {proposal.notSeen.map(id => (
+                      <tr key={id}><th scope="row">{nameOf(id)}</th><td>Listed</td><td>Not read: check it yourself</td><td /></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {proposal.seen.length > 0 && <button type="button" className="audit-accept-all" onClick={() => proposal.seen.forEach(accept)}>Accept every suggested sighting</button>}
+              <ul className="audit-hint">
+                {proposal.uncertain.map((u, i) => <li key={`u${i}`}>Slot {u.slot}: {u.name || `"${u.text}"`} is uncertain ({u.flags.join(', ').replace(/_/g, ' ')}). Check it yourself.</li>)}
+                {proposal.unrecognized.map((u, i) => <li key={`r${i}`}>Slot {u.slot}: &ldquo;{u.text}&rdquo; isn&apos;t a catalog product.</li>)}
+                {proposal.emptySlots.length > 0 && <li>Empty slot{proposal.emptySlots.length === 1 ? '' : 's'} {proposal.emptySlots.join(', ')}: which product belongs there isn&apos;t guessed.</li>}
+              </ul>
+            </>
+          )}
+        </details>
+      )}
 
       <h3>Visible assortment</h3>
       {rows.length === 0 && <p className="audit-hint">No products on record for this cabinet. Add what you can see below.</p>}
