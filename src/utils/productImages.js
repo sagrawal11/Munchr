@@ -4,7 +4,7 @@
 
 export const getProductImage = (productName) => {
   // Normalize the product name for consistent matching
-  const normalizedName = productName.toLowerCase().trim();
+  const normalizedName = productName.toLowerCase().replace(/[\u2018\u2019]/g, "'").trim();
   
   // Product image mapping - add your image mappings here
   const productImageMap = {
@@ -23,7 +23,7 @@ export const getProductImage = (productName) => {
     
     // Cheetos
     'cheetos': '/images/products/cheetos.png',
-    'cheetos cheddar jalepeno': '/images/products/cheetos-cheddar-jalapeno.jpeg',
+    'cheetos cheddar jalapeno': '/images/products/cheetos-cheddar-jalepeno.jpeg',
     "chester's flamin hot fries": '/images/products/chesters.jpg',
     
     // Drinks
@@ -77,7 +77,7 @@ export const getProductImage = (productName) => {
     'strawberry grape juice': '/images/products/strawberry-grape-juice.jpeg',
     'starry': '/images/products/starry.jpeg',
     'fruit punch': '/images/products/fruit-punch.jpeg',
-    'sunkist strawberry': '/images/products/sunkist-strawberry.jpeg',
+    'sunkist strawberry': '/images/products/sunkist_strawberry.jpeg',
     'starbucks vanilla double shot': '/images/products/vanilladoubleshot.webp',
     'storm': '/images/products/storm.avif',
     'kickstart': '/images/products/kickstart.avif',
@@ -149,18 +149,18 @@ export const getProductImage = (productName) => {
     'big honey bun': '/images/products/big-honey-bun.jpeg',
     'nature valley peanut butter granola bar': '/images/products/nature-valley-peanut-butter-granola-bar.webp',
     'peanut butter crackers': '/images/products/peanut-butter-crackers.jpeg',
-    'toasted cheese peanut butter crackers': 'images/products/toasted-cheese-peanut-butter-crackers.jpeg',
-    'tubs bar-b-que pork rinds': 'images/products/barbeque-pork-rinds.webp',
-    'think! protein bar': 'images/products/think-protein-bar.webp',
-    'belvita': 'images/products/belvita.webp',
-    'classic cookie': 'images/products/classic-cookie.jpeg',
-    'mini cookies': 'images/products/bite-sized-cookies.jpeg',
-    'grilled cheese crackers': 'images/products/grilled-cheese-crackers.jpeg',
-    'nature valley almond butter biscuits': 'images/products/almond-butter-biscuits.webp',
+    'toasted cheese peanut butter crackers': '/images/products/toasted-cheese-peanut-butter-crackers.jpeg',
+    'tubs bar-b-que pork rinds': '/images/products/barbeque-pork-rinds.webp',
+    'think! protein bar': '/images/products/think-protein-bar.webp',
+    'belvita': '/images/products/belvita.webp',
+    'classic cookie': '/images/products/classic-cookie.jpeg',
+    'mini cookies': '/images/products/bite-sized-cookies.jpeg',
+    'grilled cheese crackers': '/images/products/grilled-cheese-crackers.jpeg',
+    'nature valley almond butter biscuits': '/images/products/almond-butter-biscuits.webp',
     'bugles original': '/images/products/bugles-original.jpeg',
-    'chicken salad and crackers': 'images/products/chicken-salad-and-crackers.webp',
-    'nutra grain': 'images/products/nutra-grain.jpeg',
-    'tuna salad': 'images/products/tuna-salad.jpeg',
+    'chicken salad and crackers': '/images/products/chicken-salad-and-crackers.webp',
+    'nutra grain': '/images/products/nutra-grain.jpeg',
+    'tuna salad': '/images/products/tuna-salad.jpeg',
     'kettle corn popcorners': '/images/products/popcorners_kettle.avif',
     'popchips bbq': '/images/products/popchipsbbq.jpg',
     'salted peanuts': '/images/products/peanuts.webp',
