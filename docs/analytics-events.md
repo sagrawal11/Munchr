@@ -159,8 +159,8 @@ next 1st, Duke time) with `monthlyPublication` in `lib/publication.js`, from the
 
 - Contents: top searches, unmet local requests (QR requests, with whether anything stocks them), high-interest sites
   (machine views by building), the three peak hours, changes against the same number of days before (or why they
-  aren't compared), limitations, up to three suggestions awaiting a decision, and trial decisions (none are recorded
-  until experiments arrive with X01, and the draft says so).
+  aren't compared), limitations, up to three suggestions awaiting a decision, and the trial decisions recorded that
+  month (product, machine, outcome and date only; the operator's reason and name stay out of the snapshot).
 - Saved as an immutable aggregate in `report_snapshots`: no session ids, sources, placements or campaigns, and
   unresolved terms typed under 3 times folded into one row before saving. A later draft of the same month is a new
   row; nothing is edited or removed.
@@ -184,6 +184,71 @@ Stock history comes only from `observations` (never the current catalog): verifi
 inferred stretches between checks that agree, and gaps. A feed that stops leaves a gap, not zero stock, and a
 period without sales data shows "No sales data", not zero sales. Revenue counts only sales with a transaction id,
 a currency and a price basis.
+
+## Suggestions (R01–R03)
+
+`/operator/suggestions` reads `candidateActions` in `lib/actions.js` (model `rank-v1-2026-12`) over the last 14 or 30
+days. No events are added. Each candidate is tied to one product, one building, the window and a written reason, and
+only local evidence counts: searches whose `origin_building` is that building, and requests for one.
+
+- **Fixes come first.** A term that matches no product but has product corrections, or could mean several, is a
+  spelling fix. A listed product that students found sold out nearby, with a machine in reach that carries it, is a
+  stock check.
+- **Operations next.** When a verified stockout met searches (`unavailableSearches` above 0 on the supply page), the
+  stock check becomes "Refill earlier".
+- **Slot changes last**, and only these are scored: add the product to the best suitable machine in reach (its own
+  building first), add it closer, or look into a new site when no machine in reach can take it. "In reach" is 820 ft,
+  the same 250 m edge the search uses for a local gap.
+
+Scored factors, each scaled 0 to 1 across the review-ready slot changes (zero included, so a lone positive is 1):
+
+| Factor | Weight | Raw value |
+|---|---|---|
+| Local gap | 30 | Sessions from the building that searched for the product and found no usable option in reach, leaving out those that also requested it |
+| Local requests | 25 | Sessions that requested the product for the building |
+| Additional coverage | 15 | Buildings newly in reach of the product if the chosen machine carries it |
+| Distance sensitivity | 10 | How much engagement drops in this distance band against the nearest band (report distance table); missing when a band has too few searches |
+| Trend | 10 | The product's change per 100 searches from "What's Growing", only when that comparison has adequate evidence |
+| Comparable sales | 10 | Units per 24 in-stock hours of the product at other machines with sales data |
+
+The score is 100 times the weighted mean of the factors that are available, shown with the share of the weights
+they cover. Suggestions are grouped by the set of factors used, so a score without sales never sits beside one with
+them. The score orders suggestions within a group; it isn't a chance of success. A count-only rank (local sessions
+alone) sits beside it as the baseline, and the report card is renamed "Most Wanted, by Count" to match.
+
+- **Review threshold:** 5 sessions across 3 different days. Anything under it is listed under "Collect more
+  evidence" with no score. It's a starting point to check against trial outcomes, not a significance test.
+- **If it sold:** sessions × 5%, 15% and 30% × the product's price, as possible gross sales before displacement.
+  Hidden without a price.
+- **Decisions** (`action_decisions`, R03): accept, reject or defer, with the action (any of the nine), a reason of 3
+  to 500 characters (whitespace and control characters collapsed), the model version, score, coverage, evidence
+  and window. `record_action_decision` stamps the org and the operator's email; rows are never edited or removed.
+
+## Trials (X01–X03)
+
+`/operator/trials` turns an accepted suggestion (add, add closer, refill earlier, rotate, adjust slots or seasonal
+change) into a trial, measures it with `trialResult` in `lib/trials.js`, and prints it as a one-page case study.
+
+- **Plan** (`plan_trial`, X01): hypothesis, owner, scope, product added and the one it replaces, machine, comparison
+  machine, baseline and trial dates (four weeks each by default), primary measure, guardrails, other planned changes
+  and review date. It can't start before the day it's recorded, and the plan never changes afterwards.
+- **Measures:** machine revenue per day with sales data, units of the added product per day with sales data, the
+  local gap rate (share of product searches from the machine's building with no usable option in reach), and the
+  find rate (share of student reports at the machine that found the product). A rate needs 5 classified searches or
+  reports, or it isn't shown.
+- **Adjusted change:** the trial machine's change minus the comparison machine's, so $60 → $67 against $54 → $57 is
+  +$4 per day. Without a comparison machine only the raw change is shown, and it's labelled as not adjusted.
+- **Revenue** counts only days a sales feed covered (each import's first to last sale) and only sales with a
+  transaction id, a currency and a price basis; two currencies aren't totalled. A change in revenue is claimed only
+  when every period at both machines is fully covered, and the missing days are listed otherwise. Evidence is read a
+  week either side of the periods so a feed's coverage isn't cut at their edges.
+- **Outcome** (`record_trial_outcome`): expand, continue, revise, reverse or inconclusive, with a reason and the
+  operating cost, once the trial has started, and only once. Every trial stays listed and counted, failed and
+  inconclusive ones included.
+- **Case study** (X03): prediction (hypothesis and the suggestion's score and evidence), plan, result, totals and
+  categories, missing data, caveats and the operator's decision. It carries "Not reviewed by the partner. Don't use
+  their name or numbers in a pitch." until a member ticks that the partner has read it and records the review
+  (`review_trial_case`), which can only follow an outcome.
 
 ## Placement: geographic coverage and demand weighting (spec §15, G01–G03)
 

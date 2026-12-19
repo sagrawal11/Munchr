@@ -49,6 +49,11 @@ applied, the Monthly publication page says it couldn't load snapshots and saves 
 same way for operators, so either order with the code is safe. Until it's applied, the integrations page just
 doesn't list scheduled runs.
 
+`20261222000100_action_decisions` and `20261223000100_trials` add tables and functions and change nothing existing;
+apply them in that order (trials reference decisions), before the code. Until they're applied, Suggestions and
+Trials show a load error and save nothing, and the Monthly publication won't save a draft without the month's
+trials; every other page works.
+
 ## Scheduled connectors (D05)
 
 Nothing is scheduled yet, on purpose: a feed runs on a schedule only once it's verified with the operator

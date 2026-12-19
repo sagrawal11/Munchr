@@ -29,6 +29,8 @@ Munchr is a two-sided product:
 - `app/operator/report/page.js` — the **Demand Report** (printable one-pager), with an aggregate CSV download (`lib/reportCsv.js`).
 - `app/operator/publication/page.js` — the **monthly publication**: a dated draft of a finished month (`lib/publication.js`) saved as an immutable snapshot, marked reviewed by a named person before it's printed or downloaded for sharing.
 - `app/operator/supply/page.js` — **supply and sales**: stock history, stockouts and searches while out beside units, revenue and sales coverage, per machine and product over an explicit window (`lib/supply.js`). Unknown time and missing sales data are shown as such, never as zero.
+- `app/operator/suggestions/page.js` — **suggestions**: candidate actions tied to a product, building and window (`lib/actions.js`), fixes and operations before scored slot changes, a count-only baseline beside the score, and accept, reject or defer with a reason.
+- `app/operator/trials/page.js` — **trials**: plan a trial from an accepted suggestion, measure it against its baseline and a comparison machine (`lib/trials.js`), record the outcome, and print a case study that stays marked unreviewed until the partner's review is recorded.
 - `app/operator/integrations/page.js` — **imports**: a CSV or Nayax pull in one mode (planogram, stock, sales, refill), checked by the database's own dry run, then written all at once (`lib/integrations/`). Also lists recent scheduled runs and their alerts.
 - `app/operator/inventory/page.js` — the **inventory editor** (auth-gated CRUD: edit machines, add/remove products, toggle availability, add new machines).
 - `app/operator/login/page.js` — Supabase email/password login.
