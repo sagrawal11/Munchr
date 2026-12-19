@@ -21,7 +21,6 @@
   margin-bottom: 1.5rem;
 }
 
-.report-back,
 .report-print {
   padding: 0.55rem 1.1rem;
   border-radius: 8px;
@@ -31,17 +30,12 @@
   font-family: 'Quicksand', sans-serif;
 }
 
-.report-back {
-  border: 1.5px solid #e5e7eb;
-  background: white;
-  color: #374151;
-}
-
 .report-print {
   border: none;
   background: linear-gradient(135deg, #001d4a, #00539B);
   color: white;
 }
+.report-print:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .report-account-select {
   padding: 0.55rem 0.85rem;

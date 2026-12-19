@@ -132,6 +132,25 @@ Reports read events in stable pages (timestamp, then id) until a page comes back
 API's row limit (`max_rows`, 1000 locally) is read in full. Test traffic (`is_test`) is left out.
 
 
+## Aggregate CSV (O03)
+
+"Download CSV" on the Demand report writes the printed report's figures, from the same `computeDemandReport`
+object and the same scope (period, building, the time the data was read), one row per figure:
+`section,item,measure,value`. `lib/reportCsv.js`.
+
+- `scope` rows come first: period, building, data-through time, time zone, events read, and `complete`
+  (`yes`, or `no: …` when part of the read failed, so every count is low).
+- Sections: `headline`, `volume`, `top_searches`, `unmet` and `requests` (each with `machines_stocking`),
+  `buildings` (machine views for all locations; views or directions for one building), `by_hour` (Duke time),
+  `assumptions`.
+- Aggregates only: no session ids, sources, placements or campaigns.
+- Unresolved terms typed fewer than 3 times fold into one `other terms typed under 3 times` row, so one-off free
+  text doesn't leave the system.
+- A cell that would start with `=`, `+`, `-`, `@`, a tab or a carriage return is prefixed with `'`, so a typed term
+  can't run as a spreadsheet formula.
+- Checked past the API's 1,000-row page: 2,500 events read through `fetchReportEvents` give 2,500 searches in the
+  CSV (`lib/demandReport.test.js`).
+
 ## Placement: geographic coverage and demand weighting (spec §15, G01–G03)
 
 `/operator/placement` reads only the catalog, so it works before there's any traffic. `lib/coverage.js` is the one

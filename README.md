@@ -26,7 +26,7 @@ Munchr is a two-sided product:
 
 - `app/page.js` — student app (search, map, nearest machine, campus filter).
 - `app/operator/page.js` — operator analytics dashboard (auth-gated). Uses `computeDemandReport` for all aggregation and renders dependency-free CSS/SVG charts (`lib/chartUtils.js`).
-- `app/operator/report/page.js` — the **Demand Report** (printable one-pager).
+- `app/operator/report/page.js` — the **Demand Report** (printable one-pager), with an aggregate CSV download (`lib/reportCsv.js`).
 - `app/operator/inventory/page.js` — the **inventory editor** (auth-gated CRUD: edit machines, add/remove products, toggle availability, add new machines).
 - `app/operator/login/page.js` — Supabase email/password login.
 - `src/components/OperatorNav.js` — the operator pages' shared navigation (grouped by view) and status line. Each view shows one state at a time (loading, no access, couldn't load, partial, empty, stale), decided by `viewState` in `lib/operatorView.js`. The dashboard's period and the report's building ride in the URL (`?days=7&building=…`), so links, reloads and prints keep them.

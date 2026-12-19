@@ -10,6 +10,7 @@ import { sourceMix, MIN_GROUP_TABS } from '../../../lib/sourceReport';
 import OperatorNav, { ViewStatus, useNow } from '../../../src/components/OperatorNav';
 import { resolveOperatorOrg } from '../../../lib/org';
 import { viewState, readScope, scopeHref } from '../../../lib/operatorView';
+import { reportCsv } from '../../../lib/reportCsv';
 import '../operator.css';
 import './report.css';
 
@@ -104,6 +105,15 @@ export default function DemandReportPage() {
   const periodLabel = PERIODS.find(p => p.value === period)?.label || `${period} days`;
   const buildings = [...new Set(machines.map(m => m.building).filter(Boolean))].sort();
   const scopedMachineCount = building === 'all' ? machines.length : machines.filter(m => m.building === building).length;
+  // O03: the same report object and scope as the printed page, as an aggregate CSV.
+  const downloadCsv = () => {
+    const csv = reportCsv(report, { days: period, building, through: new Date(fetched.at).toISOString(), complete: !fetched.incomplete, events: fetched.count });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `munchr-demand-${building === 'all' ? 'all-locations' : building.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${period}d-${new Date(fetched.at).toLocaleDateString('en-CA', { timeZone: CAMPUS_TZ })}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 0);
+  };
   const state = viewState({
     org, loading: reportLoading || (allowed && !fetched), error: fetched?.error, data: events,
     incomplete: fetched?.incomplete, empty: fetched?.count === 0, fetchedAt: fetched?.at, now,
@@ -137,6 +147,7 @@ export default function DemandReportPage() {
           {building !== 'all' && !buildings.includes(building) && <option value={building}>{building} (not in the catalog)</option>}
         </select>
         <button className="report-print" onClick={() => window.print()}>Print / Save as PDF</button>
+        <button className="report-print" onClick={downloadCsv} disabled={!report || ['loading', 'denied', 'error'].includes(state)}>Download CSV</button>
       </div>
       {/* Printed too: a report built on the fallback catalog must say so. */}
       {catalogNotice(catalog) && <p className="catalog-notice" role="status">Catalog: {catalogNotice(catalog)}</p>}
