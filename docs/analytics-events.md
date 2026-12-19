@@ -168,6 +168,23 @@ next 1st, Duke time) with `monthlyPublication` in `lib/publication.js`, from the
   that they've read every section and marks it reviewed, which records their name and time.
 - Print and CSV come from the stored snapshot, so a month exports the same way every time, however events change.
 
+## Supply and sales (V01–V02)
+
+`/operator/supply` reads `demandVsSales` in `lib/supply.js` for one explicit window (the last 7 or 30 days, ending
+at the last whole hour, shown in Duke time). No events are added; it reads these:
+
+- **Searches here** (local intent): distinct `search_performed` / `no_results_returned` searches whose
+  `intent_type` is `product` or `family`, whose `intent_ids` include the product's id, and whose `origin_building`
+  (or `desired_building`) is the machine's building. Searches without a recorded intent aren't attributed.
+- **Searched while out**: those made during verified sold-out time. "Possibly" means during a student report, a
+  stretch between agreeing checks, or unknown time. The rate is over searches whose stock state was known.
+- Sales are never tied to a search or a session, only counted beside them.
+
+Stock history comes only from `observations` (never the current catalog): verified checks, student reports,
+inferred stretches between checks that agree, and gaps. A feed that stops leaves a gap, not zero stock, and a
+period without sales data shows "No sales data", not zero sales. Revenue counts only sales with a transaction id,
+a currency and a price basis.
+
 ## Placement: geographic coverage and demand weighting (spec §15, G01–G03)
 
 `/operator/placement` reads only the catalog, so it works before there's any traffic. `lib/coverage.js` is the one

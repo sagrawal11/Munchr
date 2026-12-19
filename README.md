@@ -28,12 +28,15 @@ Munchr is a two-sided product:
 - `app/operator/page.js` — operator analytics dashboard (auth-gated). Uses `computeDemandReport` for all aggregation and renders dependency-free CSS/SVG charts (`lib/chartUtils.js`).
 - `app/operator/report/page.js` — the **Demand Report** (printable one-pager), with an aggregate CSV download (`lib/reportCsv.js`).
 - `app/operator/publication/page.js` — the **monthly publication**: a dated draft of a finished month (`lib/publication.js`) saved as an immutable snapshot, marked reviewed by a named person before it's printed or downloaded for sharing.
+- `app/operator/supply/page.js` — **supply and sales**: stock history, stockouts and searches while out beside units, revenue and sales coverage, per machine and product over an explicit window (`lib/supply.js`). Unknown time and missing sales data are shown as such, never as zero.
+- `app/operator/integrations/page.js` — **imports**: a CSV or Nayax pull in one mode (planogram, stock, sales, refill), checked by the database's own dry run, then written all at once (`lib/integrations/`). Also lists recent scheduled runs and their alerts.
 - `app/operator/inventory/page.js` — the **inventory editor** (auth-gated CRUD: edit machines, add/remove products, toggle availability, add new machines).
 - `app/operator/login/page.js` — Supabase email/password login.
 - `src/components/OperatorNav.js` — the operator pages' shared navigation (grouped by view) and status line. Each view shows one state at a time (loading, no access, couldn't load, partial, empty, stale), decided by `viewState` in `lib/operatorView.js`. The dashboard's period and the report's building ride in the URL (`?days=7&building=…`), so links, reloads and prints keep them.
 - `app/operator/reports/page.js` — **student reports** review: items needing a decision first, evidence timeline, accept / reject / resolve (reversible, audit-logged). Field check is `app/operator/audit/page.js`.
 - `app/api/track/route.js` — receives analytics events (service-role insert).
 - `app/api/machines/route.js` — public catalog read for the student app, with each machine's current public stock evidence.
+- `app/api/cron/connectors/route.js` — runs verified, due connectors for the host's scheduler (`CRON_SECRET`; nothing is scheduled until a feed is verified, see `docs/rollout.md`).
 - `app/api/submit/route.js` — the acknowledged student write: availability reports, undo and product requests. Returns a receipt; a retry with the same submission id gets the same receipt. Rules live in `lib/submissions.js`.
 
 ---
