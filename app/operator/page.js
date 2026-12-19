@@ -4,7 +4,9 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
 import { initialCatalog, loadCatalog, catalogNotice } from '../../lib/catalogClient';
-import { computeDemandReport, formatRate, fetchReportEvents } from '../../lib/demandReport';
+import { computeDemandReport, formatRate, fetchReportEvents, emergingDemand, DEMAND_SLICES } from '../../lib/demandReport';
+import { EXAM_PERIODS } from '../../lib/hours';
+import EmergingCard from '../../src/components/EmergingCard';
 import { pct, hourLabel } from '../../lib/chartUtils';
 import ItemDrilldownCard from '../../src/components/ItemDrilldownCard';
 import FindsCard from '../../src/components/FindsCard';
@@ -30,7 +32,7 @@ export default function OperatorDashboard() {
   const [events, setEvents] = useState(null);
   const [statsLoading, setStatsLoading] = useState(false);
   const [org, setOrg] = useState(null);
-  const [fetched, setFetched] = useState(null); // { error, incomplete, count, at } of the last read
+  const [fetched, setFetched] = useState(null); // { error, incomplete, count, days, until, at } of the last read
   const now = useNow();
   const latest = useRef(0); // only the newest read may set the page: a slow 7-day answer mustn't land under "30 days"
   const [catalog, setCatalog] = useState(initialCatalog);
@@ -56,16 +58,28 @@ export default function OperatorDashboard() {
   const fetchStats = useCallback(async () => {
     const mine = ++latest.current;
     setStatsLoading(true);
-    const since = new Date(Date.now() - period * 24 * 60 * 60 * 1000).toISOString();
+    // Twice the period: the period before is what "What's growing" compares against (O02).
+    const until = Date.now();
+    const since = new Date(until - 2 * period * 86400000).toISOString();
     const { data: events, error, incomplete } = await fetchReportEvents(supabase, { since });
     if (mine !== latest.current) return;
     if (error) console.error('Error fetching analytics:', error.code);
     setEvents(events);
-    setFetched({ error, incomplete, count: events?.length || 0, at: Date.now() });
+    setFetched({ error, incomplete, count: events?.length || 0, days: period, until, at: Date.now() });
     setStatsLoading(false);
   }, [period]);
   // The live catalog arriving recomputes from the events already read; it doesn't read them again.
-  const report = useMemo(() => (events ? computeDemandReport(events, machines) : null), [events, machines]);
+  const current = useMemo(() => {
+    if (!events) return null;
+    const start = new Date(fetched.until - fetched.days * 86400000).toISOString();
+    return events.filter(e => e.timestamp >= start);
+  }, [events, fetched]);
+  const report = useMemo(() => (current ? computeDemandReport(current, machines) : null), [current, machines]);
+  const emerging = useMemo(() => {
+    if (!events) return null;
+    const opts = { days: fetched.days, now: fetched.until, exams: EXAM_PERIODS, incomplete: fetched.incomplete };
+    return Object.fromEntries(Object.keys(DEMAND_SLICES).map(k => [k, emergingDemand(events, machines, { ...opts, slice: k })]));
+  }, [events, fetched, machines]);
 
   // A member of no organization, or an org lookup that failed, reads nothing: RLS would return zero rows and the
   // page would pass for "no demand".
@@ -81,7 +95,7 @@ export default function OperatorDashboard() {
   const h = report?.headline;
   const state = viewState({
     org, loading: statsLoading || (allowed && !fetched), error: fetched?.error, data: report,
-    incomplete: fetched?.incomplete, empty: fetched?.count === 0, fetchedAt: fetched?.at, now,
+    incomplete: fetched?.incomplete, empty: current?.length === 0, fetchedAt: fetched?.at, now,
   });
 
   return (
@@ -178,6 +192,8 @@ export default function OperatorDashboard() {
                 </div>
               </div>
             </div>
+
+            <EmergingCard bySlice={emerging} />
 
             <ItemDrilldownCard items={report.itemBreakdowns} />
 

@@ -16,7 +16,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { computeDemandReport } from '../lib/demandReport.js';
+import { computeDemandReport, emergingDemand, DEMAND_SLICES } from '../lib/demandReport.js';
 import { alternativesFor } from '../lib/alternatives.js';
 import { productId } from '../lib/matcher.js';
 import { vendingMachines } from '../src/data/vendingMachines.js';
@@ -414,6 +414,11 @@ const searches = events.filter(e => e.event_type === 'search_performed');
 const noResults = events.filter(e => e.event_type === 'no_results_returned');
 const sessions = new Set(events.map(e => e.session_id)).size;
 const report = computeDemandReport(events, vendingMachines);
+// O02 through the same layer: the dataset's last 30 days against the 30 before, for each slice. No exam periods:
+// the demo mustn't claim real campus dates.
+const end = Date.parse(events.at(-1).timestamp) + 1;
+report.emerging = Object.fromEntries(Object.keys(DEMAND_SLICES)
+  .map(k => [k, emergingDemand(events, vendingMachines, { days: 30, now: end, slice: k })]));
 
 const meta = {
   academicYear: '2025–26',

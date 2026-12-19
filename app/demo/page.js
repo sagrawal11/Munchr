@@ -11,6 +11,7 @@ import { pct, hourLabel } from '../../lib/chartUtils';
 import ItemDrilldownCard from '../../src/components/ItemDrilldownCard';
 import FindsCard from '../../src/components/FindsCard';
 import DistanceCard from '../../src/components/DistanceCard';
+import EmergingCard from '../../src/components/EmergingCard';
 import '../operator/operator.css';
 import './demo.css';
 
@@ -124,6 +125,9 @@ export default function DemoDashboard() {
             </div>
           </div>
         </div>
+
+        <EmergingCard bySlice={report.emerging} />
+
 
         <ItemDrilldownCard items={report.itemBreakdowns} />
 
