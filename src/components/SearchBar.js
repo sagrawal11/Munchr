@@ -3,7 +3,7 @@ import { suggest } from '../../lib/matcher';
 import { getProductLabel } from '../data/productCategories';
 import ProductImage from './ProductImage';
 import Icon from './Icon';
-import { getBuildingImage } from '../utils/productImages';
+import { getBuildingImage, BUILDING_PLACEHOLDER } from '../utils/productImages';
 import './SearchBar.css';
 
 // term: the submitted search, so the box shows what the results are for (a saved item, a correction or a shared link
@@ -158,11 +158,8 @@ function SearchBar({ onSearch, onClear, term = '', inputRef, clearTrigger, machi
                       className="suggestion-image"
                     />
                   ) : (
-                    getBuildingImage(suggestion.value)
-                      ? <img src={getBuildingImage(suggestion.value)} alt="" className="suggestion-image"
-                          style={{ width: 32, height: 32, borderRadius: 6, objectFit: 'cover', background: '#e5e7eb' }} />
-                      : <span className="suggestion-image" aria-hidden="true"
-                          style={{ display: 'inline-block', width: 32, height: 32, borderRadius: 6, background: '#e5e7eb', flexShrink: 0 }} />
+                    <img src={getBuildingImage(suggestion.value) || BUILDING_PLACEHOLDER} alt="" className="suggestion-image"
+                      style={{ borderRadius: 6, objectFit: 'cover' }} />
                   )}
                   <span className="suggestion-text">
                     {suggestion.value}

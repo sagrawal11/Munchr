@@ -11,7 +11,7 @@ import Icon from '../src/components/Icon';
 import { groupProductsByCategory } from '../src/data/productCategories';
 import { VendingMachineSearch, deriveView, keepPlaces, localGapFields, nearestBand, nearestBuilding, popularPicks } from '../lib/search';
 import { calculateDistance } from '../src/utils/distance';
-import { getProductImage } from '../src/utils/productImages';
+import { getProductImage, PRODUCT_PLACEHOLDER } from '../src/utils/productImages';
 import { normalizeText, productId } from '../lib/matcher';
 import { getMachineCampus } from '../lib/campus';
 import { initialCatalog, loadCatalog, catalogNotice } from '../lib/catalogClient';
@@ -38,7 +38,7 @@ const LOCATION_ERRORS = {
   unavailable: "Your location isn't available right now. Try again in a moment.",
   timeout: 'Finding your location took too long. Try again in a moment.',
 };
-const DEFAULT_IMAGE = '/images/products/default-product.jpg';
+
 const TILES = 4; // product tiles before "+N"
 // Floor and landmark: the building is the heading above it.
 const placeLine = (m) => [m.floor, m.notes].map(s => (s || '').trim()).filter(Boolean).join(' · ');
@@ -416,7 +416,7 @@ export default function MainPage() {
   );
   // A product picture with its name for screen readers, or the name itself when there's no picture.
   function tile(name) {
-    return getProductImage(name) === DEFAULT_IMAGE
+    return getProductImage(name) === PRODUCT_PLACEHOLDER
       ? <div className="fd-tile fd-tile-text">{name}</div>
       : <div className="fd-tile"><ProductImage productName={name} size="medium" /><span className="sr-only">{name}</span></div>;
   }

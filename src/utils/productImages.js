@@ -2,6 +2,10 @@
 // This maps product names to their corresponding image files
 // Images should be placed in public/images/products/
 
+// Drawn when a product has no picture yet.
+export const PRODUCT_PLACEHOLDER = '/images/placeholder-product.svg';
+export const BUILDING_PLACEHOLDER = '/images/placeholder-building.svg';
+
 export const getProductImage = (productName) => {
   // Normalize the product name for consistent matching
   const normalizedName = productName.toLowerCase().replace(/[\u2018\u2019]/g, "'").trim();
@@ -182,39 +186,12 @@ export const getProductImage = (productName) => {
   }
   
   // Return a default/placeholder image if no match found
-  return '/images/products/default-product.jpg';
+  return PRODUCT_PLACEHOLDER;
 };
 
-// Check if an image exists (for error handling)
-export const imageExists = (imagePath) => {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve(true);
-    img.onerror = () => resolve(false);
-    img.src = imagePath;
-  });
-};
+// When the picture fails to load.
+export const getFallbackImage = () => PRODUCT_PLACEHOLDER;
 
-// Get a fallback image if the main image doesn't exist
-export const getFallbackImage = (productName) => {
-  // You can add category-based fallback images here
-  const normalizedName = productName.toLowerCase();
-  
-  if (normalizedName.includes('doritos')) return '/images/products/doritos-default.jpg';
-  if (normalizedName.includes('lays')) return '/images/products/lays-default.jpg';
-  if (normalizedName.includes('cheetos')) return '/images/products/cheetos-default.jpg';
-  if (normalizedName.includes('coca') || normalizedName.includes('pepsi') || normalizedName.includes('mountain dew')) {
-    return '/images/products/soda-default.jpg';
-  }
-  if (normalizedName.includes('water') || normalizedName.includes('gatorade') || normalizedName.includes('powerade')) {
-    return '/images/products/drink-default.jpg';
-  }
-  if (normalizedName.includes('snickers') || normalizedName.includes('reese') || normalizedName.includes('kitkat')) {
-    return '/images/products/candy-default.jpg';
-  }
-  
-  return '/images/products/default-product.jpg';
-}; 
 
 // Add building image support
 const buildingImageMap = {
