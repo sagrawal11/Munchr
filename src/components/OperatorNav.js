@@ -10,7 +10,7 @@ const GROUPS = [
   ['Overview', [['Dashboard', '/operator']]],
   ['Reports', [['Demand report', '/operator/report'], ['Monthly publication', '/operator/publication']]],
   ['Geography', [['Placement', '/operator/placement']]],
-  ['Decisions', [['Suggestions', '/operator/suggestions']]],
+  ['Decisions', [['Suggestions', '/operator/suggestions'], ['Trials', '/operator/trials']]],
   ['Machine performance', [['Student reports', '/operator/reports'], ['Field check', '/operator/audit'], ['Supply and sales', '/operator/supply'], ['Health', '/operator/health']]],
   ['Inventory and integrations', [['Inventory', '/operator/inventory'], ['Sources', '/operator/sources'], ['Integrations', '/operator/integrations']]],
 ];

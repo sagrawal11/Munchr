@@ -473,3 +473,14 @@
 .suggestion-form .report-note { margin: 0; color: #475569; min-height: 1.2em; }
 .suggestion-error { margin: 0; color: #b91c1c; font-weight: 600; }
 @media (max-width: 480px) { .suggestion-facts { grid-template-columns: 1fr; } }
+
+/* X01–X03 trials */
+.trial-form { display: grid; gap: 0.5rem; max-width: 40rem; }
+.trial-field { display: grid; gap: 0.2rem; }
+.trial-field label { font-weight: 600; color: #334155; }
+.trial-form input, .trial-form select, .trial-form textarea { font: inherit; font-weight: 400; padding: 0.4rem; border: 1px solid #94a3b8; border-radius: 6px; max-width: 100%; }
+.trial-form button { justify-self: start; }
+.trial-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.5rem; }
+.trial-sheet h3 { font-size: 1.05rem; font-weight: 700; color: #001d4a; margin: 0 0 0.6rem; }
+.trial-plan { padding: 0; }
+.trial-adjusted { margin: 0.75rem 0 0.25rem; font-size: 1.05rem; }
