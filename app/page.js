@@ -34,10 +34,10 @@ const KIND_LABEL = { product: 'Product', machine: 'Machine', building: 'Building
 // Saved items (F03) live in this browser's localStorage; a browser that blocks it just keeps nothing.
 const store = () => { try { return window.localStorage; } catch { return null; } };
 const LOCATION_ERRORS = {
-  denied: 'Location is off for this site. You can still search, or choose a building.',
-  unsupported: "This browser can't share location. You can choose a building instead.",
-  unavailable: "Your location isn't available right now. Try again, or choose a building.",
-  timeout: 'Finding your location took too long. Try again, or choose a building.',
+  denied: 'Location is off for this site. You can still search and get directions.',
+  unsupported: "This browser can't share location. You can still search and get directions.",
+  unavailable: "Your location isn't available right now. Try again in a moment.",
+  timeout: 'Finding your location took too long. Try again in a moment.',
 };
 const DEFAULT_IMAGE = '/images/products/default-product.jpg';
 const TILES = 4; // product tiles before "+N"
@@ -76,19 +76,16 @@ export default function MainPage() {
   const canReport = catalog.source === 'live';
 
   const searchEngine = React.useMemo(() => new VendingMachineSearch(machines), [machines]);
-  // Where the student is (B07), from the location control: a building they choose, or, when they share their location,
-  // the nearest machine building (computed here; never the coordinates). That building is sent with searches so a miss
-  // counts for it (privacy page: "Approximate context"). Never taken from the link they arrived by.
-  const [origin, setOrigin] = useState('');
-  const [picking, setPicking] = useState(false);
-  const buildingNames = React.useMemo(() => [...new Set(machines.map(m => m.building).filter(Boolean))].sort(), [machines]);
+  // Where the student is (B07): when they share their location, the nearest machine building (computed here; never
+  // the coordinates). It's sent with searches so a miss counts for it (privacy page: "Approximate context"). Never
+  // taken from the link they arrived by. No building picker: Sarthak's call, it cluttered the start screen.
   const sharedBuildings = React.useMemo(() => {
     const seen = new Set(), shared = new Set();
     machines.forEach(m => (seen.has(m.building) ? shared.add(m.building) : seen.add(m.building)));
     return shared;
   }, [machines]);
   const gpsBuilding = React.useMemo(() => nearestBuilding(machines, userLocation), [machines, userLocation]);
-  const originBuilding = origin || gpsBuilding || null;
+  const originBuilding = gpsBuilding || null;
   // Stock labels expire (a sold-out report lasts hours, not forever), so re-resolve them when the tab
   // regains focus and once a minute, even if the catalog response was cached.
   const [now, setNow] = useState(() => Date.now());
@@ -99,10 +96,9 @@ export default function MainPage() {
     return () => { clearInterval(id); window.removeEventListener('focus', tick); };
   }, []);
 
-  // Where distances are measured from (H03): the building the person chose, else their shared location.
-  const start = React.useMemo(() => (origin ? machines.find(m => m.building === origin && m.location)?.location : null)
-    || (userLocation ? [userLocation.latitude, userLocation.longitude] : null), [origin, machines, userLocation]);
-  const from = React.useMemo(() => (start ? { latitude: start[0], longitude: start[1] } : null), [start]);
+  // Where distances are measured from (H03): the shared location, if any.
+  const start = React.useMemo(() => (userLocation ? [userLocation.latitude, userLocation.longitude] : null), [userLocation]);
+  const from = userLocation;
 
   // Map and list recompute together whenever the query, catalog, campus filter or starting point changes,
   // so a late location fix or catalog refresh can never bring back unfiltered results (B03).
@@ -182,7 +178,7 @@ export default function MainPage() {
     const fail = (outcome) => {
       setIsLoadingLocation(false);
       track.locationDenied(outcome);
-      setLocError(LOCATION_ERRORS[outcome] || "Couldn't get your location. Try again, or choose a building.");
+      setLocError(LOCATION_ERRORS[outcome] || "Couldn't get your location. Try again in a moment.");
     };
     if (!navigator.geolocation) { fail('unsupported'); return; }
     setIsLoadingLocation(true);
@@ -191,8 +187,6 @@ export default function MainPage() {
       navigator.geolocation.getCurrentPosition(
         (position) => {
           setUserLocation({ latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy });
-          setOrigin(''); // the shared location takes over from a chosen building
-          setPicking(false);
           setIsLoadingLocation(false);
           track.locationEnabled();
         },
@@ -519,26 +513,8 @@ export default function MainPage() {
     );
   };
 
-  // B07 + H03, folded into one control: share your location, or choose a building. Never asked up front.
-  const buildingPicker = () => picking && (
-    <label className="fd-field">
-      <span className="fd-label">Choose a building</span>
-      <select value={origin} onChange={e => { setOrigin(e.target.value); setPicking(false); }}>
-        <option value="">None</option>
-        {buildingNames.map(b => <option key={b} value={b}>{b}</option>)}
-      </select>
-    </label>
-  );
+  // B07 + H03 in one control: share your location (only when tapped, never asked up front).
   const locationControl = (compact) => {
-    if (origin) {
-      return (
-        <div className="fd-location">
-          <p className="fd-small">Distances from <strong>{origin}</strong>.{' '}
-            <button type="button" className="fd-link" aria-expanded={picking} onClick={() => setPicking(v => !v)}>Change</button></p>
-          {buildingPicker()}
-        </div>
-      );
-    }
     if (userLocation) {
       return (
         <div className="fd-location">
@@ -551,10 +527,7 @@ export default function MainPage() {
       return (
         <div className="fd-location">
           <p className="fd-small">To sort by distance,{' '}
-            <button type="button" className="fd-link" onClick={getUserLocation} disabled={isLoadingLocation}>{isLoadingLocation ? 'getting your location…' : 'use my location'}</button>
-            {' '}or{' '}
-            <button type="button" className="fd-link" aria-expanded={picking} onClick={() => setPicking(v => !v)}>choose a building</button>.</p>
-          {buildingPicker()}
+            <button type="button" className="fd-link" onClick={getUserLocation} disabled={isLoadingLocation}>{isLoadingLocation ? 'getting your location…' : 'use my location'}</button>.</p>
         </div>
       );
     }
@@ -564,8 +537,6 @@ export default function MainPage() {
           <Icon name="locate" size={20} /> {isLoadingLocation ? 'Getting your location…' : 'Use my location (optional)'}
         </button>
         <p className="fd-small">Shows how far each machine is and sorts by distance. Your exact location is never stored or shared.</p>
-        {!picking && <button type="button" className="fd-link" onClick={() => setPicking(true)}>No GPS? Choose a building</button>}
-        {buildingPicker()}
       </div>
     );
   };

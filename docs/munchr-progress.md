@@ -14,7 +14,7 @@ migration or a plan. Mocked integrations can be "done (local)" while their produ
 | Branch | `design/sunflower-finder` (off `build/r0-r1-baseline` @ `e76ee78`, itself off `master` @ `ce40609`) |
 | Current release | R7 done locally; Sunflower redesign screen 1 (the mobile finder) built locally, awaiting Sarthak's review. Nothing is deployed |
 | Last verified | 2026-12-19 (Sunflower screen 1): `npm test` 794 passed · `npm run lint` 0 errors / 4 pre-existing warnings · `npm run build` exit 0, no hosted-project references · browser walk at 320/390/768/1280 (below) |
-| Next exact task | Engineering waits on the human work below. First: rotate the database password, then (with authorization) apply `20261213000000` through `20261223000100` to the hosted project, schema before code (`docs/rollout.md`), then deploy. After that, the F02 field test and the first real trial |
+| Next exact task | Engineering waits on the human work below. First: rotate the database password, then (with authorization) apply `20261213000000` through `20261224000100` to the hosted project, schema before code (`docs/rollout.md`), then deploy. After that, the F02 field test and the first real trial |
 | Resume commands | `git switch build/r0-r1-baseline && npm ci && npm test && npm run test:db && npm run lint && npm run build` |
 
 When resuming: read the spec, read this file, `git log --oneline master..HEAD` and `git diff`, then start at the
@@ -35,11 +35,12 @@ Directions is the one yellow action and stays on screen; "Did you find it?" only
 directions); one Save for a one-machine building; unknown stock said once under a machine's products; the search
 keeps its query and the clear button replaces Reset; the native campus picker; inline location errors.
 
-**Location (B07/H03):** "Where are you?" folds into the location control ("Use my location", or "No GPS? Choose a
-building"). A shared location sends its nearest machine building as `origin_building` (`nearestBuilding` in
+**Location (B07/H03):** "Where are you?" is gone, and so is a building picker (Sarthak: it cluttered the start
+screen). "Use my location" is the only location control, and only when tapped. A shared location sends its nearest machine building as `origin_building` (`nearestBuilding` in
 `lib/search.js`: accuracy ≤ 100 m, within ~160 m; never coordinates). Sarthak decided there is no in-app notice and
 no opt-out; the privacy page keeps one plain sentence. This departs from spec P01's "separate clear disclosure and
-choice" by his decision.
+choice" by his decision. Without location, `origin_building` is null, so local-gap counts only cover students who
+share location.
 
 **Walk (dev, then the production build, local stack, `MUNCHR_ORG_ID=1` so only Duke's 64 machines show):** start,
 Celsius results (22), a result's building → Bryan Center with the yellow pin, View all 63, Perkins (one machine,
