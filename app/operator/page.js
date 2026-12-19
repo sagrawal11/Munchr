@@ -31,6 +31,7 @@ export default function OperatorDashboard() {
   // the loading line either way, so the server and browser markup still match.
   const [period, setPeriod] = useState(() => typeof window === 'undefined' ? 14 : readScope(new URLSearchParams(window.location.search), 14).days);
   const [events, setEvents] = useState(null);
+  const [insight, setInsight] = useState(0);
   const [statsLoading, setStatsLoading] = useState(false);
   const [org, setOrg] = useState(null);
   const [fetched, setFetched] = useState(null); // { error, incomplete, count, days, until, at } of the last read
@@ -103,8 +104,7 @@ export default function OperatorDashboard() {
       <OperatorNav current="/operator" scope={{ days: period }} />
       <div className="operator-header">
         <div>
-          <h1>Munchr analytics</h1>
-          <p className="operator-subtitle">Student demand intelligence for vending operators</p>
+          <h1>Overview</h1>
           {startNote(period) && <p className="operator-subtitle">{startNote(period)}</p>}
           {catalogNotice(catalog) && <p className="catalog-notice" role="status">Catalog: {catalogNotice(catalog)}</p>}
         </div>
@@ -130,12 +130,6 @@ export default function OperatorDashboard() {
           </div>
 
           <div className="analytics-grid">
-            <div className="analytics-card">
-              <h2>Top product searches</h2>
-              <p className="card-subtitle">What students are looking for most</p>
-              <BarList items={report.topSearches.map(i => ({ label: i.product, value: i.count }))} emptyText="No searches recorded yet" />
-            </div>
-
             <div className="analytics-card unmet-demand">
               <h2>Unmet demand</h2>
               <p className="card-subtitle">Searched for but not found: a missed sale</p>
@@ -146,6 +140,12 @@ export default function OperatorDashboard() {
               />
             </div>
 
+            <div className="analytics-card">
+              <h2>Top product searches</h2>
+              <p className="card-subtitle">What students are looking for most</p>
+              <BarList items={report.topSearches.map(i => ({ label: i.product, value: i.count }))} emptyText="No searches recorded yet" />
+            </div>
+
             <div className="analytics-card requests-card">
               <h2>Direct requests</h2>
               <p className="card-subtitle">Asked for with the QR code on the machine: explicit demand</p>
@@ -154,64 +154,96 @@ export default function OperatorDashboard() {
                 emptyText="No direct requests yet. Add a 'request what you want' QR code to your machines."
               />
             </div>
-
-            <div className="analytics-card">
-              <h2>When people search</h2>
-              <p className="card-subtitle">Searches by hour, Duke time (America/New_York)</p>
-              <HourHistogram byHour={report.byHour} />
-            </div>
-
-            <div className="analytics-card">
-              <h2>Demand by building</h2>
-              <p className="card-subtitle">Where students look for machines</p>
-              <BarList items={report.topBuildings.map(i => ({ label: i.building, value: i.count }))} emptyText="No machine views recorded yet" />
-            </div>
-
-            <div className="analytics-card pairs-card">
-              <h2>Searched together</h2>
-              <p className="card-subtitle">
-                Exploratory: products searched in the same session. Lift above 1 means together more often than chance. A pair
-                supports placing them together only with {report.affinity.minSessions}+ sessions on {report.affinity.minDays}+ days.
-              </p>
-              <BarList
-                items={report.affinity.pairs.map(p => ({ label: `${p.a} + ${p.b}`, value: p.sessions, note: `lift ${p.lift.toFixed(1)}${p.supported ? '' : ' · too little support'}` }))}
-                emptyText="No products searched together yet"
-              />
-            </div>
-
-            <div className="analytics-card span-2">
-              <h2>Engagement funnel</h2>
-              <p className="card-subtitle">Each search counts once, however many machines it opened ({h.engagement.mapOnly.toLocaleString()} map taps without a search are left out)</p>
-              <div className="funnel">
-                <FunnelStep label="Searches" value={h.totalSearches} />
-                <span className="funnel-arrow">→</span>
-                <FunnelStep label="Searches with a view or directions" value={h.engagement.engaged} />
-                <div className="funnel-rate">
-                  <span className="funnel-rate-value">{formatRate(h.engagement.rate)}</span>
-                  <span className="funnel-rate-label">engaged · view {formatRate(h.engagement.viewRate)} · directions {formatRate(h.engagement.directionsRate)}</span>
-                </div>
-              </div>
-            </div>
-
-            <EmergingCard bySlice={emerging} />
-
-            <ItemDrilldownCard items={report.itemBreakdowns} />
-
-            <FindsCard finds={report.finds} volume={report.headline.volume} localGap={report.localGap} reliability={report.reliability} recovery={report.recovery} alternatives={report.alternatives} />
-            <DistanceCard distance={report.distance} />
-
-            <div className="analytics-card callout span-2">
-              <h2>Most wanted, by count</h2>
-              <p className="card-subtitle">Unmet searches plus requests, by count alone: the baseline. Suggestions tied to a building, with their evidence and score, are on <Link href="/operator/suggestions">Suggestions</Link>.</p>
-              {report.recommendations.length === 0 ? (
-                <p className="empty-state">{report.recommendationsOff ? 'Recommendations are switched off for now.' : 'Not enough signal yet for confident recommendations.'}</p>
-              ) : (
-                <ul className="reco-list">
-                  {report.recommendations.map((r, i) => <li key={i}>{r.text}</li>)}
-                </ul>
-              )}
-            </div>
           </div>
+
+          {/* The other views, one at a time: the three above are what an operator acts on first. */}
+          <section className="insights" aria-labelledby="insights-title">
+            <h2 id="insights-title" className="insights-title">More insights</h2>
+            {(() => {
+              const views = [
+                ['When people search', () => (
+                  <div className="analytics-card">
+                    <h2>When people search</h2>
+                    <p className="card-subtitle">Searches by hour, Duke time (America/New_York)</p>
+                    <HourHistogram byHour={report.byHour} />
+                  </div>
+                )],
+                ['By building', () => (
+                  <div className="analytics-card">
+                    <h2>Demand by building</h2>
+                    <p className="card-subtitle">Where students look for machines</p>
+                    <BarList items={report.topBuildings.map(i => ({ label: i.building, value: i.count }))} emptyText="No machine views recorded yet" />
+                  </div>
+                )],
+                ['Searched together', () => (
+                  <div className="analytics-card pairs-card">
+                    <h2>Searched together</h2>
+                    <p className="card-subtitle">
+                      Exploratory: products searched in the same session. Lift above 1 means together more often than chance. A pair
+                      supports placing them together only with {report.affinity.minSessions}+ sessions on {report.affinity.minDays}+ days.
+                    </p>
+                    <BarList
+                      items={report.affinity.pairs.map(p => ({ label: `${p.a} + ${p.b}`, value: p.sessions, note: `lift ${p.lift.toFixed(1)}${p.supported ? '' : ' · too little support'}` }))}
+                      emptyText="No products searched together yet"
+                    />
+                  </div>
+                )],
+                ['Engagement', () => (
+                  <div className="analytics-card span-2">
+                    <h2>Engagement funnel</h2>
+                    <p className="card-subtitle">Each search counts once, however many machines it opened ({h.engagement.mapOnly.toLocaleString()} map taps without a search are left out)</p>
+                    <div className="funnel">
+                      <FunnelStep label="Searches" value={h.totalSearches} />
+                      <span className="funnel-arrow">→</span>
+                      <FunnelStep label="Searches with a view or directions" value={h.engagement.engaged} />
+                      <div className="funnel-rate">
+                        <span className="funnel-rate-value">{formatRate(h.engagement.rate)}</span>
+                        <span className="funnel-rate-label">engaged · view {formatRate(h.engagement.viewRate)} · directions {formatRate(h.engagement.directionsRate)}</span>
+                      </div>
+                    </div>
+                  </div>
+                )],
+                ["What's growing", () => (
+                  <EmergingCard bySlice={emerging} />
+                )],
+                ['Item deep-dive', () => (
+                  <ItemDrilldownCard items={report.itemBreakdowns} />
+                )],
+                ['Did people find it?', () => (
+                  <FindsCard finds={report.finds} volume={report.headline.volume} localGap={report.localGap} reliability={report.reliability} recovery={report.recovery} alternatives={report.alternatives} />
+                )],
+                ['How far people go', () => (
+                  <DistanceCard distance={report.distance} />
+                )],
+                ['Most wanted', () => (
+                  <div className="analytics-card callout span-2">
+                    <h2>Most wanted, by count</h2>
+                    <p className="card-subtitle">Unmet searches plus requests, by count alone: the baseline. Suggestions tied to a building, with their evidence and score, are on <Link href="/operator/suggestions">Suggestions</Link>.</p>
+                    {report.recommendations.length === 0 ? (
+                      <p className="empty-state">{report.recommendationsOff ? 'Recommendations are switched off for now.' : 'Not enough signal yet for confident recommendations.'}</p>
+                    ) : (
+                      <ul className="reco-list">
+                        {report.recommendations.map((r, i) => <li key={i}>{r.text}</li>)}
+                      </ul>
+                    )}
+                  </div>
+                )],
+              ];
+              const [, view] = views[Math.min(insight, views.length - 1)];
+              return (
+                <>
+                  <div className="period-selector insights-picker" role="group" aria-label="Pick an insight">
+                    {views.map(([label], k) => (
+                      <button key={label} type="button" className={`period-btn ${k === insight ? 'active' : ''}`} aria-pressed={k === insight} onClick={() => setInsight(k)}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="insight-view">{view()}</div>
+                </>
+              );
+            })()}
+          </section>
         </>
       )}
     </div>

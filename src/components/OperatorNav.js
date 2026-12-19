@@ -1,46 +1,47 @@
 'use client';
 
-// O01: one navigation for the signed-in operator pages, grouped by the question each answers (build plan §17), and
-// one status line for whatever state a view is in. Links that understand a period or building carry it.
+// O01: one navigation for the signed-in operator pages: five sections, and inside a section with more than one
+// page, a row of tabs for them. Links that understand a period or building carry it.
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { scopeHref } from '../../lib/operatorView';
 
-const GROUPS = [
+export const SECTIONS = [
   ['Overview', [['Dashboard', '/operator']]],
   ['Reports', [['Demand report', '/operator/report'], ['Monthly publication', '/operator/publication']]],
-  ['Geography', [['Placement', '/operator/placement']]],
-  ['Decisions', [['Suggestions', '/operator/suggestions'], ['Trials', '/operator/trials']]],
-  ['Machine performance', [['Student reports', '/operator/reports'], ['Field check', '/operator/audit'], ['Supply and sales', '/operator/supply'], ['Health', '/operator/health']]],
-  ['Inventory and integrations', [['Inventory', '/operator/inventory'], ['Sources', '/operator/sources'], ['Integrations', '/operator/integrations']]],
+  ['Decisions', [['Suggestions', '/operator/suggestions'], ['Trials', '/operator/trials'], ['Placement', '/operator/placement']]],
+  ['Machines', [['Student reports', '/operator/reports'], ['Field check', '/operator/audit'], ['Supply and sales', '/operator/supply'], ['Inventory', '/operator/inventory']]],
+  ['Data', [['Health', '/operator/health'], ['Sources', '/operator/sources'], ['Integrations', '/operator/integrations']]],
 ];
 // What each scoped view reads from the scope; every other link goes plain.
 const CARRIES = { '/operator': ({ days }) => ({ days }), '/operator/report': (s) => s };
 
 export default function OperatorNav({ current, scope }) {
-  // On a phone the nav is one sideways-scrolling row: start it with the current page in view. (The nav is
+  const href = (path) => (scope && CARRIES[path] ? scopeHref(path, CARRIES[path](scope)) : path);
+  const [, pages] = SECTIONS.find(([, list]) => list.some(([, p]) => p === current)) || [];
+  // On a phone the tabs are one sideways-scrolling row: start it with the current page in view. (The row is
   // position: relative, so offsetLeft is measured from it.)
   const ref = useRef(null);
   useEffect(() => {
-    const nav = ref.current, here = nav?.querySelector('[aria-current="page"]');
-    if (here && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = here.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2;
+    const row = ref.current, here = row?.querySelector('[aria-current="page"]');
+    if (here && row.scrollWidth > row.clientWidth) row.scrollLeft = here.offsetLeft - (row.clientWidth - here.offsetWidth) / 2;
   }, [current]);
   return (
-    <nav ref={ref} className="operator-nav no-print" aria-label="Operator pages">
-      {GROUPS.map(([group, links], i) => (
-        <div key={group} className="operator-nav-group">
-          <span className="operator-nav-label" id={`operator-nav-${i}`}>{group}</span>
-          <ul aria-labelledby={`operator-nav-${i}`}>
-            {links.map(([label, path]) => (
-              <li key={path}>
-                <Link href={scope && CARRIES[path] ? scopeHref(path, CARRIES[path](scope)) : path} aria-current={path === current ? 'page' : undefined}>
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+    <nav className="operator-nav no-print" aria-label="Operator pages">
+      <ul className="operator-sections">
+        {SECTIONS.map(([name, list]) => (
+          <li key={name}>
+            <Link href={href(list[0][1])} aria-current={list === pages ? (list.length === 1 ? 'page' : 'true') : undefined}>{name}</Link>
+          </li>
+        ))}
+      </ul>
+      {pages?.length > 1 && (
+        <ul className="operator-tabs" ref={ref}>
+          {pages.map(([label, path]) => (
+            <li key={path}><Link href={href(path)} aria-current={path === current ? 'page' : undefined}>{label}</Link></li>
+          ))}
+        </ul>
+      )}
     </nav>
   );
 }
