@@ -1,7 +1,7 @@
 // B03: the map and the list come from one derivation, so filters, a late location fix and a delayed
 // catalog refresh can never disagree or restore unfiltered results.
 import { describe, it, expect } from 'vitest';
-import { deriveView, keepPlaces, localGapFields } from '../lib/search.js';
+import { deriveView, keepPlaces, localGapFields, nearestBand } from '../lib/search.js';
 import { getMachineCampus } from '../lib/campus.js';
 import { vendingMachines } from '../src/data/vendingMachines.js';
 
@@ -144,17 +144,25 @@ describe('E04 local gap: why a product search from a chosen building has no usab
   const soldOut = { 'lays-classic': [{ kind: 'sold_out', source: 'student', observed_at: '2026-12-14T14:00:00Z', moderation_state: 'accepted' }] };
   const machines = [
     { id: 1, building: 'Alpha', location: [36.0, -78.94], products: ['Celsius'], access: 'public' },
-    { id: 2, building: 'Beta', location: [36.0054, -78.94], products: ['Celsius', 'Takis Fuego'] }, // ~600 m
-    { id: 3, building: 'Gamma', location: [36.00135, -78.94], products: ['Doritos Nacho Cheese'], access: 'residents_only' }, // ~150 m
+    { id: 2, building: 'Beta', location: [36.0054, -78.94], products: ['Celsius', 'Takis Fuego'] }, // ~600 m (1,970 ft)
+    { id: 3, building: 'Gamma', location: [36.00135, -78.94], products: ['Doritos Nacho Cheese'], access: 'residents_only' }, // ~150 m (493 ft)
     { id: 4, building: 'Delta', location: [36.0011, -78.94], products: ['Lays Classic'], evidence: soldOut }, // ~120 m, sold out
   ];
   const now = Date.parse('2026-12-14T15:00:00Z');
   const gap = (term, origin = 'Alpha') => localGapFields(deriveView({ machines, query: { term }, now }), origin, machines);
 
+  it('gives the band from any starting point to the nearest usable result (H03), none when nothing is usable', () => {
+    const v = (term) => deriveView({ machines, query: { term }, now });
+    expect(nearestBand(v('Takis Fuego'), [36.0, -78.94])).toBe('1000_2000ft');
+    expect(nearestBand(v('Celsius'), [36.0054, -78.94])).toBe('under_250ft'); // from Beta, its own Celsius
+    expect(nearestBand(v('Lays Classic'), [36.0, -78.94])).toBeNull(); // only match reported sold out
+    expect(nearestBand(v('Celsius'), null)).toBeNull();
+  });
+
   it('names the reason and the band to the nearest usable match', () => {
-    expect(gap('Celsius')).toEqual({ local_gap: 'none', distance_band: 'under_100m' });
-    expect(gap('Takis Fuego')).toEqual({ local_gap: 'distance', distance_band: '500m_1km' });
-    expect(gap('Doritos Nacho Cheese')).toEqual({ local_gap: 'access', distance_band: '100_250m' });
+    expect(gap('Celsius')).toEqual({ local_gap: 'none', distance_band: 'under_250ft' });
+    expect(gap('Takis Fuego')).toEqual({ local_gap: 'distance', distance_band: '1000_2000ft' });
+    expect(gap('Doritos Nacho Cheese')).toEqual({ local_gap: 'access', distance_band: '250_500ft' });
     expect(gap('Lays Classic')).toEqual({ local_gap: 'stockout' });
   });
 

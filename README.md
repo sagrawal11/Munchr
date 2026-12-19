@@ -65,6 +65,7 @@ already allowed to touch. Follow the pattern in `20261213000400_explicit_api_gra
 | `20261214000100_origin_building` | `analytics_events.origin_building` (the building a person picks as where they are; null = unknown; never coordinates) |
 | `20261214000200_local_gap` | `analytics_events.local_gap` (why a product search from a chosen building had no usable match nearby; closed set) |
 | `20261214000300_shown_state` | `analytics_events.shown_state` (the stock state a result showed before a view or trip; closed set) |
+| `20261218000100_distance_feet_bands` | `analytics_events.distance_band` accepts feet bands (250 / 500 / 1,000 / 2,000 ft boundaries) besides the older metre ones. Apply before the code; until then `/api/track` keeps events but drops a feet band |
 
 **Assortment vs. evidence.** `machine_inventory` says what a machine usually carries (`status`:
 planned, previously_seen, confirmed, retired). `available = false` is an operator's listing toggle:

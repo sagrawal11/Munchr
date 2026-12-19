@@ -29,6 +29,9 @@ rollout controls, not access controls: anyone can still call the database within
    them, so the app keeps working while a migration is pending.
 4. Only then switch readers (reports, labels) to the new field, and keep them reading old rows as legacy.
 
+A changed check (like `20261218000100`, which widens `distance_band` to feet bands) goes first too. Until it's
+applied, `/api/track` stores the event without the band rather than losing it.
+
 The migration list and what each adds is in the README. `npm run test:db` checks both an upgrade from the
 legacy schema and a clean install.
 

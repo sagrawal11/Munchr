@@ -137,6 +137,24 @@ describe('C01 follow-up events', () => {
 });
 
 
+describe('H03 distance bands', () => {
+  it('stores feet bands, still accepts the older metre bands from cached pages, and refuses anything else', async () => {
+    for (const [sent, stored] of [['500_1000ft', '500_1000ft'], ['500m_1km', '500m_1km'], ['312ft', null]]) {
+      insert.mockClear();
+      await post({ event_type: 'directions_clicked', session_id: 's', machine_id: '4', distance_band: sent });
+      expect(insert.mock.calls[0][0].distance_band).toBe(stored);
+    }
+  });
+
+  it('keeps the event without its band when the database predates the feet bands', async () => {
+    insert.mockImplementation((row) => Promise.resolve({ error: row.distance_band?.endsWith('ft') ? { code: '23514' } : null }));
+    const res = await post({ event_type: 'directions_clicked', session_id: 's', machine_id: '4', distance_band: '250_500ft' });
+    expect(res.status).toBe(200);
+    expect(insert).toHaveBeenCalledTimes(2);
+    expect(insert.mock.calls[1][0]).toMatchObject({ machine_id: '4', distance_band: null });
+  });
+});
+
 describe('H02 alternatives', () => {
   it('stores each offered alternative and the one chosen, with its product, place and display rank', async () => {
     const search_id = '6f1c2b1e-8a4d-4c3e-9b2a-1d2e3f4a5b6c';

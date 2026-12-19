@@ -9,7 +9,8 @@ import VendingMachineItemCard from '../src/components/VendingMachineItemCard';
 import VendingMachineCard from '../src/components/VendingMachineCard';
 import ReportPrompt from '../src/components/ReportPrompt';
 import { groupProductsByCategory } from '../src/data/productCategories';
-import { VendingMachineSearch, deriveView, keepPlaces, localGapFields } from '../lib/search';
+import { VendingMachineSearch, deriveView, keepPlaces, localGapFields, nearestBand } from '../lib/search';
+import { calculateDistance } from '../src/utils/distance';
 import { normalizeText, productId } from '../lib/matcher';
 import { getMachineCampus } from '../lib/campus';
 import { initialCatalog, loadCatalog, catalogNotice } from '../lib/catalogClient';
@@ -91,6 +92,10 @@ export default function MainPage() {
 
   useEffect(() => { trackAppOpenedOnce(); }, []);
 
+  // Where distances are measured from (H03): the building the person chose, else their shared location.
+  const start = React.useMemo(() => (origin ? machines.find(m => m.building === origin && m.location)?.location : null)
+    || (userLocation ? [userLocation.latitude, userLocation.longitude] : null), [origin, machines, userLocation]);
+
   // H02: when no exact match is usable (none, or all reported sold out or disputed), up to three products of the same
   // kind, from where the person is (location, else the building they chose). Spelling help and filters come first.
   const alternatives = React.useMemo(() => {
@@ -98,10 +103,9 @@ export default function MainPage() {
     if (!searchPerformed || !['product', 'family', 'unknown'].includes(type)) return [];
     if (searchIntent.corrections?.length || view.hiddenByFilters > 0) return [];
     if (searchResults.some(r => !(r.stockRank >= 2))) return [];
-    const from = userLocation ? [userLocation.latitude, userLocation.longitude] : machines.find(m => m.building === origin && m.location)?.location || null;
     const inCampus = machines.filter(m => campusFilter === 'both' || getMachineCampus(m) === campusFilter);
-    return alternativesFor(searchTerm, inCampus, { from, now, exclude: searchResults.flatMap(r => r.products || []) });
-  }, [searchPerformed, searchIntent, view.hiddenByFilters, searchResults, userLocation, machines, origin, campusFilter, searchTerm, now]);
+    return alternativesFor(searchTerm, inCampus, { from: start, now, exclude: searchResults.flatMap(r => r.products || []) });
+  }, [searchPerformed, searchIntent, view.hiddenByFilters, searchResults, start, machines, campusFilter, searchTerm, now]);
   // Impressions once per search (ponytail: a later location fix re-ranks the list without logging the new set).
   const altLink = (a, i) => ({ search_id: query?.searchId, result_rank: i + 1, ...(a.miles != null ? { distance_band: distanceBand(a.miles) } : {}) });
   const altShownFor = useRef(null);
@@ -183,8 +187,11 @@ export default function MainPage() {
   // One terminal analytics event per submitted search (typing and re-renders never count). Later clicks,
   // directions and filter changes carry its search_id; eligible = results not reported sold out or disputed.
   const recordSearch = (term, pick, v, campus, searchId) => {
-    // With a chosen building, why there's no usable match nearby (E04 local gap), judged on the whole campus.
-    const gap = origin ? localGapFields(deriveView({ machines, query: { term, pick }, engine: searchEngine, now }), origin, machines) : {};
+    // With a chosen building, why there's no usable match nearby (E04 local gap); with any starting point, the band
+    // to the nearest usable match (H03). Both judged on the whole campus.
+    const wide = start ? deriveView({ machines, query: { term, pick }, engine: searchEngine, now }) : null;
+    const band = wide && v.intent?.type !== 'building' ? nearestBand(wide, start) : null;
+    const gap = { ...(origin && wide ? localGapFields(wide, origin, machines) : {}), ...(band ? { distance_band: band } : {}) };
     if (v.results.length === 0) {
       track.noResults(term, campus, v.intent, { search_id: searchId, origin_building: origin || null, ...gap });
     } else {
@@ -199,7 +206,9 @@ export default function MainPage() {
   const searchLink = (machine) => {
     const i = query?.searchId ? searchResults.findIndex(r => r.machine.id === machine.id) : -1;
     if (i < 0) return {};
-    return { search_id: query.searchId, result_rank: i + 1, distance_band: distanceBand(searchResults[i].distance), shown_state: shownState(searchResults[i].stock) };
+    const m = searchResults[i].machine;
+    const miles = start && m.location ? calculateDistance(start[0], start[1], m.location[0], m.location[1]) : null;
+    return { search_id: query.searchId, result_rank: i + 1, distance_band: distanceBand(miles), shown_state: shownState(searchResults[i].stock) };
   };
 
   const showResults = () => {

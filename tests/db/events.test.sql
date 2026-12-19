@@ -40,4 +40,11 @@ do $$ begin
   insert into public.analytics_events (event_type, session_id, timestamp, machine_id, shown_state) values ('directions_clicked', 's', now(), '4', 'available');
   perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, shown_state) values ('directions_clicked', 's', now(), 'probably there')$q$, '23514', 'free text as a shown state');
 end $$;
+-- H03: distance bands in feet; rows stored in the older metre bands stay valid; anything else is refused.
+do $$ begin
+  insert into public.analytics_events (event_type, session_id, timestamp, distance_band) values
+    ('search_performed', 's', now(), 'under_250ft'), ('directions_clicked', 's', now(), '1000_2000ft'), ('directions_clicked', 's', now(), '2000ft_plus');
+  insert into public.analytics_events (event_type, session_id, timestamp, distance_band) values ('directions_clicked', 's', now(), 'over_1km');
+  perform t.expect_error($q$insert into public.analytics_events (event_type, session_id, timestamp, distance_band) values ('directions_clicked', 's', now(), '312ft')$q$, '23514', 'an exact distance as a band');
+end $$;
 select 'events.test.sql: ok' as result;

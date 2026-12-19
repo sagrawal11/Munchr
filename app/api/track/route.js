@@ -1,7 +1,7 @@
 import { createServerClient } from '../../../lib/supabase';
 import { rateLimit, clientIp } from '../../../lib/rateLimit';
 import { defaultOrgId } from '../../../lib/org';
-import { LOCATION_OUTCOMES, DISTANCE_BANDS } from '../../../lib/analytics';
+import { LOCATION_OUTCOMES, DISTANCE_BANDS, METRE_BANDS } from '../../../lib/analytics';
 const LOCAL_GAPS = ['none', 'distance', 'access', 'stockout', 'assortment'];
 const SHOWN_STATES = ['available', 'previously_seen', 'unknown', 'conflict', 'sold_out'];
 import { INTENT_TYPES, INTENT_SOURCES } from '../../../lib/matcher';
@@ -108,7 +108,7 @@ export async function POST(request) {
       schema_version: int(body.schema_version, 1, 99),
       search_id: matches(body.search_id, UUID, 36),
       result_rank: int(body.result_rank, 1, 500),
-      distance_band: oneOf(body.distance_band, DISTANCE_BANDS),
+      distance_band: oneOf(body.distance_band, [...DISTANCE_BANDS, ...METRE_BANDS]),
       eligible_count: int(body.eligible_count, 0, 100000),
       desired_building: str(body.desired_building, MAX.building_id),
       origin_building: str(body.origin_building, MAX.building_id), // where the person said they were (B07)
@@ -126,6 +126,11 @@ export async function POST(request) {
     if (orgId != null) row.org_id = orgId;
     // A retried event (same event_id) is stored once; the retry still gets a 200.
     let { error } = await supabase.from('analytics_events').upsert(row, { onConflict: 'event_id', ignoreDuplicates: true });
+    // A database without 20261218000100 refuses feet bands: keep the event without its band rather than lose it.
+    if (error?.code === '23514' && DISTANCE_BANDS.includes(row.distance_band)) {
+      row.distance_band = null;
+      ({ error } = await supabase.from('analytics_events').upsert(row, { onConflict: 'event_id', ignoreDuplicates: true }));
+    }
     // Deployed before the newer migrations? Keep the event in the original shape rather than lose it.
     for (const group of LATER_FIELDS) {
       if (!MISSING_COLUMN.has(error?.code)) break;
