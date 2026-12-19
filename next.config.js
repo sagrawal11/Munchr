@@ -3,7 +3,7 @@ const path = require('path');
 const isDev = process.env.NODE_ENV !== 'production';
 
 // Content Security Policy scoped to what the app actually loads:
-// - Leaflet map tiles (OpenStreetMap) + marker images (unpkg) → img-src https:
+// - Leaflet map tiles (OpenStreetMap) + marker images (unpkg) → img-src https:; the field check's photo preview → blob:
 // - Google Fonts (Quicksand) → style-src/font-src
 // - Supabase REST/Realtime/Auth → connect-src https/wss *.supabase.co, plus the configured project origin
 //   (a local, self-hosted or custom-domain Supabase is otherwise blocked in the browser)
@@ -21,7 +21,7 @@ const csp = [
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: https:",
+  "img-src 'self' data: blob: https:",
   `connect-src 'self' https://*.supabase.co wss://*.supabase.co${supabaseConnect}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
