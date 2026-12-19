@@ -381,6 +381,10 @@
 .finds-grid dd { margin: 0.25rem 0 0; font-size: 1.4rem; font-weight: 700; color: #1e293b; }
 .finds-grid dd span { font-size: 0.8rem; font-weight: 400; color: #475569; }
 .finds-weeks { margin: 1rem 0 0; }
+.finds-table-wrap { overflow-x: auto; margin-top: 1rem; }
+.finds-table { border-collapse: collapse; width: 100%; font-size: 0.9rem; color: #1e293b; }
+.finds-table caption { text-align: left; color: #475569; padding-bottom: 0.5rem; }
+.finds-table th, .finds-table td { text-align: left; padding: 0.4rem 0.75rem 0.4rem 0; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
 
 /* Q03 health page: status is written out, colour only backs it up (AA on white). */
 .health-table th, .health-table td { text-align: left; }

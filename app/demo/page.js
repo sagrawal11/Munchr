@@ -114,7 +114,7 @@ export default function DemoDashboard() {
 
         <ItemDrilldownCard items={report.itemBreakdowns} />
 
-        <FindsCard finds={report.finds} volume={report.headline.volume} localGap={report.localGap} reliability={report.reliability} recovery={report.recovery} />
+        <FindsCard finds={report.finds} volume={report.headline.volume} localGap={report.localGap} reliability={report.reliability} recovery={report.recovery} alternatives={report.alternatives} />
 
         <div className="analytics-card callout span-2">
           <h2>Recommended Actions</h2>

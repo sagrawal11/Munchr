@@ -2,7 +2,7 @@
 // report.headline.volume from lib/demandReport.js.
 import { formatRate } from '../../lib/demandReport';
 
-export default function FindsCard({ finds, volume, localGap, reliability, recovery }) {
+export default function FindsCard({ finds, volume, localGap, reliability, recovery, alternatives }) {
   const weeks = finds.weekly.slice(-6);
   const followed = recovery.misses - recovery.byKind.none;
   const k = recovery.byKind;
@@ -19,6 +19,7 @@ export default function FindsCard({ finds, volume, localGap, reliability, recove
         <div><dt>Couldn&apos;t get in</dt><dd>{finds.accessFailures.toLocaleString()} <span>(counted apart)</span></dd></div>
         <div><dt>What we showed held up</dt><dd>{formatRate(reliability.agreementRate)} <span>({reliability.agreements} agreed, {reliability.contradictions} contradicted; {reliability.answered} of {reliability.claims} trips answered)</span></dd></div>
         <div><dt>After a no-result search</dt><dd>{formatRate(recovery.misses ? followed / recovery.misses : null)} did something next <span>({followed} of {recovery.misses} within 5 minutes; {recovery.explicit} linked to the search, {recovery.inferred} inferred from timing)</span></dd></div>
+        <div><dt>Took an offered alternative</dt><dd>{formatRate(alternatives.searches ? alternatives.chosen / alternatives.searches : null)} <span>({alternatives.chosen} of {alternatives.searches} searches offered one)</span></dd></div>
         <div><dt>Nothing usable within 250 m</dt><dd>{formatRate(localGap.rate)} <span>({localGap.gaps} of {localGap.searches} product searches from a chosen building)</span></dd></div>
       </dl>
       {localGap.searches > 0 && (
@@ -35,6 +36,22 @@ export default function FindsCard({ finds, volume, localGap, reliability, recove
           substitution, inferred) · {k.none} nothing more seen (they may have found something elsewhere).
           {recovery.corrections.length > 0 && ` Spellings to review as aliases: ${recovery.corrections.map(c => `${c.from} → ${c.to} (${c.count})`).join(', ')}.`}
         </p>
+      )}
+      {alternatives.items.length > 0 && (
+        <div className="finds-table-wrap" tabIndex={0} role="region" aria-label="Alternatives offered (scrolls sideways)">
+          <table className="finds-table">
+            <caption>Alternatives offered when nothing usable matched. A choice isn&apos;t a purchase.</caption>
+            <thead><tr><th scope="col">Alternative</th><th scope="col">Offered</th><th scope="col">Avg. position</th><th scope="col">Chosen</th><th scope="col">Selection rate</th></tr></thead>
+            <tbody>
+              {alternatives.items.map(a => (
+                <tr key={a.product}>
+                  <th scope="row">{a.product}</th><td>{a.offers.toLocaleString()}</td><td>{a.avgRank.toFixed(1)}</td>
+                  <td>{a.chosen.toLocaleString()}</td><td>{formatRate(a.rate)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {weeks.length > 0 && (
         <p className="card-subtitle finds-weeks">

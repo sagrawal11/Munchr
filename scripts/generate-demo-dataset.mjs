@@ -17,6 +17,8 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { computeDemandReport } from '../lib/demandReport.js';
+import { alternativesFor } from '../lib/alternatives.js';
+import { productId } from '../lib/matcher.js';
 import { vendingMachines } from '../src/data/vendingMachines.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -357,6 +359,27 @@ for (const m of misses) {
   };
   events.push(s);
   if (rand() < 0.5) events.push({ ...s, event_type: 'directions_clicked', query: null, normalized_query: null, result_count: null, machine_id: `demo-${randInt(1, 37)}` });
+}
+
+// Alternatives offered on a miss (H02), from the real offer rules on this catalog (no location, so no distance).
+// About a fifth of offers lead to a choice, mostly the first one shown, and half of those to directions.
+const altCache = new Map();
+for (const m of misses) {
+  if (!altCache.has(m.query)) altCache.set(m.query, alternativesFor(m.query, vendingMachines, { now: Date.parse(m.timestamp) }));
+  const alts = altCache.get(m.query);
+  if (!alts.length) continue;
+  const offer = (a, i, event_type, at) => ({
+    ...m, event_type, query: a.product, normalized_query: a.product.toLowerCase(), product_id: productId(a.product),
+    machine_id: String(a.machine.id), building_id: a.machine.building, result_count: null, result_rank: i + 1,
+    timestamp: new Date(Date.parse(m.timestamp) + at * 1000).toISOString(),
+  });
+  alts.forEach((a, i) => events.push(offer(a, i, 'alternative_shown', 1)));
+  if (rand() >= 0.2) continue;
+  const r = rand();
+  const i = Math.min(alts.length - 1, r < 0.6 ? 0 : r < 0.9 ? 1 : 2);
+  const pick = offer(alts[i], i, 'alternative_selected', 20);
+  events.push(pick);
+  if (rand() < 0.5) events.push({ ...pick, event_type: 'directions_clicked', query: null, normalized_query: null, product_id: null, result_rank: null, timestamp: new Date(Date.parse(pick.timestamp) + 15000).toISOString() });
 }
 
 // Chronological order, like a real event stream.
