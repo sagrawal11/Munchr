@@ -26,7 +26,8 @@ function MapUpdater({ visibleMachines, userLocation }) {
         const points = [...visibleMachines.map(m => m.location)];
         if (userLocation) points.push([userLocation.latitude, userLocation.longitude]);
         if (points.length > 0 && map._container) {
-          map.fitBounds(L.latLngBounds(points), { paddingTopLeft: [30, 70], paddingBottomRight: [60, 40], maxZoom: 17 });
+          // Top room for a pin's height; bottom room for the sheet's 24px overlap.
+          map.fitBounds(L.latLngBounds(points), { paddingTopLeft: [20, 48], paddingBottomRight: [24, 36], maxZoom: 17 });
         }
       }
     }, 200);
@@ -71,7 +72,7 @@ export default function VendingMap({ visibleMachines, inlineMachine, userLocatio
   const markers = inlineMachine ? [inlineMachine] : visibleMachines;
 
   return (
-    <MapContainer center={dukeCenter} zoom={16} scrollWheelZoom={true} zoomControl={false} style={{ height: '100%', width: '100%' }}>
+    <MapContainer center={dukeCenter} zoom={16} zoomSnap={0.25} scrollWheelZoom={true} zoomControl={false} style={{ height: '100%', width: '100%' }}>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
