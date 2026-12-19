@@ -99,3 +99,11 @@
   .integ-map-grid { grid-template-columns: 1fr; }
   .integ-preview { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* D01: import modes, ambiguous columns and the machine decisions */
+.integ-modes { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.integ-modes legend { padding: 0; }
+.integ-mode { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; color: #334155; min-height: 24px; }
+.integ-mode input { width: 18px; height: 18px; }
+.integ-warn { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-radius: 8px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 0.85rem; }
+.integ-after { margin-top: 0.75rem; }

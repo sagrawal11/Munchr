@@ -1,37 +1,61 @@
-# Munchr Integrations
+# Munchr imports (D01–D03)
 
-Provider-agnostic ingestion of operator catalog + sales data into Munchr's canonical
-schema (`machines` / `products` / `machine_inventory` / `sales`). Lets us onboard an
-operator fast: they either upload an export (CSV) or paste an API token, and a per-provider
-**connector** normalizes their data into the same shape, so the rest of the app never cares
-where it came from.
-
-## Connector interface
-
-Every provider implements:
+One path for every source. A file or API pull becomes **records**, records become one **batch**, and one database
+function, `import_batch(p_batch, p_commit)`, checks it (dry run) or writes it. All of a batch is written or none of it.
 
 ```
-async loadCatalog(config) -> NormalizedCatalog
+CSV  ─ csvRecords(text, mapping) ─┐
+                                  ├─ records ─ resolveMachines ─ buildBatch ─ importBatch ─ import_batch()
+Nayax ─ nayaxRecords(catalog, mode)┘
 ```
 
-- **CSV** (`csv.js`, built first — universal, works with every operator incl. Canteen/Cantaloupe
-  via export): `config = { csvText, mapping }`.
-- **Nayax Lynx** (planned): `config = { token, env }` → REST pulls from `https://lynx.nayax.com/operational`
-  (operator self-issues a Bearer token; see deep-research report).
-- **Cantaloupe Seed / Parlevel** (planned, partner-gated): no public API — wire once a partner
-  supplies credentials/endpoints.
+## Modes
 
-## NormalizedCatalog shape
+Each import is one kind of data (`IMPORT_MODES` in `csv.js`). Remaining units only ever come from a count, never
+from sales.
 
-```
-{
-  machines:  [{ externalId?, name, building?, floor?, latitude?, longitude?, creditCardOnly?, status? }],
-  products:  [{ name }],                                  // category/label computed on commit
-  inventory: [{ machineRef, productName, available?, price? }],
-  sales:     [{ machineRef, productName, quantity?, price?, soldAt? }],
-  errors:    [{ row, reason }],
-}
-```
+| Mode | A row is | Writes |
+|---|---|---|
+| `assortment` | a product in a slot (planogram) | `machine_inventory`, status `planned`, source `import`, one row per (machine, product, slot) |
+| `stock` | units left in a slot or product, counted at a time | `observations`: a `count` when every listed slot of the product was counted (or it has none), otherwise a `sighting` with no total |
+| `sales` | one transaction or line | `sales` with `import_id`, `source_row_id`, `identity`, `row_digest`, `currency`, `price_basis` |
+| `refill` | units added or removed at a service visit, or a count after it | `observations`: `refill` / `removal` with a `delta`, or a `count` |
 
-`machineRef` ties inventory/sales rows to a machine (externalId preferred, else name).
-The **commit** step (separate) matches refs to existing `machines`/`products` and upserts.
+Nayax offers `assortment` (machine products) and `sales` (last sales). Its prices are transaction totals, so its
+price basis is `line`.
+
+## What is never guessed
+
+- **Ambiguous columns.** `qty`, `count`, `units`, `amount`, `total`, `level`, `value` and the like are never mapped
+  automatically (`ambiguousHeaders`); the page names them and the operator picks a field.
+- **Machines.** An external ID matches only within the operator's org and the same provider. A name match is offered
+  as a choice, never assumed. A new machine needs real coordinates (not missing, not 0,0). The database allocates its
+  id from a sequence.
+- **Times.** A time with Z or an offset is exact. One without a zone is read in the time zone the operator picks
+  (Duke time by default). Unreadable, future (more than five minutes ahead) or pre-2020 times hold the row.
+- **Prices.** A price needs a currency and, for sales, whether it is per unit or the line total.
+- **Refills.** The operator says whether the units are a change or a count after service.
+
+Held rows are listed with a reason and written nowhere.
+
+## Replays and overlaps
+
+- The same file (or the same Nayax pull) twice is refused: `imports` is unique on (org, source, mode, SHA-256 of the
+  file).
+- Sales rows carry a stable identity: `t:<transaction id>`, or `r:<hash of the row>` when the export has no ID. A row
+  already imported counts as overlap; one with the same identity but different content is held as "changed since it
+  was first imported", never overwritten.
+- Stock and refill rows dedupe on `import:<provider>:<key>`.
+
+## Server side
+
+`import_batch` (migration `20261220000100_import_ledger`) is `security definer`. It takes the org from the signed-in
+operator, never from the batch; checks every machine id belongs to that org; and records counts on the `imports` row.
+`authenticated` can't insert into `sales` or `imports` directly. `NEXT_PUBLIC_IMPORTS=0` pauses imports in the app
+(Q02).
+
+## Tests
+
+`csv.test.js`, `commit.test.js`, `nayax.test.js`, and `tests/db/imports.test.sql` (dry run writes nothing; replay
+refused; overlap and changed rows; missing or 0,0 coordinates roll the whole batch back; another org's machine
+refused; anon refused; direct writes refused).
