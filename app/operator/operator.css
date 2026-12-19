@@ -450,3 +450,26 @@
 .supply-notes { margin: 1rem 0 0; padding-left: 1.2rem; color: #475569; font-size: 0.85rem; line-height: 1.5; }
 .supply-toolbar .report-note { color: #475569; } /* AA on the page background */
 .supply-notes li + li { margin-top: 0.4rem; }
+
+/* R03 suggestions */
+.suggestion-page .report-note { color: #475569; } /* AA on the page background */
+.suggestion-heading { font-size: 1.1rem; font-weight: 700; color: #001d4a; margin: 0 0 0.4rem; }
+.suggestion-list { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
+.suggestion { border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
+.suggestion summary { cursor: pointer; padding: 0.7rem 0.9rem; display: flex; flex-wrap: wrap; gap: 0.35rem 0.6rem; align-items: baseline; }
+.suggestion-title { font-weight: 700; color: #0f172a; overflow-wrap: anywhere; }
+.suggestion-badge { font-size: 0.8rem; font-weight: 600; color: #1e3a8a; background: #e0e7ff; border-radius: 999px; padding: 0.1rem 0.55rem; }
+.suggestion-badge.decided { color: #065f46; background: #d1fae5; }
+.suggestion-reason { flex-basis: 100%; color: #334155; font-size: 0.92rem; }
+.suggestion-facts { margin: 0; padding: 0 0.9rem 0.6rem; display: grid; grid-template-columns: minmax(7rem, max-content) 1fr; gap: 0.35rem 0.9rem; font-size: 0.9rem; }
+.suggestion-facts dt { font-weight: 600; color: #334155; }
+.suggestion-facts dd { margin: 0; color: #1e293b; overflow-wrap: anywhere; }
+.suggestion details > .report-note { padding: 0 0.9rem; color: #475569; }
+.suggestion-form { display: grid; gap: 0.35rem; padding: 0.7rem 0.9rem 0.9rem; border-top: 1px solid #e2e8f0; max-width: 34rem; }
+.suggestion-form fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+.suggestion-form legend, .suggestion-form > label { font-weight: 600; color: #334155; padding: 0; }
+.suggestion-form textarea, .suggestion-form select { font: inherit; padding: 0.4rem; border: 1px solid #94a3b8; border-radius: 6px; }
+.suggestion-form button { justify-self: start; }
+.suggestion-form .report-note { margin: 0; color: #475569; min-height: 1.2em; }
+.suggestion-error { margin: 0; color: #b91c1c; font-weight: 600; }
+@media (max-width: 480px) { .suggestion-facts { grid-template-columns: 1fr; } }
