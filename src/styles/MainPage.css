@@ -526,6 +526,13 @@
   color: white;
 }
 
+/* H02: similar items after a miss or when every match is sold out. */
+.alternatives { margin-top: 1rem; text-align: left; }
+.alternatives-title { font-weight: 600; margin: 0 0 0.5rem; }
+.alternatives ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.alternatives li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; }
+.alternative-facts { color: #334155; font-size: 0.9rem; overflow-wrap: anywhere; }
+
 .results-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* cards shrink to the screen instead of pushing past it (U04) */

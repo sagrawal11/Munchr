@@ -136,3 +136,15 @@ describe('C01 follow-up events', () => {
   });
 });
 
+
+describe('H02 alternatives', () => {
+  it('stores each offered alternative and the one chosen, with its product, place and display rank', async () => {
+    const search_id = '6f1c2b1e-8a4d-4c3e-9b2a-1d2e3f4a5b6c';
+    for (const event_type of ['alternative_shown', 'alternative_selected']) {
+      insert.mockClear();
+      const body = { event_type, session_id: 's', search_id, query: 'Monster', product_id: 'monster', machine_id: '57', building_id: 'Fitzpatrick Center', result_rank: 2, distance_band: '250_500m' };
+      expect((await post(body)).status).toBe(200);
+      expect(insert.mock.calls[0][0]).toMatchObject({ event_type, query: 'Monster', product_id: 'monster', machine_id: '57', result_rank: 2, distance_band: '250_500m', search_id });
+    }
+  });
+});

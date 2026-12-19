@@ -31,6 +31,7 @@ const EVENT_TYPES = new Set([
   'outcome_prompt_shown',
   'outcome_prompt_dismissed',
   'alternative_selected',
+  'alternative_shown', // H02: one per offered alternative, with its display rank
 ]);
 
 const MAX = { query: 200, normalized_query: 200, product_id: 100, machine_id: 100, building_id: 200, campus: 20, device_type: 20, session_id: 100 };

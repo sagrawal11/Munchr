@@ -14,7 +14,8 @@ import { normalizeText, productId } from '../lib/matcher';
 import { getMachineCampus } from '../lib/campus';
 import { initialCatalog, loadCatalog, catalogNotice } from '../lib/catalogClient';
 import { stockLabel, itemStock, shownState, assortmentLabel } from '../lib/stockState';
-import { whereLine, distanceLabel, factsLine, FILTERS } from '../lib/machineFacts';
+import { whereLine, distanceLabel, factsLine, accessLine, FILTERS } from '../lib/machineFacts';
+import { alternativesFor } from '../lib/alternatives';
 
 // U02 filters stay hidden until the hours/entry/payment data behind them has been field-verified (R2).
 const FILTERS_ON = process.env.NEXT_PUBLIC_FILTERS === '1';
@@ -79,7 +80,7 @@ export default function MainPage() {
   // moves a card from under the student's thumb. The next search, campus or location ranks with the new evidence.
   const placement = useRef({ key: null, ids: [] });
   const searchResults = React.useMemo(() => {
-    const key = `${query?.searchId}|${campusFilter}|${sort}|${filters.ids.join()},${filters.includeUnknown}|${userLocation ? `${userLocation.latitude},${userLocation.longitude}` : ''}`;
+    const key = `${query?.searchId}|${query?.term}|${campusFilter}|${sort}|${filters.ids.join()},${filters.includeUnknown}|${userLocation ? `${userLocation.latitude},${userLocation.longitude}` : ''}`;
     if (placement.current.key !== key) placement.current = { key, ids: view.results.map(r => r.machine.id) };
     return keepPlaces(view.results, placement.current.ids);
   }, [view, query, campusFilter, userLocation, sort, filters]);
@@ -89,6 +90,47 @@ export default function MainPage() {
   const visibleMachines = view.visibleMachines;
 
   useEffect(() => { trackAppOpenedOnce(); }, []);
+
+  // H02: when no exact match is usable (none, or all reported sold out or disputed), up to three products of the same
+  // kind, from where the person is (location, else the building they chose). Spelling help and filters come first.
+  const alternatives = React.useMemo(() => {
+    const type = searchIntent?.type;
+    if (!searchPerformed || !['product', 'family', 'unknown'].includes(type)) return [];
+    if (searchIntent.corrections?.length || view.hiddenByFilters > 0) return [];
+    if (searchResults.some(r => !(r.stockRank >= 2))) return [];
+    const from = userLocation ? [userLocation.latitude, userLocation.longitude] : machines.find(m => m.building === origin && m.location)?.location || null;
+    const inCampus = machines.filter(m => campusFilter === 'both' || getMachineCampus(m) === campusFilter);
+    return alternativesFor(searchTerm, inCampus, { from, now, exclude: searchResults.flatMap(r => r.products || []) });
+  }, [searchPerformed, searchIntent, view.hiddenByFilters, searchResults, userLocation, machines, origin, campusFilter, searchTerm, now]);
+  // Impressions once per search (ponytail: a later location fix re-ranks the list without logging the new set).
+  const altLink = (a, i) => ({ search_id: query?.searchId, result_rank: i + 1, ...(a.miles != null ? { distance_band: distanceBand(a.miles) } : {}) });
+  const altShownFor = useRef(null);
+  useEffect(() => {
+    if (!alternatives.length || !query?.searchId || altShownFor.current === query.searchId) return;
+    altShownFor.current = query.searchId;
+    alternatives.forEach((a, i) => track.alternativeShown(a.product, a.machine, i + 1, altLink(a, i)));
+  }, [alternatives, query?.searchId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Choosing one revises the current search (same search_id), so later directions stay linked to the miss.
+  const chooseAlternative = (a, i) => {
+    track.alternativeChosen(String(a.machine.id), a.machine.building, { query: a.product, product_id: productId(a.product), ...altLink(a, i) });
+    setQuery({ term: a.product, pick: { type: 'product', id: productId(a.product) }, searchId: query.searchId });
+    showResults();
+  };
+  const renderAlternatives = () => alternatives.length > 0 && (
+    <div className="alternatives" role="group" aria-labelledby="alternatives-title">
+      <p id="alternatives-title" className="alternatives-title">Similar items{alternatives[0].miles != null ? ', nearest first' : ''}:</p>
+      <ul>
+        {alternatives.map((a, i) => (
+          <li key={a.product}>
+            <button type="button" className="clarify-option" onClick={() => chooseAlternative(a, i)}>{a.product}</button>
+            <span className="alternative-facts">
+              {[a.machine.building, a.miles != null && distanceLabel(a.miles), accessLine(a.machine), stockLabel(a.stock, now)].filter(Boolean).join(' · ')}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -361,6 +403,7 @@ export default function MainPage() {
               ))}
             </div>
           )}
+          {renderAlternatives()}
         </div>
       );
     }
@@ -451,6 +494,7 @@ export default function MainPage() {
               </div>
             </div>
           ))}
+          {renderAlternatives()}
         </div>
       );
     }
