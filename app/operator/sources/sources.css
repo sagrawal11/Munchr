@@ -1,10 +1,10 @@
 /* A02 sources table: scrolls sideways inside its card on narrow screens instead of widening the page. */
 .sources-scroll { overflow-x: auto; }
 .sources-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-.sources-table th, .sources-table td { padding: 0.5rem 0.75rem; text-align: right; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+.sources-table th, .sources-table td { padding: 0.5rem 0.75rem; text-align: right; border-bottom: 1px solid var(--mn-line); white-space: nowrap; }
 .sources-table th[scope="row"], .sources-table thead th:first-child { text-align: left; }
-.sources-table thead th { color: #475569; font-weight: 600; }
+.sources-table thead th { color: var(--mn-muted); font-weight: 600; }
 .sources-notes { margin-top: 1rem; }
-.sources-period { padding: 0.5rem; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; min-height: 44px; }
+.sources-period { padding: 0.5rem; border: 1px solid var(--mn-line); border-radius: 8px; font: inherit; min-height: 44px; }
 /* Same as the home page's .sr-only, which isn't loaded here: read out, not shown. */
 .sources-caption { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

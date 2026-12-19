@@ -72,7 +72,7 @@ export default function InventoryEditor() {
       <OperatorNav current="/operator/inventory" />
       <div className="operator-header">
         <div>
-          <h1>Inventory Editor</h1>
+          <h1>Inventory editor</h1>
           <p className="operator-subtitle">Edit machines and product availability — changes go live immediately</p>
         </div>
         <div className="operator-header-right">

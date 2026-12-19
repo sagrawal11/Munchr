@@ -147,7 +147,7 @@ export default function DemandReportPage() {
           {building !== 'all' && !buildings.includes(building) && <option value={building}>{building} (not in the catalog)</option>}
         </select>
         <button className="report-print" onClick={() => window.print()}>Print / Save as PDF</button>
-        <button className="report-print" onClick={downloadCsv} disabled={!report || ['loading', 'denied', 'error'].includes(state)}>Download CSV</button>
+        <button className="report-print secondary" onClick={downloadCsv} disabled={!report || ['loading', 'denied', 'error'].includes(state)}>Download CSV</button>
       </div>
       {/* Printed too: a report built on the fallback catalog must say so. */}
       {catalogNotice(catalog) && <p className="catalog-notice" role="status">Catalog: {catalogNotice(catalog)}</p>}
@@ -180,19 +180,22 @@ function ReportBody({ report, fetchedAt, periodLabel, machineCount, accountName 
       {/* Header */}
       <header className="report-head">
         <div>
-          <h1>{accountName ? `${accountName} — Demand Report` : 'Duke Vending Demand Report'}</h1>
+          <h1>{accountName ? `${accountName}: demand report` : 'Duke Vending demand report'}</h1>
           <p className="report-meta">
             {accountName ? 'Account report' : 'Search demand'} · last {periodLabel} ·{' '}
             {machineCount} machine{machineCount !== 1 ? 's' : ''} {accountName ? 'at this location' : 'tracked'}
           </p>
           <p className="report-meta">Data through {cutoff} · times in Duke time (America/New_York) · a session is one browser tab, not a person</p>
         </div>
-        <div className="report-brand">Munchr</div>
+        <div className="report-brand">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small static wordmark that must also print */}
+          <img src="/brand/munchr-wordmark-dark.png" alt="Munchr" width="104" height="24" />
+        </div>
       </header>
 
       <p className="report-lede">
-        Sales data shows what people <em>bought</em>. This report shows what they <strong>searched for, requested, and couldn&apos;t find</strong> —
-        unmet demand that walked away from the machines.
+        Sales data shows what people <em>bought</em>. This report shows what they <strong>searched for, requested, and couldn&apos;t find</strong>,
+        the unmet demand that walked away from the machines.
       </p>
 
       {!hasData ? (
@@ -225,7 +228,7 @@ function ReportBody({ report, fetchedAt, periodLabel, machineCount, accountName 
             <section className="report-section highlight">
               <h2>What students wanted but couldn&apos;t find</h2>
               {unmetProducts.length === 0 ? (
-                <p className="report-empty">No zero-result searches — strong coverage.</p>
+                <p className="report-empty">No zero-result searches. Strong coverage.</p>
               ) : (
                 <ol className="report-list">
                   {unmetProducts.map(item => (

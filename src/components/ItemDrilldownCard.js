@@ -13,7 +13,7 @@ export default function ItemDrilldownCard({ items }) {
   if (!items || items.length === 0) {
     return (
       <div className="analytics-card span-2">
-        <h2>Item Deep-Dive</h2>
+        <h2>Item deep-dive</h2>
         <p className="card-subtitle">Pick a product to see where and when it&apos;s searched</p>
         <p className="empty-state">No item-level data yet.</p>
       </div>
@@ -28,7 +28,7 @@ export default function ItemDrilldownCard({ items }) {
     <div className="analytics-card span-2">
       <div className="item-dd-head">
         <div>
-          <h2>Item Deep-Dive</h2>
+          <h2>Item deep-dive</h2>
           <p className="card-subtitle">Where and when a specific product is searched</p>
         </div>
         <select
@@ -60,7 +60,7 @@ export default function ItemDrilldownCard({ items }) {
           <h3>Most searched in</h3>
           {item.topBuildings.length === 0 ? (
             <p className="empty-state">
-              No building data — these searches returned no result, so there&apos;s no machine to attribute.
+              No building data. These searches returned no result, so there&apos;s no machine to attribute.
             </p>
           ) : (
             <div className="bar-list">

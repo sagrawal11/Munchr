@@ -15,7 +15,7 @@ export default function EmergingCard({ bySlice }) {
   const e = bySlice[slice];
   return (
     <div className="analytics-card span-2">
-      <h2>What&apos;s Growing</h2>
+      <h2>What&apos;s growing</h2>
       <p className="card-subtitle">
         Each product&apos;s share of qualifying searches (every search but a building lookup, found or not) in the last
         {' '}{e.days} days, beside the {e.days} days before. Change is in searches per 100.
@@ -37,7 +37,7 @@ export default function EmergingCard({ bySlice }) {
         <p className="card-subtitle">Nothing reaches {e.minGroup} searches in either period yet.</p>
       ) : (
         <div className="finds-table-wrap" tabIndex={0} role="region" aria-label="What's growing (scrolls sideways)">
-          <table className="finds-table">
+          <table className="finds-table num-cols">
             <caption>
               {e.current.qualifying.toLocaleString()} qualifying searches this period, {e.prior.qualifying.toLocaleString()} before.
               {e.listed > e.items.length && ` The ${e.items.length} largest changes of ${e.listed}.`}

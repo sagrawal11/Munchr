@@ -76,7 +76,7 @@ export default function SourcesPage() {
       {report && (
         <div className="analytics-card span-2">
           <div className="sources-scroll" tabIndex={0} role="region" aria-label="Sources table (scrolls sideways)">
-            <table className="sources-table">
+            <table className="sources-table num-cols">
               <caption className="sources-caption">Results by landing source</caption>
               <thead>
                 <tr>

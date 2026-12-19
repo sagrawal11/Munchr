@@ -89,7 +89,6 @@ export default function OperatorDashboard() {
   useEffect(() => { if (signedIn && allowed) fetchStats(); }, [signedIn, allowed, fetchStats]);
   const retry = () => (org?.status === 'error' ? resolveOperatorOrg(supabase).then(setOrg) : fetchStats());
 
-  const handleSignOut = async () => { await supabase.auth.signOut(); router.push('/operator/login'); };
 
   if (loading) return <div className="stats-loading">Loading…</div>;
 
@@ -101,9 +100,10 @@ export default function OperatorDashboard() {
 
   return (
     <div className="operator-dashboard">
+      <OperatorNav current="/operator" scope={{ days: period }} />
       <div className="operator-header">
         <div>
-          <h1>Munchr Analytics</h1>
+          <h1>Munchr analytics</h1>
           <p className="operator-subtitle">Student demand intelligence for vending operators</p>
           {catalogNotice(catalog) && <p className="catalog-notice" role="status">Catalog: {catalogNotice(catalog)}</p>}
         </div>
@@ -115,61 +115,59 @@ export default function OperatorDashboard() {
               </button>
             ))}
           </div>
-          <button className="sign-out-btn" onClick={handleSignOut}>Sign Out</button>
         </div>
       </div>
 
-      <OperatorNav current="/operator" scope={{ days: period }} />
       <ViewStatus state={state} what="events" count={fetched?.count} fetchedAt={fetched?.at} now={now} onRetry={retry} />
       {!report || ['loading', 'denied', 'error'].includes(state) ? null : (
         <>
           <div className="stats-grid">
-            <StatCard label="Est. Demand Lost" value={`$${h.estimatedLostRevenue.toLocaleString()}`} icon="💸" highlight={h.estimatedLostRevenue > 0} />
-            <StatCard label="Total Searches" value={h.totalSearches.toLocaleString()} icon="🔍" />
-            <StatCard label="Sessions (browser tabs)" value={h.uniqueSessions.toLocaleString()} icon="👤" />
-            <StatCard label="No-Result Rate" value={formatRate(h.noResultRate)} icon="⚠️" highlight={h.noResultRate > 0} />
+            <StatCard label="Est. demand lost" value={`$${h.estimatedLostRevenue.toLocaleString()}`} />
+            <StatCard label="Total searches" value={h.totalSearches.toLocaleString()} />
+            <StatCard label="Sessions (browser tabs)" value={h.uniqueSessions.toLocaleString()} />
+            <StatCard label="No-result rate" value={formatRate(h.noResultRate)} />
           </div>
 
           <div className="analytics-grid">
             <div className="analytics-card">
-              <h2>Top Product Searches</h2>
+              <h2>Top product searches</h2>
               <p className="card-subtitle">What students are looking for most</p>
               <BarList items={report.topSearches.map(i => ({ label: i.product, value: i.count }))} emptyText="No searches recorded yet" />
             </div>
 
             <div className="analytics-card unmet-demand">
-              <h2>Unmet Demand</h2>
-              <p className="card-subtitle">Searched but not found — lost opportunity</p>
+              <h2>Unmet demand</h2>
+              <p className="card-subtitle">Searched for but not found: a missed sale</p>
               <BarList
                 items={report.unmetProducts.map(i => ({ label: i.product, value: i.count, note: i.machinesStocking === 0 ? 'not stocked' : `in ${i.machinesStocking}` }))}
-                emptyText="No zero-result searches — great coverage!"
+                emptyText="No zero-result searches. Great coverage!"
                 alert
               />
             </div>
 
             <div className="analytics-card requests-card">
-              <h2>Direct Requests</h2>
-              <p className="card-subtitle">Asked for via the on-machine QR — explicit demand</p>
+              <h2>Direct requests</h2>
+              <p className="card-subtitle">Asked for with the QR code on the machine: explicit demand</p>
               <BarList
                 items={report.topRequests.map(i => ({ label: i.product, value: i.count, note: i.machinesStocking === 0 ? 'not stocked' : `in ${i.machinesStocking}` }))}
-                emptyText="No direct requests yet — add a 'request what you want' QR to your machines"
+                emptyText="No direct requests yet. Add a 'request what you want' QR code to your machines."
               />
             </div>
 
             <div className="analytics-card">
-              <h2>When People Search</h2>
+              <h2>When people search</h2>
               <p className="card-subtitle">Searches by hour, Duke time (America/New_York)</p>
               <HourHistogram byHour={report.byHour} />
             </div>
 
             <div className="analytics-card">
-              <h2>Demand by Building</h2>
+              <h2>Demand by building</h2>
               <p className="card-subtitle">Where students look for machines</p>
               <BarList items={report.topBuildings.map(i => ({ label: i.building, value: i.count }))} emptyText="No machine views recorded yet" />
             </div>
 
             <div className="analytics-card pairs-card">
-              <h2>Searched Together</h2>
+              <h2>Searched together</h2>
               <p className="card-subtitle">
                 Exploratory: products searched in the same session. Lift above 1 means together more often than chance. A pair
                 supports placing them together only with {report.affinity.minSessions}+ sessions on {report.affinity.minDays}+ days.
@@ -181,7 +179,7 @@ export default function OperatorDashboard() {
             </div>
 
             <div className="analytics-card span-2">
-              <h2>Engagement Funnel</h2>
+              <h2>Engagement funnel</h2>
               <p className="card-subtitle">Each search counts once, however many machines it opened ({h.engagement.mapOnly.toLocaleString()} map taps without a search are left out)</p>
               <div className="funnel">
                 <FunnelStep label="Searches" value={h.totalSearches} />
@@ -202,7 +200,7 @@ export default function OperatorDashboard() {
             <DistanceCard distance={report.distance} />
 
             <div className="analytics-card callout span-2">
-              <h2>Most Wanted, by Count</h2>
+              <h2>Most wanted, by count</h2>
               <p className="card-subtitle">Unmet searches plus requests, by count alone: the baseline. Suggestions tied to a building, with their evidence and score, are on <Link href="/operator/suggestions">Suggestions</Link>.</p>
               {report.recommendations.length === 0 ? (
                 <p className="empty-state">{report.recommendationsOff ? 'Recommendations are switched off for now.' : 'Not enough signal yet for confident recommendations.'}</p>
@@ -228,10 +226,9 @@ function FunnelStep({ label, value }) {
   );
 }
 
-function StatCard({ label, value, icon, highlight }) {
+function StatCard({ label, value }) {
   return (
-    <div className={`stat-card ${highlight ? 'highlight' : ''}`}>
-      <span className="stat-icon">{icon}</span>
+    <div className="stat-card">
       <span className="stat-value">{value ?? '—'}</span>
       <span className="stat-label">{label}</span>
     </div>

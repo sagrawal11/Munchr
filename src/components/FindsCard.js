@@ -8,7 +8,7 @@ export default function FindsCard({ finds, volume, localGap, reliability, recove
   const k = recovery.byKind;
   return (
     <div className="analytics-card span-2">
-      <h2>Did People Find It?</h2>
+      <h2>Did people find it?</h2>
       <p className="card-subtitle">
         Answers to &ldquo;Did you find it?&rdquo; as sent. A confirmed find is a search with at least one &ldquo;found&rdquo;.
       </p>
@@ -39,7 +39,7 @@ export default function FindsCard({ finds, volume, localGap, reliability, recove
       )}
       {alternatives.items.length > 0 && (
         <div className="finds-table-wrap" tabIndex={0} role="region" aria-label="Alternatives offered (scrolls sideways)">
-          <table className="finds-table">
+          <table className="finds-table num-cols">
             <caption>Alternatives offered when nothing usable matched. A choice isn&apos;t a purchase.</caption>
             <thead><tr><th scope="col">Alternative</th><th scope="col">Offered</th><th scope="col">Avg. position</th><th scope="col">Chosen</th><th scope="col">Selection rate</th></tr></thead>
             <tbody>

@@ -2,7 +2,7 @@
 
 // O01: one navigation for the signed-in operator pages, grouped by the question each answers (build plan §17), and
 // one status line for whatever state a view is in. Links that understand a period or building carry it.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { scopeHref } from '../../lib/operatorView';
 
@@ -18,8 +18,15 @@ const GROUPS = [
 const CARRIES = { '/operator': ({ days }) => ({ days }), '/operator/report': (s) => s };
 
 export default function OperatorNav({ current, scope }) {
+  // On a phone the nav is one sideways-scrolling row: start it with the current page in view. (The nav is
+  // position: relative, so offsetLeft is measured from it.)
+  const ref = useRef(null);
+  useEffect(() => {
+    const nav = ref.current, here = nav?.querySelector('[aria-current="page"]');
+    if (here && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = here.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2;
+  }, [current]);
   return (
-    <nav className="operator-nav no-print" aria-label="Operator pages">
+    <nav ref={ref} className="operator-nav no-print" aria-label="Operator pages">
       {GROUPS.map(([group, links], i) => (
         <div key={group} className="operator-nav-group">
           <span className="operator-nav-label" id={`operator-nav-${i}`}>{group}</span>

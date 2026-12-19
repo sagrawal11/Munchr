@@ -178,7 +178,7 @@ function CaseStudy({ trial, decision, result: r, machines, now, onChanged }) {
       <section className="report-section">
         <h3>Result{r.running ? ' so far' : ''}</h3>
         <div className="finds-table-wrap" tabIndex={0} role="region" aria-label="Baseline and trial results">
-          <table className="finds-table">
+          <table className="finds-table num-cols">
             <caption className="sr-only">{METRICS[m].label}, baseline and trial, at each machine</caption>
             <thead><tr><th scope="col">Machine</th><th scope="col">Baseline</th><th scope="col">Trial</th><th scope="col">Change</th></tr></thead>
             <tbody>
@@ -225,7 +225,7 @@ function CaseStudy({ trial, decision, result: r, machines, now, onChanged }) {
             <button className="report-print" onClick={review} disabled={!checked || busy}>Mark reviewed by the partner</button>
           </div>
         )}
-        <button className="report-print" onClick={() => window.print()}>Print{trial.partner_reviewed_by ? '' : ' (not reviewed)'}</button>
+        <button className="report-print secondary" onClick={() => window.print()}>Print{trial.partner_reviewed_by ? '' : ' (not reviewed)'}</button>
       </div>
     </article>
   );

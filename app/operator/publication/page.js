@@ -171,8 +171,8 @@ export default function PublicationPage() {
               </div>
             ) : <span />}
             <div className="publication-buttons">
-              <button className="report-print" onClick={() => window.print()}>Print{open.status === 'draft' ? ' draft' : ''}</button>
-              <button className="report-print" onClick={download} disabled={open.status !== 'reviewed'} aria-describedby={open.status === 'reviewed' ? undefined : 'csv-why'}>Download CSV</button>
+              <button className="report-print secondary" onClick={() => window.print()}>Print{open.status === 'draft' ? ' draft' : ''}</button>
+              <button className="report-print secondary" onClick={download} disabled={open.status !== 'reviewed'} aria-describedby={open.status === 'reviewed' ? undefined : 'csv-why'}>Download CSV</button>
               {open.status !== 'reviewed' && <span id="csv-why" className="report-note">The CSV is for sharing, so it waits for review.</span>}
             </div>
           </div>

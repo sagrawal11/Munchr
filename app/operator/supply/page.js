@@ -88,7 +88,7 @@ export default function SupplyPage() {
       {view.rows?.length > 0 && (
         <>
           <div className="finds-table-wrap" tabIndex={0} role="region" aria-label="Supply and sales by machine and product (scrolls sideways)">
-            <table className="finds-table">
+            <table className="finds-table num-cols-3">
               <caption className="sr-only">Supply and sales by machine and product, most searched first</caption>
               <thead>
                 <tr>

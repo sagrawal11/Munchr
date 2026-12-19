@@ -21,11 +21,11 @@ export default function DistanceCard({ distance }) {
   const chosen = distance.selected.filter(s => s.directions > 0);
   return (
     <div className="analytics-card span-2">
-      <h2>How Far People Go</h2>
+      <h2>How far people go</h2>
       <p className="card-subtitle">
-        Searches with something usable, by how far the nearest usable machine was from the building the person picked
-        (or their shared location), and how many then got directions. Getting directions doesn&apos;t show how far
-        anyone walked.
+        Searches with something usable, by how far the nearest usable machine was from where the search started (the
+        student&apos;s shared location, or a building picked in an earlier version of the app), and how many then got
+        directions. Getting directions doesn&apos;t show how far anyone walked.
       </p>
       <label className="distance-filter">Show{' '}
         <select value={slice} onChange={e => setSlice(e.target.value)}>
@@ -39,7 +39,7 @@ export default function DistanceCard({ distance }) {
         </select>
       </label>
       <div className="finds-table-wrap" tabIndex={0} role="region" aria-label="Directions by distance (scrolls sideways)">
-        <table className="finds-table">
+        <table className="finds-table num-cols">
           <caption>A rate needs at least {distance.minSample} searches in the band.</caption>
           <thead><tr><th scope="col">Nearest usable</th><th scope="col">Searches</th><th scope="col">Got directions</th><th scope="col">Rate</th></tr></thead>
           <tbody>
