@@ -5,11 +5,9 @@ import './VendingMachineCard.css';
 const VendingMachineCard = ({ machine, onClick }) => {
   return (
     <div className="vm-machine-card" onClick={onClick} tabIndex={0} role="button">
-      <img
-        src={getBuildingImage(machine.building)}
-        alt={machine.building}
-        className="vm-machine-card-image"
-      />
+      {getBuildingImage(machine.building)
+        ? <img src={getBuildingImage(machine.building)} alt={machine.building} className="vm-machine-card-image" />
+        : <span className="vm-machine-card-image" aria-hidden="true" />}
       <div className="vm-machine-card-info">
         <div className="vm-machine-card-name">{machine.name}</div>
         {machine.creditCardOnly && (

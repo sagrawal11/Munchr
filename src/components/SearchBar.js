@@ -147,12 +147,11 @@ function SearchBar({ onSearch, inputRef, clearTrigger, machines = [] }) {
                       className="suggestion-image"
                     />
                   ) : (
-                    <img
-                      src={getBuildingImage(suggestion.value)}
-                      alt=""
-                      className="suggestion-image"
-                      style={{ width: 32, height: 32, borderRadius: 6, objectFit: 'cover', background: '#e5e7eb' }}
-                    />
+                    getBuildingImage(suggestion.value)
+                      ? <img src={getBuildingImage(suggestion.value)} alt="" className="suggestion-image"
+                          style={{ width: 32, height: 32, borderRadius: 6, objectFit: 'cover', background: '#e5e7eb' }} />
+                      : <span className="suggestion-image" aria-hidden="true"
+                          style={{ display: 'inline-block', width: 32, height: 32, borderRadius: 6, background: '#e5e7eb', flexShrink: 0 }} />
                   )}
                   <span className="suggestion-text">
                     {suggestion.value}

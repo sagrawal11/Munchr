@@ -249,28 +249,11 @@ const buildingImageMap = {
     'wilkinson': '/images/buildings/wilk.jpeg',
     'fewquad': '/images/buildings/few.jpg',
     'cravenquad': '/images/buildings/craven.jpg',
-    'biologicalsciencesbuilding': '/images/buildings/biosci.jpg',
-    'grosshall': '/images/buildings/grosshall.jpg',
-    'friedlbuilding': '/images/buildings/friedl.png',
-    'frenchfamilysciencecenter': '/images/buildings/french.jpg',
-    'marydukebiddlemusicbuilding': '/images/buildings/biddle.jpg',
-    'fuquaschoolofbusiness': '/images/buildings/fuqua.avif',
-    'lawschool': '/images/buildings/law.jpg',
-    'sanfordschoolofpublicpolicy': '/images/buildings/sanford.jpg',
-    'edensquad': '/images/buildings/edens.jpg',
-    'crowellquad': '/images/buildings/crowell.webp',
-    'kilgoquad': '/images/buildings/kilgo.jpg',
-    'rubensteinhall': '/images/buildings/rubenstein.jpg',
-    'officeofundergraduateadmissions': '/images/buildings/undergrad.png',
-    'wannamakerquad': '/images/buildings/wanny.jpg',
-    'hollowsquad': '/images/buildings/hollows.jpg',
-    'keohanequad': '/images/buildings/keohane.jpg', 
-    'rubensteinartscenter': '/images/buildings/ruby.jpg', 
-    'telcombuilding':'/images/buildings/colab.jpg'
 };
 
+// Null when there's no picture of the building: callers draw a plain placeholder, never a broken image.
 export const getBuildingImage = (buildingName) => {
-  if (!buildingName) return '/images/buildings/default-building.jpg';
+  if (!buildingName) return null;
   const normalized = buildingName.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (buildingImageMap[normalized]) {
     return buildingImageMap[normalized];
@@ -281,5 +264,5 @@ export const getBuildingImage = (buildingName) => {
       return imagePath;
     }
   }
-  return '/images/buildings/default-building.jpg';
+  return null;
 }; 
