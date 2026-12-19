@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
 import { initialCatalog, loadCatalog, catalogNotice } from '../../lib/catalogClient';
-import { computeDemandReport, formatRate, fetchReportEvents, emergingDemand, DEMAND_SLICES } from '../../lib/demandReport';
+import { computeDemandReport, formatRate, fetchReportEvents, emergingDemand, DEMAND_SLICES, startNote } from '../../lib/demandReport';
 import { EXAM_PERIODS } from '../../lib/hours';
 import EmergingCard from '../../src/components/EmergingCard';
 import { pct, hourLabel } from '../../lib/chartUtils';
@@ -105,6 +105,7 @@ export default function OperatorDashboard() {
         <div>
           <h1>Munchr analytics</h1>
           <p className="operator-subtitle">Student demand intelligence for vending operators</p>
+          {startNote(period) && <p className="operator-subtitle">{startNote(period)}</p>}
           {catalogNotice(catalog) && <p className="catalog-notice" role="status">Catalog: {catalogNotice(catalog)}</p>}
         </div>
         <div className="operator-header-right">

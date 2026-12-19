@@ -121,6 +121,8 @@ async function report(db, s) {
     kind: rule.kind,
     source: 'student',
     detail: s.detail,
+    // A test session (?test=1) gets its receipt and undo like anyone, but its report never reaches a public label.
+    ...(s.is_test && { moderation_state: 'withdrawn' }),
     observed_at: new Date(now).toISOString(),
     expires_at: rule.expiresMs ? new Date(now + rule.expiresMs).toISOString() : null,
   });
