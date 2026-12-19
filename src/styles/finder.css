@@ -24,7 +24,7 @@
 .fd-top .search-container-wrapper { margin-top: 8px; }
 
 /* Map band: the real campus map, colours toned down so the pins read first. */
-.fd-map { position: relative; z-index: 1; height: clamp(220px, 36vh, 340px); height: clamp(220px, 36svh, 340px); background: #ECEAE3; }
+.fd-map { position: relative; z-index: 1; height: clamp(280px, 52vh, 560px); height: clamp(280px, 52svh, 560px); background: #ECEAE3; }
 .fd-map .leaflet-container { font-family: var(--mn-font); background: #ECEAE3; }
 .fd-map .leaflet-tile-pane { filter: saturate(.45) brightness(1.03); }
 .fd-map .leaflet-bottom { bottom: 24px; } /* clear the sheet's rounded top */
